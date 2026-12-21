@@ -82,3 +82,45 @@ Runs always use the built-in `veyra.core` pack.
 - AOT build fails with `vswhere.exe` not recognized: add the Installer folder to PATH (section 1).
 - Run not found: `veyra runs reindex`. Exit 3: read the diagnostics; `veyra content explain <code>` explains codes.
 More: `docs/user-guide/phase-1.md`, `PROGRESS.md`.
+
+## 9. Install and uninstall (Windows, current user, no administrator rights)
+Build first (section 1). Then, from the repository root in PowerShell:
+```powershell
+.\scripts\install.ps1 -WhatIf -Verbose     # preview; changes nothing
+.\scripts\install.ps1                      # installs to %LOCALAPPDATA%\Programs\Veyra and adds it to your user PATH
+# open a NEW terminal, then:
+veyra version
+```
+Options: `-Source <path to veyra.exe>` (default: `artifacts\aot\win-x64\veyra.exe`, else the Release build; the executable's folder is copied), `-InstallDir <folder>`.
+Running it again upgrades or repairs the installation (the PATH entry is never duplicated). The installer writes `.veyra-install.json` listing the files it installed.
+The executable is verified (`veyra version`) before the PATH is changed; a failed fresh install is rolled back.
+Your data (`%LOCALAPPDATA%\Veyra`: runs, catalog, settings) is never touched by either script.
+```powershell
+.\scripts\uninstall.ps1 -WhatIf            # preview
+.\scripts\uninstall.ps1                    # removes only the files in the manifest and only Veyra's PATH entry
+```
+Example output:
+```
+VEYRA INSTALLATION SUMMARY
+----------------------------------------
+Status:              SUCCESS
+Version:             0.1.0-phase1
+Installation:        C:\Users\you\AppData\Local\Programs\Veyra
+Existing install:    No
+Files installed:     28
+Data installed:      3.8 MB
+PATH updated:        Yes
+Executable verified: Yes
+Warnings:            1
+Errors:              0
+Duration:            0.92 seconds
+----------------------------------------
+WARNING: Open a new terminal for the PATH change to take effect.
+```
+Status is SUCCESS (exit 0), PARTIAL (exit 2, for example files you added to the install folder were left in place) or FAILED (exit 1). The `.exe` from the plain Release build needs its sibling `.dll` files; the installer copies them.
+
+PATH troubleshooting:
+- `veyra` not recognized: open a new terminal; check `[Environment]::GetEnvironmentVariable('Path','User') -split ';' | Select-String Veyra`.
+- Execution policy blocks the script: `powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1` (applies to that run only).
+- Two installs: `Get-Command veyra -All` shows which one wins; uninstall the one you don't want with `-InstallDir`.
+- Script self-test (temporary folders and a fake PATH file; your real PATH is untouched): `pwsh -File scripts\tests\Test-InstallScripts.ps1`.
