@@ -73,11 +73,10 @@ by at least one automated check below, except the expert-review part of QA-1.
 |---|---|
 | `ProjectReferences` | Every `.csproj` against the reference matrix ([solution dependencies §2](02-solution-dependencies.md#2-allowed-project-references)) |
 | `AssemblyReferences` | Core's IL references only framework assemblies; Content and Exporters only Core and their listed packages (read with `System.Reflection.Metadata`) |
-| `CoreLayering` | Namespace levels and sibling-platform rules inside Core |
+| `CoreLayering` | The namespace levels and rules in [solution dependencies §6](02-solution-dependencies.md#6-layering-inside-veyracore): same or lower level only, no sibling-platform references, sensors (`Telemetry.*`) never reference `Platforms.*`, and nothing below level 7 references `Scenarios` |
 | `BannedMembers` | IL scan for banned members in deterministic projects and Core, as defense in depth for the analyzers |
-| `ProjectPolicy` | No `NoWarn`, `TreatWarningsAsErrors`, or `AnalysisLevel` overrides. No package without `PrivateAssets="all"` in Core |
-| `ExplicitRegistries` | Every action, observation, sensor, export format, and content kind appears in its registry. No registry is populated by attribute discovery or assembly scanning |
-| `SensorPurity` | Record types are constructed only in `Telemetry.*` namespaces, and sensors reference no `Platforms.*` namespace |
+| `ProjectPolicy` | No `NoWarn`, `TreatWarningsAsErrors`, or `AnalysisLevel` overrides in project files ([ADR-0024](../adr/0024-analyzer-policy.md)). Core references no package other than build-time analyzers marked `PrivateAssets="all"` |
+| `ExplicitRegistries` | Every action, observation, and sensor type in Core, every export format, and every content kind appears in its explicit static registry ([ADR-0004](../adr/0004-core-isolation.md)). No registry is filled by attribute discovery or assembly scanning |
 
 ### 4.2 Unit and property tests
 
