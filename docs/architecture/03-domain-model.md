@@ -459,7 +459,7 @@ The world generator validates these after generation. The engine re-checks those
 | ID | Invariant |
 |---|---|
 | DM-INV-001 | Hostnames are unique per DNS domain. Windows hostnames are ≤ 15 characters and use only valid NetBIOS characters |
-| DM-INV-002 | SIDs are unique. Domain RIDs for non-built-in principals are ≥ 1000 and increase with creation time (gaps allowed) **R** |
+| DM-INV-002 | SIDs are unique. Domain RIDs for non-built-in principals are ≥ 1000 and increase with creation time within each domain controller's RID pool (pools of 500 by default, gaps allowed, [event correlation §3.2](../specifications/event-correlation.md#32-native-identifier-allocation)) **R** |
 | DM-INV-003 | Every enabled interactive user account has exactly one owner, or is flagged `IsShared` or as a service account **R** |
 | DM-INV-004 | An IP address is assigned to at most one interface per routing domain at any instant. DHCP leases fall inside the scope and lease times **R** |
 | DM-INV-005 | `HireDate` < `TerminationDate`. Accounts are created at most 14 days before hire. After termination, accounts are disabled within the deprovisioning policy, unless the misconfiguration `identity.stale-account-not-disabled` targets the account **R** |
