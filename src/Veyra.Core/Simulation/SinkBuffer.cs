@@ -38,6 +38,12 @@ public sealed class SinkBuffer<TRecord>
     /// <summary>Gets the number of records waiting for the watermark.</summary>
     public int Pending => _heap.Count;
 
+    /// <summary>Gets the sink this buffer belongs to.</summary>
+    public SinkId Sink => _sink;
+
+    /// <summary>Gets the earliest write time among pending records, or <see langword="null"/> when empty.</summary>
+    public SimInstant? EarliestWriteTime => _heap.TryPeek(out _, out (SimInstant WriteTime, long EmitSequence) key) ? key.WriteTime : null;
+
     /// <summary>Gets the sequence the next flushed record receives.</summary>
     public long NextSequence => _nextSinkSequence;
 

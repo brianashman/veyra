@@ -227,6 +227,10 @@ Veyra.Core.Randomness.RandomStreamKey.Equals(Veyra.Core.Randomness.RandomStreamK
 Veyra.Core.Randomness.RandomStreamKey.RandomStreamKey() -> void
 Veyra.Core.Randomness.RandomStreamKey.ToByteArray() -> byte[]!
 Veyra.Core.Randomness.RandomStreamKey.ToHexString() -> string!
+Veyra.Core.Simulation.CausalLabel
+Veyra.Core.Simulation.CausalLabel.Benign = 0 -> Veyra.Core.Simulation.CausalLabel
+Veyra.Core.Simulation.CausalLabel.BenignSuspicious = 1 -> Veyra.Core.Simulation.CausalLabel
+Veyra.Core.Simulation.CausalLabel.Malicious = 2 -> Veyra.Core.Simulation.CausalLabel
 Veyra.Core.Simulation.ScheduleKey
 Veyra.Core.Simulation.ScheduleKey.CompareTo(Veyra.Core.Simulation.ScheduleKey other) -> int
 Veyra.Core.Simulation.ScheduleKey.Deconstruct(out Veyra.Core.Primitives.SimInstant Time, out long Sequence) -> void
@@ -256,11 +260,199 @@ Veyra.Core.Simulation.SequencedRecord<TRecord>.WriteTime.get -> Veyra.Core.Primi
 Veyra.Core.Simulation.SequencedRecord<TRecord>.WriteTime.init -> void
 Veyra.Core.Simulation.SinkBuffer<TRecord>
 Veyra.Core.Simulation.SinkBuffer<TRecord>.AdvanceWatermark(Veyra.Core.Primitives.SimInstant now, System.Action<Veyra.Core.Simulation.SequencedRecord<TRecord>>! emit) -> void
+Veyra.Core.Simulation.SinkBuffer<TRecord>.EarliestWriteTime.get -> Veyra.Core.Primitives.SimInstant?
 Veyra.Core.Simulation.SinkBuffer<TRecord>.FlushAll(System.Action<Veyra.Core.Simulation.SequencedRecord<TRecord>>! emit) -> void
 Veyra.Core.Simulation.SinkBuffer<TRecord>.NextSequence.get -> long
 Veyra.Core.Simulation.SinkBuffer<TRecord>.Pending.get -> int
+Veyra.Core.Simulation.SinkBuffer<TRecord>.Sink.get -> Veyra.Core.Primitives.SinkId
 Veyra.Core.Simulation.SinkBuffer<TRecord>.SinkBuffer(Veyra.Core.Primitives.SinkId sink, long initialSequence = 0) -> void
 Veyra.Core.Simulation.SinkBuffer<TRecord>.Write(Veyra.Core.Primitives.SimInstant writeTime, TRecord record) -> void
+Veyra.Core.Telemetry.EventPayloadKind
+Veyra.Core.Telemetry.EventPayloadKind.EventData = 0 -> Veyra.Core.Telemetry.EventPayloadKind
+Veyra.Core.Telemetry.EventPayloadKind.UserData = 1 -> Veyra.Core.Telemetry.EventPayloadKind
+Veyra.Core.Telemetry.EventProvider
+Veyra.Core.Telemetry.EventProvider.<Clone>$() -> Veyra.Core.Telemetry.EventProvider!
+Veyra.Core.Telemetry.EventProvider.Deconstruct(out string! Name, out string! ProviderGuid) -> void
+Veyra.Core.Telemetry.EventProvider.Equals(Veyra.Core.Telemetry.EventProvider? other) -> bool
+Veyra.Core.Telemetry.EventProvider.EventProvider(string! Name, string! ProviderGuid) -> void
+Veyra.Core.Telemetry.EventProvider.Name.get -> string!
+Veyra.Core.Telemetry.EventProvider.Name.init -> void
+Veyra.Core.Telemetry.EventProvider.ProviderGuid.get -> string!
+Veyra.Core.Telemetry.EventProvider.ProviderGuid.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord
+Veyra.Core.Telemetry.FirewallLogRecord.Action.get -> string!
+Veyra.Core.Telemetry.FirewallLogRecord.Action.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.DataLength.get -> int
+Veyra.Core.Telemetry.FirewallLogRecord.DataLength.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.DestinationIp.get -> string!
+Veyra.Core.Telemetry.FirewallLogRecord.DestinationIp.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.DestinationPort.get -> int
+Veyra.Core.Telemetry.FirewallLogRecord.DestinationPort.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.Direction.get -> string!
+Veyra.Core.Telemetry.FirewallLogRecord.Direction.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.Equals(Veyra.Core.Telemetry.FirewallLogRecord? other) -> bool
+Veyra.Core.Telemetry.FirewallLogRecord.FirewallLogRecord() -> void
+Veyra.Core.Telemetry.FirewallLogRecord.Host.get -> string!
+Veyra.Core.Telemetry.FirewallLogRecord.Host.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.Interface.get -> string!
+Veyra.Core.Telemetry.FirewallLogRecord.Interface.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.IpId.get -> int
+Veyra.Core.Telemetry.FirewallLogRecord.IpId.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.Length.get -> int
+Veyra.Core.Telemetry.FirewallLogRecord.Length.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.ProcessId.get -> int
+Veyra.Core.Telemetry.FirewallLogRecord.ProcessId.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.ProtocolName.get -> string!
+Veyra.Core.Telemetry.FirewallLogRecord.ProtocolName.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.Reason.get -> string!
+Veyra.Core.Telemetry.FirewallLogRecord.Reason.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.RuleNumber.get -> int
+Veyra.Core.Telemetry.FirewallLogRecord.RuleNumber.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.SourceIp.get -> string!
+Veyra.Core.Telemetry.FirewallLogRecord.SourceIp.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.SourcePort.get -> int
+Veyra.Core.Telemetry.FirewallLogRecord.SourcePort.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.TcpFlags.get -> string?
+Veyra.Core.Telemetry.FirewallLogRecord.TcpFlags.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.TcpOptions.get -> string?
+Veyra.Core.Telemetry.FirewallLogRecord.TcpOptions.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.TcpSequence.get -> long?
+Veyra.Core.Telemetry.FirewallLogRecord.TcpSequence.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.TcpWindow.get -> int?
+Veyra.Core.Telemetry.FirewallLogRecord.TcpWindow.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.Tracker.get -> long
+Veyra.Core.Telemetry.FirewallLogRecord.Tracker.init -> void
+Veyra.Core.Telemetry.FirewallLogRecord.Ttl.get -> int
+Veyra.Core.Telemetry.FirewallLogRecord.Ttl.init -> void
+Veyra.Core.Telemetry.ISimulationOutput
+Veyra.Core.Telemetry.ISimulationOutput.Complete() -> void
+Veyra.Core.Telemetry.ISimulationOutput.DeclareSink(Veyra.Core.Telemetry.SinkInfo! sink) -> void
+Veyra.Core.Telemetry.ISimulationOutput.Write(Veyra.Core.Telemetry.SinkInfo! sink, Veyra.Core.Simulation.SequencedRecord<Veyra.Core.Telemetry.TelemetryRecord!> record, Veyra.Core.Telemetry.ProvenanceEntry! provenance) -> void
+Veyra.Core.Telemetry.ProvenanceEntry
+Veyra.Core.Telemetry.ProvenanceEntry.<Clone>$() -> Veyra.Core.Telemetry.ProvenanceEntry!
+Veyra.Core.Telemetry.ProvenanceEntry.Action.get -> ulong
+Veyra.Core.Telemetry.ProvenanceEntry.Action.init -> void
+Veyra.Core.Telemetry.ProvenanceEntry.ActionKind.get -> string!
+Veyra.Core.Telemetry.ProvenanceEntry.ActionKind.init -> void
+Veyra.Core.Telemetry.ProvenanceEntry.Activity.get -> ulong
+Veyra.Core.Telemetry.ProvenanceEntry.Activity.init -> void
+Veyra.Core.Telemetry.ProvenanceEntry.Deconstruct(out Veyra.Core.Primitives.RecordId Record, out ulong Activity, out ulong Action, out ulong Observation, out string! ActionKind, out Veyra.Core.Simulation.CausalLabel Label, out string? ScenarioId, out string? StepId) -> void
+Veyra.Core.Telemetry.ProvenanceEntry.Equals(Veyra.Core.Telemetry.ProvenanceEntry? other) -> bool
+Veyra.Core.Telemetry.ProvenanceEntry.Label.get -> Veyra.Core.Simulation.CausalLabel
+Veyra.Core.Telemetry.ProvenanceEntry.Label.init -> void
+Veyra.Core.Telemetry.ProvenanceEntry.Observation.get -> ulong
+Veyra.Core.Telemetry.ProvenanceEntry.Observation.init -> void
+Veyra.Core.Telemetry.ProvenanceEntry.ProvenanceEntry(Veyra.Core.Primitives.RecordId Record, ulong Activity, ulong Action, ulong Observation, string! ActionKind, Veyra.Core.Simulation.CausalLabel Label, string? ScenarioId, string? StepId) -> void
+Veyra.Core.Telemetry.ProvenanceEntry.Record.get -> Veyra.Core.Primitives.RecordId
+Veyra.Core.Telemetry.ProvenanceEntry.Record.init -> void
+Veyra.Core.Telemetry.ProvenanceEntry.ScenarioId.get -> string?
+Veyra.Core.Telemetry.ProvenanceEntry.ScenarioId.init -> void
+Veyra.Core.Telemetry.ProvenanceEntry.StepId.get -> string?
+Veyra.Core.Telemetry.ProvenanceEntry.StepId.init -> void
+Veyra.Core.Telemetry.SinkInfo
+Veyra.Core.Telemetry.SinkInfo.<Clone>$() -> Veyra.Core.Telemetry.SinkInfo!
+Veyra.Core.Telemetry.SinkInfo.Channel.get -> string!
+Veyra.Core.Telemetry.SinkInfo.Channel.init -> void
+Veyra.Core.Telemetry.SinkInfo.Deconstruct(out Veyra.Core.Primitives.SinkId Id, out string! Name, out string! Source, out string! Host, out string! Channel, out long InitialSequence) -> void
+Veyra.Core.Telemetry.SinkInfo.Equals(Veyra.Core.Telemetry.SinkInfo? other) -> bool
+Veyra.Core.Telemetry.SinkInfo.Host.get -> string!
+Veyra.Core.Telemetry.SinkInfo.Host.init -> void
+Veyra.Core.Telemetry.SinkInfo.Id.get -> Veyra.Core.Primitives.SinkId
+Veyra.Core.Telemetry.SinkInfo.Id.init -> void
+Veyra.Core.Telemetry.SinkInfo.InitialSequence.get -> long
+Veyra.Core.Telemetry.SinkInfo.InitialSequence.init -> void
+Veyra.Core.Telemetry.SinkInfo.Name.get -> string!
+Veyra.Core.Telemetry.SinkInfo.Name.init -> void
+Veyra.Core.Telemetry.SinkInfo.SinkInfo(Veyra.Core.Primitives.SinkId Id, string! Name, string! Source, string! Host, string! Channel, long InitialSequence) -> void
+Veyra.Core.Telemetry.SinkInfo.Source.get -> string!
+Veyra.Core.Telemetry.SinkInfo.Source.init -> void
+Veyra.Core.Telemetry.SourceIds
+Veyra.Core.Telemetry.TelemetryRecord
+Veyra.Core.Telemetry.TelemetryRecord.Source.get -> string!
+Veyra.Core.Telemetry.TelemetryRecord.Source.init -> void
+Veyra.Core.Telemetry.TelemetryRecord.TelemetryRecord() -> void
+Veyra.Core.Telemetry.TelemetryRecord.TelemetryRecord(Veyra.Core.Telemetry.TelemetryRecord! original) -> void
+Veyra.Core.Telemetry.TelemetryRecord.Timestamp.get -> Veyra.Core.Primitives.SimInstant
+Veyra.Core.Telemetry.TelemetryRecord.Timestamp.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord
+Veyra.Core.Telemetry.WindowsEventRecord.ActivityId.get -> string?
+Veyra.Core.Telemetry.WindowsEventRecord.ActivityId.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.Channel.get -> string!
+Veyra.Core.Telemetry.WindowsEventRecord.Channel.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.Computer.get -> string!
+Veyra.Core.Telemetry.WindowsEventRecord.Computer.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.Data.get -> System.Collections.Immutable.ImmutableArray<System.Collections.Generic.KeyValuePair<string!, string!>>
+Veyra.Core.Telemetry.WindowsEventRecord.Data.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.Equals(Veyra.Core.Telemetry.WindowsEventRecord? other) -> bool
+Veyra.Core.Telemetry.WindowsEventRecord.EventId.get -> ushort
+Veyra.Core.Telemetry.WindowsEventRecord.EventId.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.ExecutionProcessId.get -> uint
+Veyra.Core.Telemetry.WindowsEventRecord.ExecutionProcessId.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.ExecutionThreadId.get -> uint
+Veyra.Core.Telemetry.WindowsEventRecord.ExecutionThreadId.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.Keywords.get -> ulong
+Veyra.Core.Telemetry.WindowsEventRecord.Keywords.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.Level.get -> byte
+Veyra.Core.Telemetry.WindowsEventRecord.Level.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.Opcode.get -> byte
+Veyra.Core.Telemetry.WindowsEventRecord.Opcode.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.PayloadKind.get -> Veyra.Core.Telemetry.EventPayloadKind
+Veyra.Core.Telemetry.WindowsEventRecord.PayloadKind.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.Provider.get -> Veyra.Core.Telemetry.EventProvider!
+Veyra.Core.Telemetry.WindowsEventRecord.Provider.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.Task.get -> ushort
+Veyra.Core.Telemetry.WindowsEventRecord.Task.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.UserDataElement.get -> string?
+Veyra.Core.Telemetry.WindowsEventRecord.UserDataElement.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.UserDataNamespace.get -> string?
+Veyra.Core.Telemetry.WindowsEventRecord.UserDataNamespace.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.UserId.get -> string?
+Veyra.Core.Telemetry.WindowsEventRecord.UserId.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.Version.get -> byte
+Veyra.Core.Telemetry.WindowsEventRecord.Version.init -> void
+Veyra.Core.Telemetry.WindowsEventRecord.WindowsEventRecord() -> void
+Veyra.Core.Telemetry.ZeekDnsRecord
+Veyra.Core.Telemetry.ZeekDnsRecord.Answers.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Core.Telemetry.ZeekDnsRecord.Answers.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.Equals(Veyra.Core.Telemetry.ZeekDnsRecord? other) -> bool
+Veyra.Core.Telemetry.ZeekDnsRecord.OrigHost.get -> string!
+Veyra.Core.Telemetry.ZeekDnsRecord.OrigHost.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.OrigPort.get -> int
+Veyra.Core.Telemetry.ZeekDnsRecord.OrigPort.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.Proto.get -> string!
+Veyra.Core.Telemetry.ZeekDnsRecord.Proto.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.QType.get -> int
+Veyra.Core.Telemetry.ZeekDnsRecord.QType.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.QTypeName.get -> string!
+Veyra.Core.Telemetry.ZeekDnsRecord.QTypeName.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.Query.get -> string!
+Veyra.Core.Telemetry.ZeekDnsRecord.Query.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.RCode.get -> int?
+Veyra.Core.Telemetry.ZeekDnsRecord.RCode.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.RCodeName.get -> string?
+Veyra.Core.Telemetry.ZeekDnsRecord.RCodeName.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.RecursionAvailable.get -> bool?
+Veyra.Core.Telemetry.ZeekDnsRecord.RecursionAvailable.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.RecursionDesired.get -> bool
+Veyra.Core.Telemetry.ZeekDnsRecord.RecursionDesired.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.Rejected.get -> bool
+Veyra.Core.Telemetry.ZeekDnsRecord.Rejected.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.RespHost.get -> string!
+Veyra.Core.Telemetry.ZeekDnsRecord.RespHost.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.RespPort.get -> int
+Veyra.Core.Telemetry.ZeekDnsRecord.RespPort.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.Rtt.get -> System.TimeSpan?
+Veyra.Core.Telemetry.ZeekDnsRecord.Rtt.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.TransId.get -> int
+Veyra.Core.Telemetry.ZeekDnsRecord.TransId.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.Ttls.get -> System.Collections.Immutable.ImmutableArray<System.TimeSpan>
+Veyra.Core.Telemetry.ZeekDnsRecord.Ttls.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.Uid.get -> string!
+Veyra.Core.Telemetry.ZeekDnsRecord.Uid.init -> void
+Veyra.Core.Telemetry.ZeekDnsRecord.ZeekDnsRecord() -> void
+Veyra.Core.Time.HostClock
+Veyra.Core.Time.HostClock.HostClock(Veyra.Core.Primitives.SimInstant epoch, System.TimeSpan offset, double driftPartsPerMillion) -> void
+Veyra.Core.Time.HostClock.Read(Veyra.Core.Primitives.SimInstant trueTime) -> Veyra.Core.Primitives.SimInstant
 Veyra.Core.Time.LocalTimeResolution
 Veyra.Core.Time.LocalTimeResolution.Both = 3 -> Veyra.Core.Time.LocalTimeResolution
 Veyra.Core.Time.LocalTimeResolution.Earlier = 1 -> Veyra.Core.Time.LocalTimeResolution
@@ -343,9 +535,16 @@ Veyra.Core.Validation.DiagnosticSeverity
 Veyra.Core.Validation.DiagnosticSeverity.Error = 2 -> Veyra.Core.Validation.DiagnosticSeverity
 Veyra.Core.Validation.DiagnosticSeverity.Info = 0 -> Veyra.Core.Validation.DiagnosticSeverity
 Veyra.Core.Validation.DiagnosticSeverity.Warning = 1 -> Veyra.Core.Validation.DiagnosticSeverity
+abstract Veyra.Core.Telemetry.TelemetryRecord.<Clone>$() -> Veyra.Core.Telemetry.TelemetryRecord!
 const Veyra.Core.Primitives.RecordId.MaxSequenceValue = 1099511627775 -> long
 const Veyra.Core.Primitives.RecordId.MaxSinkValue = 16777215 -> uint
 const Veyra.Core.Randomness.RandomStreamKey.ByteLength = 32 -> int
+const Veyra.Core.Telemetry.SourceIds.DnsZeek = "dns.zeek" -> string!
+const Veyra.Core.Telemetry.SourceIds.FirewallPfSense = "firewall.pfsense" -> string!
+const Veyra.Core.Telemetry.SourceIds.WindowsSecurity = "windows.security" -> string!
+const Veyra.Core.Telemetry.SourceIds.WindowsSysmon = "windows.sysmon" -> string!
+const Veyra.Core.Telemetry.SourceIds.WindowsSystem = "windows.system" -> string!
+const Veyra.Core.Telemetry.SourceIds.WindowsTerminalServices = "windows.terminalservices" -> string!
 override Veyra.Core.Primitives.AccountId.GetHashCode() -> int
 override Veyra.Core.Primitives.AccountId.ToString() -> string!
 override Veyra.Core.Primitives.ActionId.GetHashCode() -> int
@@ -399,6 +598,30 @@ override Veyra.Core.Randomness.RandomStreamKey.GetHashCode() -> int
 override Veyra.Core.Randomness.RandomStreamKey.ToString() -> string!
 override Veyra.Core.Simulation.ScheduleKey.GetHashCode() -> int
 override Veyra.Core.Simulation.SequencedRecord<TRecord>.GetHashCode() -> int
+override Veyra.Core.Telemetry.EventProvider.Equals(object? obj) -> bool
+override Veyra.Core.Telemetry.EventProvider.GetHashCode() -> int
+override Veyra.Core.Telemetry.EventProvider.ToString() -> string!
+override Veyra.Core.Telemetry.FirewallLogRecord.<Clone>$() -> Veyra.Core.Telemetry.FirewallLogRecord!
+override Veyra.Core.Telemetry.FirewallLogRecord.Equals(object? obj) -> bool
+override Veyra.Core.Telemetry.FirewallLogRecord.GetHashCode() -> int
+override Veyra.Core.Telemetry.FirewallLogRecord.ToString() -> string!
+override Veyra.Core.Telemetry.ProvenanceEntry.Equals(object? obj) -> bool
+override Veyra.Core.Telemetry.ProvenanceEntry.GetHashCode() -> int
+override Veyra.Core.Telemetry.ProvenanceEntry.ToString() -> string!
+override Veyra.Core.Telemetry.SinkInfo.Equals(object? obj) -> bool
+override Veyra.Core.Telemetry.SinkInfo.GetHashCode() -> int
+override Veyra.Core.Telemetry.SinkInfo.ToString() -> string!
+override Veyra.Core.Telemetry.TelemetryRecord.Equals(object? obj) -> bool
+override Veyra.Core.Telemetry.TelemetryRecord.GetHashCode() -> int
+override Veyra.Core.Telemetry.TelemetryRecord.ToString() -> string!
+override Veyra.Core.Telemetry.WindowsEventRecord.<Clone>$() -> Veyra.Core.Telemetry.WindowsEventRecord!
+override Veyra.Core.Telemetry.WindowsEventRecord.Equals(object? obj) -> bool
+override Veyra.Core.Telemetry.WindowsEventRecord.GetHashCode() -> int
+override Veyra.Core.Telemetry.WindowsEventRecord.ToString() -> string!
+override Veyra.Core.Telemetry.ZeekDnsRecord.<Clone>$() -> Veyra.Core.Telemetry.ZeekDnsRecord!
+override Veyra.Core.Telemetry.ZeekDnsRecord.Equals(object? obj) -> bool
+override Veyra.Core.Telemetry.ZeekDnsRecord.GetHashCode() -> int
+override Veyra.Core.Telemetry.ZeekDnsRecord.ToString() -> string!
 override Veyra.Core.Time.TimeZoneId.GetHashCode() -> int
 override Veyra.Core.Time.TimeZoneId.ToString() -> string!
 override Veyra.Core.Time.TimeZoneRuleSegment.GetHashCode() -> int
@@ -408,6 +631,9 @@ override Veyra.Core.Validation.Diagnostic.GetHashCode() -> int
 override Veyra.Core.Validation.Diagnostic.ToString() -> string!
 override Veyra.Core.Validation.DiagnosticLocation.GetHashCode() -> int
 override Veyra.Core.Validation.DiagnosticLocation.ToString() -> string!
+override sealed Veyra.Core.Telemetry.FirewallLogRecord.Equals(Veyra.Core.Telemetry.TelemetryRecord? other) -> bool
+override sealed Veyra.Core.Telemetry.WindowsEventRecord.Equals(Veyra.Core.Telemetry.TelemetryRecord? other) -> bool
+override sealed Veyra.Core.Telemetry.ZeekDnsRecord.Equals(Veyra.Core.Telemetry.TelemetryRecord? other) -> bool
 static Veyra.Core.Primitives.AccountId.Parse(string! text) -> Veyra.Core.Primitives.AccountId
 static Veyra.Core.Primitives.AccountId.Prefix.get -> string!
 static Veyra.Core.Primitives.AccountId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.AccountId result) -> bool
@@ -664,6 +890,20 @@ static Veyra.Core.Simulation.ScheduleKey.operator >(Veyra.Core.Simulation.Schedu
 static Veyra.Core.Simulation.ScheduleKey.operator >=(Veyra.Core.Simulation.ScheduleKey left, Veyra.Core.Simulation.ScheduleKey right) -> bool
 static Veyra.Core.Simulation.SequencedRecord<TRecord>.operator !=(Veyra.Core.Simulation.SequencedRecord<TRecord> left, Veyra.Core.Simulation.SequencedRecord<TRecord> right) -> bool
 static Veyra.Core.Simulation.SequencedRecord<TRecord>.operator ==(Veyra.Core.Simulation.SequencedRecord<TRecord> left, Veyra.Core.Simulation.SequencedRecord<TRecord> right) -> bool
+static Veyra.Core.Telemetry.EventProvider.operator !=(Veyra.Core.Telemetry.EventProvider? left, Veyra.Core.Telemetry.EventProvider? right) -> bool
+static Veyra.Core.Telemetry.EventProvider.operator ==(Veyra.Core.Telemetry.EventProvider? left, Veyra.Core.Telemetry.EventProvider? right) -> bool
+static Veyra.Core.Telemetry.FirewallLogRecord.operator !=(Veyra.Core.Telemetry.FirewallLogRecord? left, Veyra.Core.Telemetry.FirewallLogRecord? right) -> bool
+static Veyra.Core.Telemetry.FirewallLogRecord.operator ==(Veyra.Core.Telemetry.FirewallLogRecord? left, Veyra.Core.Telemetry.FirewallLogRecord? right) -> bool
+static Veyra.Core.Telemetry.ProvenanceEntry.operator !=(Veyra.Core.Telemetry.ProvenanceEntry? left, Veyra.Core.Telemetry.ProvenanceEntry? right) -> bool
+static Veyra.Core.Telemetry.ProvenanceEntry.operator ==(Veyra.Core.Telemetry.ProvenanceEntry? left, Veyra.Core.Telemetry.ProvenanceEntry? right) -> bool
+static Veyra.Core.Telemetry.SinkInfo.operator !=(Veyra.Core.Telemetry.SinkInfo? left, Veyra.Core.Telemetry.SinkInfo? right) -> bool
+static Veyra.Core.Telemetry.SinkInfo.operator ==(Veyra.Core.Telemetry.SinkInfo? left, Veyra.Core.Telemetry.SinkInfo? right) -> bool
+static Veyra.Core.Telemetry.TelemetryRecord.operator !=(Veyra.Core.Telemetry.TelemetryRecord? left, Veyra.Core.Telemetry.TelemetryRecord? right) -> bool
+static Veyra.Core.Telemetry.TelemetryRecord.operator ==(Veyra.Core.Telemetry.TelemetryRecord? left, Veyra.Core.Telemetry.TelemetryRecord? right) -> bool
+static Veyra.Core.Telemetry.WindowsEventRecord.operator !=(Veyra.Core.Telemetry.WindowsEventRecord? left, Veyra.Core.Telemetry.WindowsEventRecord? right) -> bool
+static Veyra.Core.Telemetry.WindowsEventRecord.operator ==(Veyra.Core.Telemetry.WindowsEventRecord? left, Veyra.Core.Telemetry.WindowsEventRecord? right) -> bool
+static Veyra.Core.Telemetry.ZeekDnsRecord.operator !=(Veyra.Core.Telemetry.ZeekDnsRecord? left, Veyra.Core.Telemetry.ZeekDnsRecord? right) -> bool
+static Veyra.Core.Telemetry.ZeekDnsRecord.operator ==(Veyra.Core.Telemetry.ZeekDnsRecord? left, Veyra.Core.Telemetry.ZeekDnsRecord? right) -> bool
 static Veyra.Core.Time.TimeZoneId.Utc.get -> Veyra.Core.Time.TimeZoneId
 static Veyra.Core.Time.TimeZoneId.operator !=(Veyra.Core.Time.TimeZoneId left, Veyra.Core.Time.TimeZoneId right) -> bool
 static Veyra.Core.Time.TimeZoneId.operator <(Veyra.Core.Time.TimeZoneId left, Veyra.Core.Time.TimeZoneId right) -> bool
@@ -684,6 +924,9 @@ static Veyra.Core.Validation.Diagnostic.operator !=(Veyra.Core.Validation.Diagno
 static Veyra.Core.Validation.Diagnostic.operator ==(Veyra.Core.Validation.Diagnostic? left, Veyra.Core.Validation.Diagnostic? right) -> bool
 static Veyra.Core.Validation.DiagnosticLocation.operator !=(Veyra.Core.Validation.DiagnosticLocation left, Veyra.Core.Validation.DiagnosticLocation right) -> bool
 static Veyra.Core.Validation.DiagnosticLocation.operator ==(Veyra.Core.Validation.DiagnosticLocation left, Veyra.Core.Validation.DiagnosticLocation right) -> bool
+virtual Veyra.Core.Telemetry.TelemetryRecord.EqualityContract.get -> System.Type!
+virtual Veyra.Core.Telemetry.TelemetryRecord.Equals(Veyra.Core.Telemetry.TelemetryRecord? other) -> bool
+virtual Veyra.Core.Telemetry.TelemetryRecord.PrintMembers(System.Text.StringBuilder! builder) -> bool
 ~override Veyra.Core.Primitives.AccountId.Equals(object obj) -> bool
 ~override Veyra.Core.Primitives.ActionId.Equals(object obj) -> bool
 ~override Veyra.Core.Primitives.ActivityId.Equals(object obj) -> bool
