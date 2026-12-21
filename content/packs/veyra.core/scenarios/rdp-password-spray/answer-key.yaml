@@ -1,0 +1,25 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/rdp-password-spray/answer-key
+  scenario: veyra.core/rdp-password-spray
+spec:
+  answers:
+    attackerAddress: { value: "{{ bindings.attacker.address }}" }
+    attemptedAccountCount: { value: "{{ steps.spray.outputs.distinctUsernames }}" }
+    compromisedAccount: { account: "binding:victim" }
+    firstRemoteLogon: { record: { expectation: e-remote-logon, select: first } }
+    operatorAddress: { value: "{{ bindings.attacker.secondaryAddress }}" }
+    firstAction:
+      choice: b
+      evidence: { expectation: e-discovery-processes, select: first }
+      explanation: "The first process in the session is {{ steps.discovery.outputs.firstCommandLine }}."
+    rootCause: { misconfiguration: net.rdp-exposed-to-internet }
+    credentialTechnique: { choice: t2 }
+  timeline:
+    include: [spray, initial-access, discovery]
+    granularity: step
+  instructorNotes: >-
+    Learners may confuse the spray with the stale mobile-credential lockouts that occur in some runs. Their records differ
+    in source address, logon type and timing pattern. Under the windows-default posture no process creation events exist,
+    so the discovery commands cannot be seen and the first-action question cannot be answered from the logs.

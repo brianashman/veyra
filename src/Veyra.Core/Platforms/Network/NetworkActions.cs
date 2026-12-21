@@ -127,7 +127,7 @@ internal sealed class InternetProbeHandler : IActionHandler<InternetProbeAction>
 
     public void Handle(InternetProbeAction request, ActionContext context)
     {
-        WorldHost rds = _world.RemoteDesktopServer;
+        WorldHost rds = _world.RemoteDesktopHost;
         bool forwarded = request.DestinationPort == 3389;
         context.Emit(new FirewallDecision(
             forwarded ? "rdp-forward" : "default-block",

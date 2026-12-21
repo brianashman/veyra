@@ -36,11 +36,12 @@ veyra
   generate (aliases: gen)
     --blueprint | -b : String = veyra.core/small-business
     --bundle : String[]
-    --days : Int32 = 3
+    --days : Int32 = 7
     --dry-run : Boolean
     --employees : Int32 = 25
     --export : String[]
     --name : String
+    --param | -p : String[]
     --posture : String
     --scenario | -s : String[]
     --seed : Nullable`1

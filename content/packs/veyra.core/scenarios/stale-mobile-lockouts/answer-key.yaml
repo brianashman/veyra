@@ -1,0 +1,22 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/stale-mobile-lockouts/answer-key
+  scenario: veyra.core/stale-mobile-lockouts
+spec:
+  answers:
+    affectedAccount: { account: "binding:owner" }
+    deviceName: { value: "{{ bindings.phone.name }}" }
+    deviceAddress: { value: "{{ bindings.phone.address }}" }
+    verdict:
+      choice: b
+      evidence: { expectation: e-lockout, select: first }
+      explanation: "One internal device ({{ bindings.phone.name }}) fails for one account at a steady pace; there is no spread across accounts and no later success."
+    rootCause: { misconfiguration: identity.stale-mobile-credential }
+    unlockedBy: { account: "binding:helpdesk" }
+  timeline:
+    include: [retries, unlock]
+    granularity: step
+  instructorNotes: >-
+    Compare with the password spray: that attack comes from outside, tries many accounts a few times each, and ends in a
+    remote interactive logon. Here the source is internal, one account fails every few minutes, and the help desk is involved.

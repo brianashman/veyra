@@ -72,7 +72,7 @@ public sealed class RunPipelineTests : IDisposable
 
     private GeneratedRun Generate(string scenario, ulong seed, string profile, ImmutableArray<string> formats)
     {
-        var spec = new RunSpecification(seed, scenario, SimInstant.FromUtc(2026, 3, 2, 6, 0, 0), Days: 3, Employees: 12, WarmUpDays: 1);
+        var spec = new RunSpecification(seed, scenario, SimInstant.FromUtc(2026, 3, 2, 6, 0, 0), Days: 7, Employees: 12, WarmUpDays: 1);
         string id = Guid.NewGuid().ToString("N")[..26].ToUpperInvariant();
         var request = new GenerateRequest(spec, "test", profile, formats, id, new DateTimeOffset(2026, 12, 21, 14, 32, 0, TimeSpan.Zero), "0.0.0-test");
         return RunService.Generate(request, new DirectoryRunLocation(Path.Combine(_root, "runs")), TestContext.Current.CancellationToken);

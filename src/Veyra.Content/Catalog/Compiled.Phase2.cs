@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using Veyra.Content.Compile;
 using Veyra.Content.Model;
 using Veyra.Core.Definitions;
@@ -12,8 +13,11 @@ public static partial class ContentLoader
 {
     internal sealed partial class Compiled
     {
-        private readonly List<ScenarioDraft> _scenarios = [];
-        private readonly Dictionary<string, List<QuestionTemplate>> _questions = new(StringComparer.Ordinal);
+        private readonly List<RawScenario> _rawScenarios = [];
+        private readonly Dictionary<string, (string File, QuestionSetDef Definition)> _questions = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, (string File, AnswerKeyDef Definition)> _answerKeys = new(StringComparer.Ordinal);
+
+        public Dictionary<string, ScenarioDefinition> Scenarios { get; } = new(StringComparer.Ordinal);
 
         public bool TryDispatchPhase2(Session session, KindReader r, string kind, string id, ContentNode spec, ContentNode root)
         {
@@ -21,10 +25,21 @@ public static partial class ContentLoader
             switch (kind)
             {
                 case "Scenario":
-                    CompileScenario(r, id, root, spec);
+                    _rawScenarios.Add(new RawScenario(r.File, id, root, spec));
                     return true;
                 case "QuestionSet":
-                    CompileQuestions(r, spec);
+                    if (ScenarioCompiler.Questions(r, id, root, spec) is { } questions)
+                    {
+                        _questions[questions.Scenario] = (r.File, questions);
+                    }
+
+                    return true;
+                case "AnswerKey":
+                    if (ScenarioCompiler.AnswerKey(r, id, root, spec) is { } key)
+                    {
+                        _answerKeys[key.Scenario] = (r.File, key);
+                    }
+
                     return true;
                 case "PlatformProfile":
                     if (RuntimeKindCompilers.Platform(r, id, spec) is { } platform)
@@ -69,25 +84,44 @@ public static partial class ContentLoader
         public void Link(List<Diagnostic> diagnostics)
         {
             LinkRuntime(diagnostics);
-            HashSet<string> misconfigurationIds = [];
-            foreach (MisconfigurationKind kind in Misconfigurations)
+            var link = new ScenarioLinkContext(
+                AttackCatalogs,
+                new HashSet<string>(Blueprints.Keys, StringComparer.Ordinal),
+                new HashSet<string>(SensorPostures.Keys, StringComparer.Ordinal),
+                new HashSet<string>(Misconfigurations.Select(m => m.Id), StringComparer.Ordinal),
+                new HashSet<string>(Grammars.Keys, StringComparer.Ordinal),
+                new HashSet<string>(ActivityProfiles.Keys, StringComparer.Ordinal),
+                new HashSet<string>(Blueprints.Values.SelectMany(b => b.Datasets.Keys), StringComparer.Ordinal),
+                PackId);
+            foreach (RawScenario raw in _rawScenarios)
             {
-                misconfigurationIds.Add(kind.Id);
+                var r = new KindReader(raw.File, diagnostics);
+                _questions.TryGetValue(raw.Id, out (string File, QuestionSetDef Definition) questions);
+                _answerKeys.TryGetValue(raw.Id, out (string File, AnswerKeyDef Definition) key);
+                ScenarioDefinition? definition = ScenarioCompiler.Compile(r, raw.Id, raw.Root, raw.Spec, link, questions.Definition, key.Definition);
+                if (definition is not null)
+                {
+                    Add(Scenarios, raw.Id, definition, r, raw.Root);
+                }
             }
 
-            foreach (ScenarioDraft scenario in _scenarios)
+            foreach (string scenario in _questions.Keys.Concat(_answerKeys.Keys).Distinct().Where(s => !_rawScenarios.Any(raw => raw.Id == s)))
             {
-                foreach (string misconfiguration in scenario.Misconfigurations)
+                diagnostics.Add(Diagnostic.Error(ContentDiagnosticCodes.ReferenceNotFound, $"A question set or answer key refers to the unknown scenario '{scenario}'.", new DiagnosticLocation(File: _questions.TryGetValue(scenario, out (string File, QuestionSetDef Definition) q) ? q.File : _answerKeys[scenario].File)));
+            }
+
+            foreach (ScenarioDefinition scenario in Scenarios.Values)
+            {
+                string twin = scenario.BenignTwin;
+                if (twin.StartsWith("exempt:", StringComparison.Ordinal))
                 {
-                    if (!misconfigurationIds.Contains(misconfiguration))
-                    {
-                        diagnostics.Add(Diagnostic.Error(ContentDiagnosticCodes.ReferenceNotFound, "Unknown misconfiguration: " + misconfiguration, new DiagnosticLocation(File: scenario.File)));
-                    }
+                    continue;
                 }
 
-                if (!_questions.ContainsKey(scenario.Id))
+                string qualified = ScenarioCompiler.Qualify(twin, PackId);
+                if (qualified == scenario.Id || !Scenarios.ContainsKey(qualified))
                 {
-                    diagnostics.Add(Diagnostic.Error(ContentDiagnosticCodes.ReferenceNotFound, "No question set for " + scenario.Id, new DiagnosticLocation(File: scenario.File)));
+                    diagnostics.Add(Diagnostic.Error(ContentDiagnosticCodes.NoBenignTwin, $"VY1260: the benign twin '{twin}' of {scenario.Id} is not another scenario of the pack.", new DiagnosticLocation(File: _rawScenarios.First(s => s.Id == scenario.Id).File)));
                 }
             }
         }
@@ -108,12 +142,13 @@ public static partial class ContentLoader
                 AttackCatalogs = AttackCatalogs.ToImmutableDictionary(StringComparer.Ordinal),
                 ActivityProfiles = ActivityProfiles.ToImmutableDictionary(StringComparer.Ordinal),
                 Grammars = Grammars.ToImmutableDictionary(StringComparer.Ordinal),
+                TemplateSets = TemplateSets.ToImmutableDictionary(StringComparer.Ordinal),
                 SensorProfiles = SensorProfiles.ToImmutableDictionary(StringComparer.Ordinal),
                 SensorPostures = SensorPostures.ToImmutableDictionary(StringComparer.Ordinal),
                 PlatformProfiles = PlatformProfiles.ToImmutableDictionary(StringComparer.Ordinal),
                 BehaviorProfiles = BehaviorProfiles.ToImmutableDictionary(StringComparer.Ordinal),
                 Blueprints = Blueprints.ToImmutableDictionary(StringComparer.Ordinal),
-                TemplateSets = TemplateSets.ToImmutableDictionary(StringComparer.Ordinal),
+                Scenarios = Scenarios.ToImmutableDictionary(StringComparer.Ordinal),
                 Datasets = new DatasetTables(weighted.ToImmutable(), Lists.ToImmutableDictionary(StringComparer.Ordinal)),
             };
         }
@@ -121,54 +156,31 @@ public static partial class ContentLoader
         public IEnumerable<ScenarioDescription> ScenarioDescriptions()
         {
             List<ScenarioDescription> list = [];
-            foreach (ScenarioDraft draft in _scenarios)
+            foreach (ScenarioDefinition s in Scenarios.Values)
             {
-                ImmutableArray<QuestionTemplate> questions = _questions.TryGetValue(draft.Id, out List<QuestionTemplate>? q) ? [.. q] : [];
-                list.Add(new ScenarioDescription(draft.Id, draft.Id[(PackId.Length + 1)..], draft.Title, draft.Summary, draft.Family, draft.Difficulty, [.. draft.Misconfigurations], questions));
+                list.Add(new ScenarioDescription(
+                    s.Id,
+                    s.Id[(PackId.Length + 1)..],
+                    s.Title,
+                    s.Summary,
+                    s.Family,
+                    s.DifficultyBase,
+                    s.Tags,
+                    s.Blueprints,
+                    s.SupportedPostures,
+                    s.RecommendedPosture,
+                    [.. s.Parameters.Select(p => new ScenarioParameterInfo(p.Name, p.Type, p.Default, p.Min, p.Max, p.Description))],
+                    s.Questions?.Questions.Length ?? 0,
+                    s.Tests.Sum(t => t.Seeds.Length * Math.Max(1, t.Postures.Length)),
+                    s.Objectives,
+                    s.Briefing,
+                    s.Background));
             }
 
             list.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
             return list;
         }
 
-        private void CompileScenario(KindReader r, string id, ContentNode root, ContentNode spec)
-        {
-            if (!r.Object(spec, "spec", ["summary", "family", "difficulty"], ["implementation", "blueprint", "misconfigurations"]))
-            {
-                return;
-            }
-
-            ContentNode metadata = root.Get("metadata")!;
-            _scenarios.Add(new ScenarioDraft(
-                id,
-                r.File,
-                r.Str(metadata, "title", required: false) ?? id,
-                r.Str(spec, "summary") ?? string.Empty,
-                r.Str(spec, "family") ?? string.Empty,
-                r.Int(spec, "difficulty") ?? 1,
-                r.StringList(spec, "misconfigurations", required: false)));
-        }
-
-        private void CompileQuestions(KindReader r, ContentNode spec)
-        {
-            if (!r.Object(spec, "spec", ["scenario", "questions"], []))
-            {
-                return;
-            }
-
-            string scenario = r.Str(spec, "scenario") ?? string.Empty;
-            List<QuestionTemplate> list = [];
-            foreach (ContentNode q in r.List(spec, "questions"))
-            {
-                if (r.Object(q, "question", ["id", "text", "answer", "evidence"], []))
-                {
-                    list.Add(new QuestionTemplate(r.Str(q, "id") ?? string.Empty, r.Str(q, "text") ?? string.Empty, r.Str(q, "answer") ?? string.Empty, r.StringList(q, "evidence")));
-                }
-            }
-
-            _questions[scenario] = list;
-        }
-
-        private sealed record ScenarioDraft(string Id, string File, string Title, string Summary, string Family, int Difficulty, ImmutableArray<string> Misconfigurations);
+        private sealed record RawScenario(string File, string Id, ContentNode Root, ContentNode Spec);
     }
 }

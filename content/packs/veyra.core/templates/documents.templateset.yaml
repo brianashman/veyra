@@ -5,7 +5,7 @@ metadata:
   description: Learner briefing and instructor timeline written into every run.
 spec:
   outputFormat: markdown
-  slots: [organization, dnsDomain, employees, days, windowStart, timeZone, scenarioBriefing, scenarioTitle, scenarioSummary, background, facts, objectives, sources]
+  slots: [organization, dnsDomain, employees, days, windowStart, timeZone, scenarioBriefing, scenarioTitle, scenarioSummary, background, facts, steps, notes, objectives, sources]
   templates:
     - { id: learner-briefing, file: templates/briefing/learner-briefing.mustache, weight: 1 }
     - { id: instructor-timeline, file: templates/briefing/instructor-timeline.mustache, weight: 1 }

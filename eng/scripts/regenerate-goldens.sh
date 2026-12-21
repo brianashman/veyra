@@ -12,8 +12,8 @@ FILE="${REPO_ROOT}/eng/determinism/golden-digests.txt"
 {
   grep '^#' "${FILE}"
   for SCENARIO in rdp-password-spray stale-mobile-lockouts admin-discovery-troubleshooting; do
-    DIGEST="$("${CLI}" --data-dir "${DATA}" --progress none --output json generate -s "${SCENARIO}" --seed 20260101 --employees 12 --days 2 --warm-up-days 1 --export native:evtx-xml | grep '"canonicalDigest"' | sed -E 's/.*"(sha256:[0-9a-f]+)".*/\1/')"
-    echo "${SCENARIO} 20260101 12 2 1 ${DIGEST}"
+    DIGEST="$("${CLI}" --data-dir "${DATA}" --progress none --output json generate -s "${SCENARIO}" --seed 20260101 --employees 12 --days 7 --warm-up-days 1 --export native:evtx-xml | grep '"canonicalDigest"' | sed -E 's/.*"(sha256:[0-9a-f]+)".*/\1/')"
+    echo "${SCENARIO} 20260101 12 7 1 ${DIGEST}"
   done
 } > "${FILE}.new"
 mv "${FILE}.new" "${FILE}"

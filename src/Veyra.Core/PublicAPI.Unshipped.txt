@@ -3,6 +3,7 @@ Veyra.Core.Definitions.ContentModel
 Veyra.Core.Definitions.ContentModel.PackDigest.get -> string!
 Veyra.Core.Definitions.ContentModel.PackId.get -> string!
 Veyra.Core.Definitions.ContentModel.PackVersion.get -> string!
+Veyra.Core.Definitions.ContentModel.RenderTemplate(string! templateSetId, string! templateId, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context) -> string!
 Veyra.Core.Primitives.AccountId
 Veyra.Core.Primitives.AccountId.AccountId() -> void
 Veyra.Core.Primitives.AccountId.AccountId(uint Value) -> void
@@ -235,18 +236,105 @@ Veyra.Core.Randomness.WeightedTable
 Veyra.Core.Randomness.WeightedTable.Sample(Veyra.Core.Randomness.DeterministicRandom! random) -> string!
 Veyra.Core.Randomness.WeightedTable.Values.get -> System.Collections.Immutable.ImmutableArray<string!>
 Veyra.Core.Randomness.WeightedTable.WeightedTable(System.Collections.Immutable.ImmutableArray<string!> values, System.Collections.Immutable.ImmutableArray<double> weights) -> void
+Veyra.Core.Scenarios.DetectionResult
+Veyra.Core.Scenarios.DetectionResult.<Clone>$() -> Veyra.Core.Scenarios.DetectionResult!
+Veyra.Core.Scenarios.DetectionResult.Constraint.get -> string!
+Veyra.Core.Scenarios.DetectionResult.Constraint.init -> void
+Veyra.Core.Scenarios.DetectionResult.Deconstruct(out string! Id, out string! Title, out long Hits, out string! Constraint, out bool Passed, out bool Observable) -> void
+Veyra.Core.Scenarios.DetectionResult.DetectionResult(string! Id, string! Title, long Hits, string! Constraint, bool Passed, bool Observable) -> void
+Veyra.Core.Scenarios.DetectionResult.Equals(Veyra.Core.Scenarios.DetectionResult? other) -> bool
+Veyra.Core.Scenarios.DetectionResult.Hits.get -> long
+Veyra.Core.Scenarios.DetectionResult.Hits.init -> void
+Veyra.Core.Scenarios.DetectionResult.Id.get -> string!
+Veyra.Core.Scenarios.DetectionResult.Id.init -> void
+Veyra.Core.Scenarios.DetectionResult.Observable.get -> bool
+Veyra.Core.Scenarios.DetectionResult.Observable.init -> void
+Veyra.Core.Scenarios.DetectionResult.Passed.get -> bool
+Veyra.Core.Scenarios.DetectionResult.Passed.init -> void
+Veyra.Core.Scenarios.DetectionResult.Title.get -> string!
+Veyra.Core.Scenarios.DetectionResult.Title.init -> void
+Veyra.Core.Scenarios.ExpectationResult
+Veyra.Core.Scenarios.ExpectationResult.<Clone>$() -> Veyra.Core.Scenarios.ExpectationResult!
+Veyra.Core.Scenarios.ExpectationResult.Constraint.get -> string!
+Veyra.Core.Scenarios.ExpectationResult.Constraint.init -> void
+Veyra.Core.Scenarios.ExpectationResult.Count.get -> long
+Veyra.Core.Scenarios.ExpectationResult.Count.init -> void
+Veyra.Core.Scenarios.ExpectationResult.Deconstruct(out string! Id, out string! Step, out string! Source, out Veyra.Core.Scenarios.ExpectationStatus Status, out long Count, out string! Constraint, out bool Required, out string! FirstRecord, out string! LastRecord) -> void
+Veyra.Core.Scenarios.ExpectationResult.Equals(Veyra.Core.Scenarios.ExpectationResult? other) -> bool
+Veyra.Core.Scenarios.ExpectationResult.ExpectationResult(string! Id, string! Step, string! Source, Veyra.Core.Scenarios.ExpectationStatus Status, long Count, string! Constraint, bool Required, string! FirstRecord, string! LastRecord) -> void
+Veyra.Core.Scenarios.ExpectationResult.FirstRecord.get -> string!
+Veyra.Core.Scenarios.ExpectationResult.FirstRecord.init -> void
+Veyra.Core.Scenarios.ExpectationResult.Id.get -> string!
+Veyra.Core.Scenarios.ExpectationResult.Id.init -> void
+Veyra.Core.Scenarios.ExpectationResult.LastRecord.get -> string!
+Veyra.Core.Scenarios.ExpectationResult.LastRecord.init -> void
+Veyra.Core.Scenarios.ExpectationResult.Required.get -> bool
+Veyra.Core.Scenarios.ExpectationResult.Required.init -> void
+Veyra.Core.Scenarios.ExpectationResult.Source.get -> string!
+Veyra.Core.Scenarios.ExpectationResult.Source.init -> void
+Veyra.Core.Scenarios.ExpectationResult.Status.get -> Veyra.Core.Scenarios.ExpectationStatus
+Veyra.Core.Scenarios.ExpectationResult.Status.init -> void
+Veyra.Core.Scenarios.ExpectationResult.Step.get -> string!
+Veyra.Core.Scenarios.ExpectationResult.Step.init -> void
+Veyra.Core.Scenarios.ExpectationStatus
+Veyra.Core.Scenarios.ExpectationStatus.Met = 0 -> Veyra.Core.Scenarios.ExpectationStatus
+Veyra.Core.Scenarios.ExpectationStatus.NotMet = 1 -> Veyra.Core.Scenarios.ExpectationStatus
+Veyra.Core.Scenarios.ExpectationStatus.NotObservable = 2 -> Veyra.Core.Scenarios.ExpectationStatus
+Veyra.Core.Scenarios.HintReport
+Veyra.Core.Scenarios.HintReport.<Clone>$() -> Veyra.Core.Scenarios.HintReport!
+Veyra.Core.Scenarios.HintReport.Deconstruct(out int Level, out string! Text) -> void
+Veyra.Core.Scenarios.HintReport.Equals(Veyra.Core.Scenarios.HintReport? other) -> bool
+Veyra.Core.Scenarios.HintReport.HintReport(int Level, string! Text) -> void
+Veyra.Core.Scenarios.HintReport.Level.get -> int
+Veyra.Core.Scenarios.HintReport.Level.init -> void
+Veyra.Core.Scenarios.HintReport.Text.get -> string!
+Veyra.Core.Scenarios.HintReport.Text.init -> void
+Veyra.Core.Scenarios.QuestionReport
+Veyra.Core.Scenarios.QuestionReport.<Clone>$() -> Veyra.Core.Scenarios.QuestionReport!
+Veyra.Core.Scenarios.QuestionReport.AnswerType.get -> string!
+Veyra.Core.Scenarios.QuestionReport.AnswerType.init -> void
+Veyra.Core.Scenarios.QuestionReport.Deconstruct(out string! Id, out string! Prompt, out string! AnswerType, out string! Ref, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Options, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.HintReport!> Hints) -> void
+Veyra.Core.Scenarios.QuestionReport.Equals(Veyra.Core.Scenarios.QuestionReport? other) -> bool
+Veyra.Core.Scenarios.QuestionReport.Hints.get -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.HintReport!>
+Veyra.Core.Scenarios.QuestionReport.Hints.init -> void
+Veyra.Core.Scenarios.QuestionReport.Id.get -> string!
+Veyra.Core.Scenarios.QuestionReport.Id.init -> void
+Veyra.Core.Scenarios.QuestionReport.Options.get -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!>
+Veyra.Core.Scenarios.QuestionReport.Options.init -> void
+Veyra.Core.Scenarios.QuestionReport.Prompt.get -> string!
+Veyra.Core.Scenarios.QuestionReport.Prompt.init -> void
+Veyra.Core.Scenarios.QuestionReport.QuestionReport(string! Id, string! Prompt, string! AnswerType, string! Ref, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Options, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.HintReport!> Hints) -> void
+Veyra.Core.Scenarios.QuestionReport.Ref.get -> string!
+Veyra.Core.Scenarios.QuestionReport.Ref.init -> void
+Veyra.Core.Scenarios.ResolvedAnswer
+Veyra.Core.Scenarios.ResolvedAnswer.<Clone>$() -> Veyra.Core.Scenarios.ResolvedAnswer!
+Veyra.Core.Scenarios.ResolvedAnswer.Deconstruct(out string! Ref, out string! Type, out string! Value, out System.Collections.Immutable.ImmutableArray<string!> Records, out string! Explanation) -> void
+Veyra.Core.Scenarios.ResolvedAnswer.Equals(Veyra.Core.Scenarios.ResolvedAnswer? other) -> bool
+Veyra.Core.Scenarios.ResolvedAnswer.Explanation.get -> string!
+Veyra.Core.Scenarios.ResolvedAnswer.Explanation.init -> void
+Veyra.Core.Scenarios.ResolvedAnswer.Records.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Core.Scenarios.ResolvedAnswer.Records.init -> void
+Veyra.Core.Scenarios.ResolvedAnswer.Ref.get -> string!
+Veyra.Core.Scenarios.ResolvedAnswer.Ref.init -> void
+Veyra.Core.Scenarios.ResolvedAnswer.ResolvedAnswer(string! Ref, string! Type, string! Value, System.Collections.Immutable.ImmutableArray<string!> Records, string! Explanation) -> void
+Veyra.Core.Scenarios.ResolvedAnswer.Type.get -> string!
+Veyra.Core.Scenarios.ResolvedAnswer.Type.init -> void
+Veyra.Core.Scenarios.ResolvedAnswer.Value.get -> string!
+Veyra.Core.Scenarios.ResolvedAnswer.Value.init -> void
 Veyra.Core.Scenarios.RunGenerator
 Veyra.Core.Scenarios.RunSpecification
 Veyra.Core.Scenarios.RunSpecification.<Clone>$() -> Veyra.Core.Scenarios.RunSpecification!
 Veyra.Core.Scenarios.RunSpecification.Days.get -> int
 Veyra.Core.Scenarios.RunSpecification.Days.init -> void
-Veyra.Core.Scenarios.RunSpecification.Deconstruct(out ulong Seed, out string! ScenarioId, out Veyra.Core.Primitives.SimInstant WindowStart, out int Days, out int Employees, out int WarmUpDays, out string? PostureId) -> void
+Veyra.Core.Scenarios.RunSpecification.Deconstruct(out ulong Seed, out string! ScenarioId, out Veyra.Core.Primitives.SimInstant WindowStart, out int Days, out int Employees, out int WarmUpDays, out string? PostureId, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Parameters) -> void
 Veyra.Core.Scenarios.RunSpecification.Employees.get -> int
 Veyra.Core.Scenarios.RunSpecification.Employees.init -> void
 Veyra.Core.Scenarios.RunSpecification.Equals(Veyra.Core.Scenarios.RunSpecification? other) -> bool
+Veyra.Core.Scenarios.RunSpecification.Parameters.get -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!>
+Veyra.Core.Scenarios.RunSpecification.Parameters.init -> void
 Veyra.Core.Scenarios.RunSpecification.PostureId.get -> string?
 Veyra.Core.Scenarios.RunSpecification.PostureId.init -> void
-Veyra.Core.Scenarios.RunSpecification.RunSpecification(ulong Seed, string! ScenarioId, Veyra.Core.Primitives.SimInstant WindowStart, int Days = 3, int Employees = 25, int WarmUpDays = 3, string? PostureId = null) -> void
+Veyra.Core.Scenarios.RunSpecification.RunSpecification(ulong Seed, string! ScenarioId, Veyra.Core.Primitives.SimInstant WindowStart, int Days = 3, int Employees = 25, int WarmUpDays = 3, string? PostureId = null, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Parameters = default(System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!>)) -> void
 Veyra.Core.Scenarios.RunSpecification.ScenarioId.get -> string!
 Veyra.Core.Scenarios.RunSpecification.ScenarioId.init -> void
 Veyra.Core.Scenarios.RunSpecification.Seed.get -> ulong
@@ -257,7 +345,7 @@ Veyra.Core.Scenarios.RunSpecification.WindowStart.get -> Veyra.Core.Primitives.S
 Veyra.Core.Scenarios.RunSpecification.WindowStart.init -> void
 Veyra.Core.Scenarios.RunSummary
 Veyra.Core.Scenarios.RunSummary.<Clone>$() -> Veyra.Core.Scenarios.RunSummary!
-Veyra.Core.Scenarios.RunSummary.Deconstruct(out Veyra.Core.Scenarios.RunSpecification! Specification, out Veyra.Core.Primitives.SimInstant WindowEnd, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Facts, out string! Organization, out string! DnsDomain, out long EngineItems) -> void
+Veyra.Core.Scenarios.RunSummary.Deconstruct(out Veyra.Core.Scenarios.RunSpecification! Specification, out Veyra.Core.Primitives.SimInstant WindowEnd, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Facts, out string! Organization, out string! DnsDomain, out long EngineItems, out Veyra.Core.Scenarios.ScenarioReport! Scenario) -> void
 Veyra.Core.Scenarios.RunSummary.DnsDomain.get -> string!
 Veyra.Core.Scenarios.RunSummary.DnsDomain.init -> void
 Veyra.Core.Scenarios.RunSummary.EngineItems.get -> long
@@ -267,7 +355,9 @@ Veyra.Core.Scenarios.RunSummary.Facts.get -> System.Collections.Immutable.Immuta
 Veyra.Core.Scenarios.RunSummary.Facts.init -> void
 Veyra.Core.Scenarios.RunSummary.Organization.get -> string!
 Veyra.Core.Scenarios.RunSummary.Organization.init -> void
-Veyra.Core.Scenarios.RunSummary.RunSummary(Veyra.Core.Scenarios.RunSpecification! Specification, Veyra.Core.Primitives.SimInstant WindowEnd, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Facts, string! Organization, string! DnsDomain, long EngineItems) -> void
+Veyra.Core.Scenarios.RunSummary.RunSummary(Veyra.Core.Scenarios.RunSpecification! Specification, Veyra.Core.Primitives.SimInstant WindowEnd, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Facts, string! Organization, string! DnsDomain, long EngineItems, Veyra.Core.Scenarios.ScenarioReport! Scenario) -> void
+Veyra.Core.Scenarios.RunSummary.Scenario.get -> Veyra.Core.Scenarios.ScenarioReport!
+Veyra.Core.Scenarios.RunSummary.Scenario.init -> void
 Veyra.Core.Scenarios.RunSummary.Specification.get -> Veyra.Core.Scenarios.RunSpecification!
 Veyra.Core.Scenarios.RunSummary.Specification.init -> void
 Veyra.Core.Scenarios.RunSummary.WindowEnd.get -> Veyra.Core.Primitives.SimInstant
@@ -282,6 +372,83 @@ Veyra.Core.Scenarios.ScenarioFact.ScenarioFact(string! Key, string! Value) -> vo
 Veyra.Core.Scenarios.ScenarioFact.Value.get -> string!
 Veyra.Core.Scenarios.ScenarioFact.Value.init -> void
 Veyra.Core.Scenarios.ScenarioIds
+Veyra.Core.Scenarios.ScenarioPlanningException
+Veyra.Core.Scenarios.ScenarioPlanningException.Code.get -> string!
+Veyra.Core.Scenarios.ScenarioPlanningException.ScenarioPlanningException(string! code, string! message) -> void
+Veyra.Core.Scenarios.ScenarioReport
+Veyra.Core.Scenarios.ScenarioReport.<Clone>$() -> Veyra.Core.Scenarios.ScenarioReport!
+Veyra.Core.Scenarios.ScenarioReport.Answers.get -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ResolvedAnswer!>
+Veyra.Core.Scenarios.ScenarioReport.Answers.init -> void
+Veyra.Core.Scenarios.ScenarioReport.Background.get -> string!
+Veyra.Core.Scenarios.ScenarioReport.Background.init -> void
+Veyra.Core.Scenarios.ScenarioReport.Briefing.get -> string!
+Veyra.Core.Scenarios.ScenarioReport.Briefing.init -> void
+Veyra.Core.Scenarios.ScenarioReport.Deconstruct(out string! Id, out string! Title, out string! Summary, out string! Briefing, out string! Background, out System.Collections.Immutable.ImmutableArray<string!> Objectives, out string! Family, out string! Posture, out double EffectiveDifficulty, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.StepReport!> Steps, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Facts, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ExpectationResult!> Expectations, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.DetectionResult!> Detections, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.QuestionReport!> Questions, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ResolvedAnswer!> Answers, out string! InstructorNotes, out System.Collections.Immutable.ImmutableArray<string!> Misconfigurations) -> void
+Veyra.Core.Scenarios.ScenarioReport.Detections.get -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.DetectionResult!>
+Veyra.Core.Scenarios.ScenarioReport.Detections.init -> void
+Veyra.Core.Scenarios.ScenarioReport.EffectiveDifficulty.get -> double
+Veyra.Core.Scenarios.ScenarioReport.EffectiveDifficulty.init -> void
+Veyra.Core.Scenarios.ScenarioReport.Equals(Veyra.Core.Scenarios.ScenarioReport? other) -> bool
+Veyra.Core.Scenarios.ScenarioReport.Expectations.get -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ExpectationResult!>
+Veyra.Core.Scenarios.ScenarioReport.Expectations.init -> void
+Veyra.Core.Scenarios.ScenarioReport.Facts.get -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!>
+Veyra.Core.Scenarios.ScenarioReport.Facts.init -> void
+Veyra.Core.Scenarios.ScenarioReport.Family.get -> string!
+Veyra.Core.Scenarios.ScenarioReport.Family.init -> void
+Veyra.Core.Scenarios.ScenarioReport.Id.get -> string!
+Veyra.Core.Scenarios.ScenarioReport.Id.init -> void
+Veyra.Core.Scenarios.ScenarioReport.InstructorNotes.get -> string!
+Veyra.Core.Scenarios.ScenarioReport.InstructorNotes.init -> void
+Veyra.Core.Scenarios.ScenarioReport.Misconfigurations.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Core.Scenarios.ScenarioReport.Misconfigurations.init -> void
+Veyra.Core.Scenarios.ScenarioReport.Objectives.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Core.Scenarios.ScenarioReport.Objectives.init -> void
+Veyra.Core.Scenarios.ScenarioReport.Posture.get -> string!
+Veyra.Core.Scenarios.ScenarioReport.Posture.init -> void
+Veyra.Core.Scenarios.ScenarioReport.Questions.get -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.QuestionReport!>
+Veyra.Core.Scenarios.ScenarioReport.Questions.init -> void
+Veyra.Core.Scenarios.ScenarioReport.ScenarioReport(string! Id, string! Title, string! Summary, string! Briefing, string! Background, System.Collections.Immutable.ImmutableArray<string!> Objectives, string! Family, string! Posture, double EffectiveDifficulty, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.StepReport!> Steps, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Facts, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ExpectationResult!> Expectations, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.DetectionResult!> Detections, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.QuestionReport!> Questions, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ResolvedAnswer!> Answers, string! InstructorNotes, System.Collections.Immutable.ImmutableArray<string!> Misconfigurations) -> void
+Veyra.Core.Scenarios.ScenarioReport.Steps.get -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.StepReport!>
+Veyra.Core.Scenarios.ScenarioReport.Steps.init -> void
+Veyra.Core.Scenarios.ScenarioReport.Summary.get -> string!
+Veyra.Core.Scenarios.ScenarioReport.Summary.init -> void
+Veyra.Core.Scenarios.ScenarioReport.Title.get -> string!
+Veyra.Core.Scenarios.ScenarioReport.Title.init -> void
+Veyra.Core.Scenarios.ScenarioTestCase
+Veyra.Core.Scenarios.ScenarioTestCase.<Clone>$() -> Veyra.Core.Scenarios.ScenarioTestCase!
+Veyra.Core.Scenarios.ScenarioTestCase.Blueprint.get -> string!
+Veyra.Core.Scenarios.ScenarioTestCase.Blueprint.init -> void
+Veyra.Core.Scenarios.ScenarioTestCase.Deconstruct(out string! Blueprint, out ulong Seed, out int WindowDays, out string! Posture) -> void
+Veyra.Core.Scenarios.ScenarioTestCase.Equals(Veyra.Core.Scenarios.ScenarioTestCase? other) -> bool
+Veyra.Core.Scenarios.ScenarioTestCase.Posture.get -> string!
+Veyra.Core.Scenarios.ScenarioTestCase.Posture.init -> void
+Veyra.Core.Scenarios.ScenarioTestCase.ScenarioTestCase(string! Blueprint, ulong Seed, int WindowDays, string! Posture) -> void
+Veyra.Core.Scenarios.ScenarioTestCase.Seed.get -> ulong
+Veyra.Core.Scenarios.ScenarioTestCase.Seed.init -> void
+Veyra.Core.Scenarios.ScenarioTestCase.WindowDays.get -> int
+Veyra.Core.Scenarios.ScenarioTestCase.WindowDays.init -> void
+Veyra.Core.Scenarios.ScenarioTestMatrix
+Veyra.Core.Scenarios.StepReport
+Veyra.Core.Scenarios.StepReport.<Clone>$() -> Veyra.Core.Scenarios.StepReport!
+Veyra.Core.Scenarios.StepReport.Activity.get -> string!
+Veyra.Core.Scenarios.StepReport.Activity.init -> void
+Veyra.Core.Scenarios.StepReport.Attack.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Core.Scenarios.StepReport.Attack.init -> void
+Veyra.Core.Scenarios.StepReport.Deconstruct(out string! Id, out string! Activity, out string! Label, out string! Start, out string! End, out string! Outcome, out System.Collections.Immutable.ImmutableArray<string!> Attack, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Outputs) -> void
+Veyra.Core.Scenarios.StepReport.End.get -> string!
+Veyra.Core.Scenarios.StepReport.End.init -> void
+Veyra.Core.Scenarios.StepReport.Equals(Veyra.Core.Scenarios.StepReport? other) -> bool
+Veyra.Core.Scenarios.StepReport.Id.get -> string!
+Veyra.Core.Scenarios.StepReport.Id.init -> void
+Veyra.Core.Scenarios.StepReport.Label.get -> string!
+Veyra.Core.Scenarios.StepReport.Label.init -> void
+Veyra.Core.Scenarios.StepReport.Outcome.get -> string!
+Veyra.Core.Scenarios.StepReport.Outcome.init -> void
+Veyra.Core.Scenarios.StepReport.Outputs.get -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!>
+Veyra.Core.Scenarios.StepReport.Outputs.init -> void
+Veyra.Core.Scenarios.StepReport.Start.get -> string!
+Veyra.Core.Scenarios.StepReport.Start.init -> void
+Veyra.Core.Scenarios.StepReport.StepReport(string! Id, string! Activity, string! Label, string! Start, string! End, string! Outcome, System.Collections.Immutable.ImmutableArray<string!> Attack, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Outputs) -> void
 Veyra.Core.Simulation.CausalLabel
 Veyra.Core.Simulation.CausalLabel.Benign = 0 -> Veyra.Core.Simulation.CausalLabel
 Veyra.Core.Simulation.CausalLabel.BenignSuspicious = 1 -> Veyra.Core.Simulation.CausalLabel
@@ -656,6 +823,21 @@ override Veyra.Core.Primitives.WorldChangeId.ToString() -> string!
 override Veyra.Core.Randomness.RandomStreamKey.Equals(object? obj) -> bool
 override Veyra.Core.Randomness.RandomStreamKey.GetHashCode() -> int
 override Veyra.Core.Randomness.RandomStreamKey.ToString() -> string!
+override Veyra.Core.Scenarios.DetectionResult.Equals(object? obj) -> bool
+override Veyra.Core.Scenarios.DetectionResult.GetHashCode() -> int
+override Veyra.Core.Scenarios.DetectionResult.ToString() -> string!
+override Veyra.Core.Scenarios.ExpectationResult.Equals(object? obj) -> bool
+override Veyra.Core.Scenarios.ExpectationResult.GetHashCode() -> int
+override Veyra.Core.Scenarios.ExpectationResult.ToString() -> string!
+override Veyra.Core.Scenarios.HintReport.Equals(object? obj) -> bool
+override Veyra.Core.Scenarios.HintReport.GetHashCode() -> int
+override Veyra.Core.Scenarios.HintReport.ToString() -> string!
+override Veyra.Core.Scenarios.QuestionReport.Equals(object? obj) -> bool
+override Veyra.Core.Scenarios.QuestionReport.GetHashCode() -> int
+override Veyra.Core.Scenarios.QuestionReport.ToString() -> string!
+override Veyra.Core.Scenarios.ResolvedAnswer.Equals(object? obj) -> bool
+override Veyra.Core.Scenarios.ResolvedAnswer.GetHashCode() -> int
+override Veyra.Core.Scenarios.ResolvedAnswer.ToString() -> string!
 override Veyra.Core.Scenarios.RunSpecification.Equals(object? obj) -> bool
 override Veyra.Core.Scenarios.RunSpecification.GetHashCode() -> int
 override Veyra.Core.Scenarios.RunSpecification.ToString() -> string!
@@ -665,6 +847,15 @@ override Veyra.Core.Scenarios.RunSummary.ToString() -> string!
 override Veyra.Core.Scenarios.ScenarioFact.Equals(object? obj) -> bool
 override Veyra.Core.Scenarios.ScenarioFact.GetHashCode() -> int
 override Veyra.Core.Scenarios.ScenarioFact.ToString() -> string!
+override Veyra.Core.Scenarios.ScenarioReport.Equals(object? obj) -> bool
+override Veyra.Core.Scenarios.ScenarioReport.GetHashCode() -> int
+override Veyra.Core.Scenarios.ScenarioReport.ToString() -> string!
+override Veyra.Core.Scenarios.ScenarioTestCase.Equals(object? obj) -> bool
+override Veyra.Core.Scenarios.ScenarioTestCase.GetHashCode() -> int
+override Veyra.Core.Scenarios.ScenarioTestCase.ToString() -> string!
+override Veyra.Core.Scenarios.StepReport.Equals(object? obj) -> bool
+override Veyra.Core.Scenarios.StepReport.GetHashCode() -> int
+override Veyra.Core.Scenarios.StepReport.ToString() -> string!
 override Veyra.Core.Simulation.ScheduleKey.GetHashCode() -> int
 override Veyra.Core.Simulation.SequencedRecord<TRecord>.GetHashCode() -> int
 override Veyra.Core.Telemetry.EventProvider.Equals(object? obj) -> bool
@@ -951,6 +1142,16 @@ static Veyra.Core.Randomness.RandomStreamKey.operator !=(Veyra.Core.Randomness.R
 static Veyra.Core.Randomness.RandomStreamKey.operator /(Veyra.Core.Randomness.RandomStreamKey parent, long ordinal) -> Veyra.Core.Randomness.RandomStreamKey
 static Veyra.Core.Randomness.RandomStreamKey.operator /(Veyra.Core.Randomness.RandomStreamKey parent, string! segment) -> Veyra.Core.Randomness.RandomStreamKey
 static Veyra.Core.Randomness.RandomStreamKey.operator ==(Veyra.Core.Randomness.RandomStreamKey left, Veyra.Core.Randomness.RandomStreamKey right) -> bool
+static Veyra.Core.Scenarios.DetectionResult.operator !=(Veyra.Core.Scenarios.DetectionResult? left, Veyra.Core.Scenarios.DetectionResult? right) -> bool
+static Veyra.Core.Scenarios.DetectionResult.operator ==(Veyra.Core.Scenarios.DetectionResult? left, Veyra.Core.Scenarios.DetectionResult? right) -> bool
+static Veyra.Core.Scenarios.ExpectationResult.operator !=(Veyra.Core.Scenarios.ExpectationResult? left, Veyra.Core.Scenarios.ExpectationResult? right) -> bool
+static Veyra.Core.Scenarios.ExpectationResult.operator ==(Veyra.Core.Scenarios.ExpectationResult? left, Veyra.Core.Scenarios.ExpectationResult? right) -> bool
+static Veyra.Core.Scenarios.HintReport.operator !=(Veyra.Core.Scenarios.HintReport? left, Veyra.Core.Scenarios.HintReport? right) -> bool
+static Veyra.Core.Scenarios.HintReport.operator ==(Veyra.Core.Scenarios.HintReport? left, Veyra.Core.Scenarios.HintReport? right) -> bool
+static Veyra.Core.Scenarios.QuestionReport.operator !=(Veyra.Core.Scenarios.QuestionReport? left, Veyra.Core.Scenarios.QuestionReport? right) -> bool
+static Veyra.Core.Scenarios.QuestionReport.operator ==(Veyra.Core.Scenarios.QuestionReport? left, Veyra.Core.Scenarios.QuestionReport? right) -> bool
+static Veyra.Core.Scenarios.ResolvedAnswer.operator !=(Veyra.Core.Scenarios.ResolvedAnswer? left, Veyra.Core.Scenarios.ResolvedAnswer? right) -> bool
+static Veyra.Core.Scenarios.ResolvedAnswer.operator ==(Veyra.Core.Scenarios.ResolvedAnswer? left, Veyra.Core.Scenarios.ResolvedAnswer? right) -> bool
 static Veyra.Core.Scenarios.RunGenerator.DefaultSensorPosture(Veyra.Core.Definitions.ContentModel! model) -> string!
 static Veyra.Core.Scenarios.RunGenerator.Generate(Veyra.Core.Scenarios.RunSpecification! specification, Veyra.Core.Definitions.ContentModel! model, Veyra.Core.Telemetry.ISimulationOutput! output, System.Threading.CancellationToken cancellation = default(System.Threading.CancellationToken)) -> Veyra.Core.Scenarios.RunSummary!
 static Veyra.Core.Scenarios.RunGenerator.HeadquartersTimeZone(Veyra.Core.Definitions.ContentModel! model) -> Veyra.Core.Time.TimeZoneRules!
@@ -962,6 +1163,14 @@ static Veyra.Core.Scenarios.RunSummary.operator ==(Veyra.Core.Scenarios.RunSumma
 static Veyra.Core.Scenarios.ScenarioFact.operator !=(Veyra.Core.Scenarios.ScenarioFact? left, Veyra.Core.Scenarios.ScenarioFact? right) -> bool
 static Veyra.Core.Scenarios.ScenarioFact.operator ==(Veyra.Core.Scenarios.ScenarioFact? left, Veyra.Core.Scenarios.ScenarioFact? right) -> bool
 static Veyra.Core.Scenarios.ScenarioIds.All.get -> System.Collections.Immutable.ImmutableArray<string!>
+static Veyra.Core.Scenarios.ScenarioReport.operator !=(Veyra.Core.Scenarios.ScenarioReport? left, Veyra.Core.Scenarios.ScenarioReport? right) -> bool
+static Veyra.Core.Scenarios.ScenarioReport.operator ==(Veyra.Core.Scenarios.ScenarioReport? left, Veyra.Core.Scenarios.ScenarioReport? right) -> bool
+static Veyra.Core.Scenarios.ScenarioTestCase.operator !=(Veyra.Core.Scenarios.ScenarioTestCase? left, Veyra.Core.Scenarios.ScenarioTestCase? right) -> bool
+static Veyra.Core.Scenarios.ScenarioTestCase.operator ==(Veyra.Core.Scenarios.ScenarioTestCase? left, Veyra.Core.Scenarios.ScenarioTestCase? right) -> bool
+static Veyra.Core.Scenarios.ScenarioTestMatrix.Cases(Veyra.Core.Definitions.ContentModel! model, string! scenarioId) -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioTestCase!>
+static Veyra.Core.Scenarios.ScenarioTestMatrix.DefaultEmployees(Veyra.Core.Definitions.ContentModel! model) -> int
+static Veyra.Core.Scenarios.StepReport.operator !=(Veyra.Core.Scenarios.StepReport? left, Veyra.Core.Scenarios.StepReport? right) -> bool
+static Veyra.Core.Scenarios.StepReport.operator ==(Veyra.Core.Scenarios.StepReport? left, Veyra.Core.Scenarios.StepReport? right) -> bool
 static Veyra.Core.Simulation.ScheduleKey.operator !=(Veyra.Core.Simulation.ScheduleKey left, Veyra.Core.Simulation.ScheduleKey right) -> bool
 static Veyra.Core.Simulation.ScheduleKey.operator <(Veyra.Core.Simulation.ScheduleKey left, Veyra.Core.Simulation.ScheduleKey right) -> bool
 static Veyra.Core.Simulation.ScheduleKey.operator <=(Veyra.Core.Simulation.ScheduleKey left, Veyra.Core.Simulation.ScheduleKey right) -> bool

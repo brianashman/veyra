@@ -2,26 +2,32 @@ apiVersion: veyra/v1
 kind: QuestionSet
 metadata:
   id: veyra.core/stale-mobile-lockouts/questions
-spec:
   scenario: veyra.core/stale-mobile-lockouts
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
   questions:
-    - id: Q1
-      text: "Which account was repeatedly locked out?"
-      answer: "{affected_account}"
-      evidence:
-        - stale-credential-retry
-    - id: Q2
-      text: "Which device address is generating the failed authentications?"
-      answer: "{device_address}"
-      evidence:
-        - stale-credential-retry
-    - id: Q3
-      text: "Is this activity malicious? Explain the most likely root cause."
-      answer: "{root_cause}"
-      evidence:
-        - stale-credential-retry
-    - id: Q4
-      text: "Who unlocked the account, and from where did they authenticate?"
-      answer: "the IT administrator account"
-      evidence:
-        - helpdesk-unlock
+    - id: q-account
+      prompt: Which account was locked out repeatedly?
+      answer: { type: account, ref: affectedAccount }
+      hints:
+        - { level: 1, text: Account lockouts are recorded on the domain controller. }
+    - id: q-device-name
+      prompt: What is the workstation name that the failing authentications report?
+      answer: { type: text, ref: deviceName }
+    - id: q-device-address
+      prompt: Which internal address do the failing authentications come from?
+      answer: { type: ipAddress, ref: deviceAddress }
+    - id: q-verdict
+      prompt: Is this activity malicious?
+      answer:
+        type: singleChoice
+        ref: verdict
+        options:
+          - { id: m, text: "Yes, it is a password attack" }
+          - { id: b, text: "No, it is a device with an outdated saved password" }
+    - id: q-root-cause
+      prompt: What configuration problem is behind the lockouts?
+      answer: { type: misconfiguration, ref: rootCause, choicesFrom: catalog }
+    - id: q-unlocked-by
+      prompt: Which account unlocked the affected account?
+      answer: { type: account, ref: unlockedBy }

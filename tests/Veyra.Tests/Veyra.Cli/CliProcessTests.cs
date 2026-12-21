@@ -44,7 +44,7 @@ public sealed class CliProcessTests : IDisposable
     [Fact]
     public void Generate_Validate_Bundle_List_And_Delete_Work_End_To_End()
     {
-        (int exit, string stdout, string stderr) = Run("generate", "-s", "rdp-password-spray", "--seed", "3", "--days", "2", "--employees", "10", "--warm-up-days", "1", "--bundle", "learner", "--output", "json");
+        (int exit, string stdout, string stderr) = Run("generate", "-s", "rdp-password-spray", "--seed", "3", "--days", "7", "--employees", "10", "--warm-up-days", "1", "--bundle", "learner", "--output", "json");
         exit.Should().Be(0, stderr);
         using (var generated = JsonDocument.Parse(stdout))
         {

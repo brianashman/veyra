@@ -21,7 +21,7 @@ public sealed class WorldAndPostureTests
 {
     private static readonly SimInstant _start = SimInstant.FromUtc(2026, 3, 2, 6, 0, 0);
 
-    private static RecordingOutput Run(string scenario, string posture, int employees = 12, int days = 2, SimInstant? start = null, ulong seed = 3)
+    private static RecordingOutput Run(string scenario, string posture, int employees = 12, int days = 7, SimInstant? start = null, ulong seed = 3)
     {
         var output = new RecordingOutput();
         RunGenerator.Generate(new RunSpecification(seed, scenario, start ?? _start, days, employees, 1, posture), BuiltInContent.Model, output);
@@ -63,7 +63,7 @@ public sealed class WorldAndPostureTests
         for (ulong seed = 1; seed <= 100; seed++)
         {
             WorldModel world = SmallBusinessGenerator.Generate(seed, 30, parts, RunSpecification.BlueprintContentId, _start);
-            foreach (WorldHost host in world.Hosts.Where(h => h.Role is HostRole.Workstation or HostRole.DomainController or HostRole.RemoteDesktopServer))
+            foreach (WorldHost host in world.Hosts.Where(h => h.Role is HostRole.Workstation or HostRole.DomainController or HostRole.RemoteDesktopHost))
             {
                 string build = host.OsBuild[5..];
                 OsBuildEntry entry = all.First(e => e.Build.ToString(System.Globalization.CultureInfo.InvariantCulture) == build && host.OsProduct.StartsWith(e.Product, StringComparison.Ordinal));

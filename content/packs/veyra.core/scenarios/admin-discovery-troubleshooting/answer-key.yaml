@@ -1,0 +1,20 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/admin-discovery-troubleshooting/answer-key
+  scenario: veyra.core/admin-discovery-troubleshooting
+spec:
+  answers:
+    administrator: { account: "binding:admin" }
+    sourceHost: { value: "{{ bindings.source.name }}" }
+    firstCommand: { value: "{{ steps.discovery.outputs.firstCommandLine }}" }
+    verdict:
+      choice: n
+      evidence: { expectation: e-internal-logon, select: first }
+      explanation: "The session comes from {{ bindings.source.name }}, the administrator's own workstation, during business hours."
+  timeline:
+    include: [session, discovery]
+    granularity: step
+  instructorNotes: >-
+    The commands are the same family as the intruder's discovery in the password-spray scenario. The context differs: an
+    internal source address, business hours, the account's own workstation and no preceding failures.

@@ -24,7 +24,7 @@ internal static class KindCompilers
         }
 
         ContentNode metadata = root.Get("metadata")!;
-        if (!r.Object(metadata, "metadata", ["id"], ["description", "title", "version", "scenario", "authors", "license"]))
+        if (!r.Object(metadata, "metadata", ["id"], ["description", "title", "version", "scenario", "authors", "license", "summary", "tags"]))
         {
             return false;
         }

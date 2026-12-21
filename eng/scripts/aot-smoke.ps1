@@ -87,7 +87,7 @@ for ($i = 0; $i -lt $WarmupRuns; $i++) {
 }
 
 $smokeData = Join-Path $outputDir "smoke-data"
-& $binaryPath --data-dir $smokeData generate -s rdp-password-spray --days 1 --employees 8 --warm-up-days 0 --seed 1 --bundle learner | Out-Null
+& $binaryPath --data-dir $smokeData generate -s admin-discovery-troubleshooting --days 3 --employees 8 --warm-up-days 0 --seed 1 --bundle learner | Out-Null
 if ($LASTEXITCODE -ne 0) {
     throw "Phase 1 smoke: generate exited with code $LASTEXITCODE."
 }

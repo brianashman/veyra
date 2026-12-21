@@ -31,7 +31,7 @@ public sealed class CanonicalExportTests : IDisposable
     [MemberData(nameof(Scenarios))]
     public void Export_From_Canonical_Is_Byte_Identical_To_Export_At_Generation(string scenario)
     {
-        var spec = new RunSpecification(21, scenario, SimInstant.FromUtc(2026, 3, 2, 6, 0, 0), 2, 10, 1);
+        var spec = new RunSpecification(21, scenario, SimInstant.FromUtc(2026, 3, 2, 6, 0, 0), 7, 10, 1);
         var request = new GenerateRequest(spec, "t", ExportProfiles.Enriched, ExportFormatIds.All.Remove(ExportFormatIds.VcdJsonl), "01ABCDEFGHJKMNPQRSTVWXYZ00", new DateTimeOffset(2026, 12, 21, 0, 0, 0, TimeSpan.Zero), "test");
         GeneratedRun run = RunService.Generate(request, new DirectoryRunLocation(Path.Combine(_root, "runs")), TestContext.Current.CancellationToken);
         string directory = Path.Combine(_root, "runs", run.FolderName);

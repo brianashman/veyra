@@ -2,12 +2,105 @@ apiVersion: veyra/v1
 kind: Scenario
 metadata:
   id: veyra.core/stale-mobile-lockouts
+  version: 1.0.0
   title: Account lockouts from a stale mobile credential
+  summary: >-
+    A phone keeps authenticating with an old password, repeatedly locking an employee's account. The help desk
+    unlocks it several times. This is the benign twin of the password spray.
+  tags: [credential-access, lockout, benign, windows, active-directory]
 spec:
-  summary: A phone keeps authenticating with an old password, repeatedly locking an employee's account. The help desk unlocks it several times. Benign twin of the spray scenario.
-  family: lockouts
-  difficulty: 1
-  implementation: builtin
-  blueprint: veyra.core/small-business
-  misconfigurations:
-    - identity.stale-mobile-credential
+  family: password-spraying
+  benignTwin: veyra.core/rdp-password-spray
+  difficulty:
+    base: 1
+    factors: [sensorPosture, windowLength]
+  objectives:
+    - Tell repeated failures from one device apart from a spray across many accounts.
+    - Find the device and the account behind recurring lockouts.
+    - Decide whether the activity is malicious and say why.
+  narrative:
+    briefing: >-
+      An employee reports that their account keeps getting locked out and that the help desk had to unlock it more than once.
+      Review the logs and explain what is happening.
+    background: >-
+      The employee changed their password recently, but their phone still tries to sign in to the domain with the old one. The
+      repeated failures lock the account again and again until the saved password on the phone is updated.
+  attack:
+    version: "18"
+  compatibility:
+    blueprints: [veyra.core/small-business]
+    sensorPostures:
+      supported: [windows-default, baseline-recommended, verbose-lab]
+      recommended: baseline-recommended
+  parameters:
+    days: { default: 2, min: 1, max: 3, description: Days on which the phone keeps retrying }
+  bindings:
+    owner:
+      select: account
+      where: { hasStaleMobileDevice: true }
+      pick: { count: 1 }
+    helpdesk:
+      select: account
+      where: { administrator: true }
+      pick: { count: 1 }
+    phone:
+      device: { grammar: android-device-name }
+  timeline:
+    - id: retries
+      activity: benign.stale-mobile-credentials
+      actor: "binding:phone"
+      at: { day: 1, local: { between: ["07:00", "08:30"] } }
+      with:
+        account: "binding:owner"
+        days: "param:days"
+        retryInterval: { dist: uniform, min: PT4M, max: PT9M }
+        activeFor: PT10H
+    - id: unlock
+      activity: benign.helpdesk.account-unlock
+      actor: "binding:helpdesk"
+      at: { day: 1, local: { between: ["09:30", "11:30"] } }
+      with:
+        account: "binding:owner"
+        days: "param:days"
+        callsPerDay: 3
+        spacing: { dist: uniform, min: PT50M, max: PT60M }
+  expectations:
+    - id: e-failed-validation
+      step: retries
+      source: windows.security
+      host: { role: DomainController }
+      match: { eventId: 4776 }
+      count: { gte: 20 }
+    - id: e-lockout
+      step: retries
+      source: windows.security
+      host: { role: DomainController }
+      match: { eventId: 4740 }
+      count: { gte: 1 }
+      required: true
+    - id: e-unlock
+      step: unlock
+      source: windows.security
+      host: { role: DomainController }
+      match: { eventId: 4767 }
+      count: { gte: 1 }
+  detections:
+    - id: d-repeated-lockouts
+      title: The same account is locked out repeatedly
+      techniques: []
+      sources: [windows.security]
+      match: { eventId: 4740 }
+      aggregate: { groupBy: [TargetUserName], window: PT24H, count: { gte: 2 } }
+      expect: { hits: { gte: 1 } }
+    - id: d-one-device-many-failures
+      title: One internal address fails validation many times for one account
+      techniques: []
+      sources: [windows.security]
+      match: { eventId: 4776 }
+      aggregate: { groupBy: [Workstation], window: PT1H, count: { gte: 8 } }
+      expect: { hits: { gte: 1 } }
+  tests:
+    - blueprint: veyra.core/small-business
+      seeds: [101, 202]
+      window: P5D
+      postures: [windows-default, baseline-recommended]

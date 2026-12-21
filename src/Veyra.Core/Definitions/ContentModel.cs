@@ -30,6 +30,8 @@ internal sealed record ContentModelParts
 
     public ImmutableDictionary<string, EnvironmentBlueprint> Blueprints { get; init; } = ImmutableDictionary<string, EnvironmentBlueprint>.Empty;
 
+    public ImmutableDictionary<string, ScenarioDefinition> Scenarios { get; init; } = ImmutableDictionary<string, ScenarioDefinition>.Empty;
+
     public DatasetTables Datasets { get; init; } = new(ImmutableDictionary<string, Randomness.WeightedTable>.Empty, ImmutableDictionary<string, ImmutableArray<string>>.Empty);
 }
 
@@ -54,4 +56,15 @@ public sealed class ContentModel
     public string PackDigest { get; }
 
     internal ContentModelParts Parts { get; }
+
+    /// <summary>Renders a template of a template set with a context of strings, numbers, lists and nested maps.</summary>
+    /// <param name="templateSetId">The template set identifier, for example <c>veyra.core/run-documents</c>.</param>
+    /// <param name="templateId">The template identifier inside the set.</param>
+    /// <param name="context">Values by name; lists are <see cref="System.Collections.Generic.IReadOnlyList{T}"/> of maps.</param>
+    /// <returns>The rendered text.</returns>
+    public string RenderTemplate(string templateSetId, string templateId, System.Collections.Generic.IReadOnlyDictionary<string, object?> context)
+    {
+        System.ArgumentNullException.ThrowIfNull(context);
+        return Parts.TemplateSets.TryGetValue(templateSetId, out TemplateSet? set) ? set.Render(templateId, context) : throw new System.ArgumentException("Unknown template set: " + templateSetId, nameof(templateSetId));
+    }
 }

@@ -9,7 +9,7 @@ spec:
       profiles:
         - veyra.core/windows-audit-dc-default
         - veyra.core/windows-system-log
-    - role: RemoteDesktopServer
+    - role: RemoteDesktopHost
       profiles:
         - veyra.core/windows-audit-default
         - veyra.core/windows-system-log

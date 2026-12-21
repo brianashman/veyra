@@ -39,7 +39,7 @@ public sealed class ContentPackTests : IDisposable
         result.Catalog.Should().NotBeNull();
         result.Catalog!.PackId.Should().Be("veyra.core");
         result.Catalog.Scenarios.Select(s => s.Name).Should().BeEquivalentTo("rdp-password-spray", "stale-mobile-lockouts", "admin-discovery-troubleshooting");
-        result.Catalog.Scenarios.Should().OnlyContain(s => s.Questions.Length >= 4);
+        result.Catalog.Scenarios.Should().OnlyContain(s => s.QuestionCount >= 4);
         BuiltInContent.Model.Parts.Datasets.Weighted["given-names.en-US"].Values.Length.Should().BeGreaterThan(50);
     }
 
@@ -98,7 +98,6 @@ public sealed class ContentPackTests : IDisposable
     [InlineData("crlf", ContentDiagnosticCodes.LineEndingCrForbidden, "datasets/names.tsv")]
     [InlineData("yaml-anchor", ContentDiagnosticCodes.YamlAnchorForbidden, "pack.yaml")]
     [InlineData("path-traversal", ContentDiagnosticCodes.PathTraversal, "")]
-    [InlineData("unknown-misconfiguration", ContentDiagnosticCodes.ReferenceNotFound, "scenarios/one/scenario.yaml")]
     [InlineData("address-outside", ContentDiagnosticCodes.AddressNotSynthetic, "datasets/names.tsv")]
     [InlineData("internet-domain", ContentDiagnosticCodes.NameNotSynthetic, "datasets/names.tsv")]
     [InlineData("duplicate-timezone", ContentDiagnosticCodes.DuplicateId, "catalogs/zones.yaml")]
@@ -241,10 +240,6 @@ public sealed class ContentPackTests : IDisposable
                 break;
             case "unknown-kind":
                 source.Add("catalogs/x.yaml", "apiVersion: veyra/v1\nkind: Mystery\nmetadata:\n  id: sample.pack/x\nspec: {}\n");
-                break;
-            case "unknown-misconfiguration":
-                source.Add("scenarios/one/scenario.yaml", "apiVersion: veyra/v1\nkind: Scenario\nmetadata:\n  id: sample.pack/one\n  title: One\nspec:\n  summary: s\n  family: f\n  difficulty: 1\n  misconfigurations:\n    - nope\n");
-                source.Add("scenarios/one/questions.yaml", "apiVersion: veyra/v1\nkind: QuestionSet\nmetadata:\n  id: sample.pack/one/questions\nspec:\n  scenario: sample.pack/one\n  questions:\n    - id: Q1\n      text: \"t\"\n      answer: \"a\"\n      evidence:\n        - step\n");
                 break;
             default:
                 throw new ArgumentException(name);

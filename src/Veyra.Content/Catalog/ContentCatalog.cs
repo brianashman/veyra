@@ -36,23 +36,33 @@ public sealed record ContentDataset(string Id, ImmutableArray<string> Columns, I
 /// <param name="Remediation">How to fix it.</param>
 public sealed record MisconfigurationKind(string Id, string Severity, string Description, string Evidence, string Remediation);
 
-/// <summary>A question template of a scenario. <c>{fact}</c> placeholders in <see cref="Answer"/> are filled from ground-truth facts.</summary>
-/// <param name="Id">Question identifier.</param>
-/// <param name="Text">Question text.</param>
-/// <param name="Answer">Answer template.</param>
-/// <param name="EvidenceSteps">Scenario steps that hold the evidence.</param>
-public sealed record QuestionTemplate(string Id, string Text, string Answer, ImmutableArray<string> EvidenceSteps);
+/// <summary>A tunable of a scenario.</summary>
+/// <param name="Name">Parameter name.</param>
+/// <param name="Type"><c>integer</c> or <c>boolean</c>.</param>
+/// <param name="Default">Default value (1 or 0 for booleans).</param>
+/// <param name="Min">Lowest allowed value, or null.</param>
+/// <param name="Max">Highest allowed value, or null.</param>
+/// <param name="Description">What the parameter changes.</param>
+public sealed record ScenarioParameterInfo(string Name, string Type, double Default, double? Min, double? Max, string Description);
 
-/// <summary>A scenario description with its question set.</summary>
+/// <summary>A scenario as listed by the catalog.</summary>
 /// <param name="Id">Content identifier.</param>
 /// <param name="Name">Short name (the identifier without the pack).</param>
 /// <param name="Title">Display title.</param>
-/// <param name="Summary">One-paragraph description (instructor-facing).</param>
+/// <param name="Summary">Summary.</param>
 /// <param name="Family">Scenario family.</param>
-/// <param name="Difficulty">Difficulty, 1 to 5.</param>
-/// <param name="MisconfigurationIds">Misconfigurations the scenario depends on.</param>
-/// <param name="Questions">The question set.</param>
-public sealed record ScenarioDescription(string Id, string Name, string Title, string Summary, string Family, int Difficulty, ImmutableArray<string> MisconfigurationIds, ImmutableArray<QuestionTemplate> Questions);
+/// <param name="Difficulty">Base difficulty, 1 to 5.</param>
+/// <param name="Tags">Tags.</param>
+/// <param name="Blueprints">Compatible blueprints.</param>
+/// <param name="SupportedPostures">Supported sensor postures.</param>
+/// <param name="RecommendedPosture">Recommended posture.</param>
+/// <param name="Parameters">Tunable parameters.</param>
+/// <param name="QuestionCount">Number of questions.</param>
+/// <param name="TestCases">Number of seed and posture combinations in the test matrix.</param>
+/// <param name="Objectives">Learning objectives.</param>
+/// <param name="Briefing">Learner-visible briefing text (as authored; it contains no ground truth).</param>
+/// <param name="Background">Instructor-only background text (as authored, with template placeholders).</param>
+public sealed record ScenarioDescription(string Id, string Name, string Title, string Summary, string Family, int Difficulty, ImmutableArray<string> Tags, ImmutableArray<string> Blueprints, ImmutableArray<string> SupportedPostures, string RecommendedPosture, ImmutableArray<ScenarioParameterInfo> Parameters, int QuestionCount, int TestCases, ImmutableArray<string> Objectives, string Briefing, string Background);
 
 /// <summary>An immutable, validated, compiled content pack.</summary>
 /// <param name="PackId">Pack identifier.</param>

@@ -10,7 +10,7 @@ namespace Veyra.Core.World;
 internal enum HostRole
 {
     DomainController,
-    RemoteDesktopServer,
+    RemoteDesktopHost,
     Workstation,
     Firewall,
     NetworkSensor,
@@ -106,7 +106,7 @@ internal sealed class WorldModel
 
     public ImmutableArray<WorldHost> Hosts { get; }
 
-    public ImmutableArray<WorldAccount> Accounts { get; }
+    public ImmutableArray<WorldAccount> Accounts { get; internal set; }
 
     public ImmutableArray<ExternalDestination> Internet { get; }
 
@@ -135,7 +135,7 @@ internal sealed class WorldModel
 
     public WorldHost DomainController => FirstOf(HostRole.DomainController);
 
-    public WorldHost RemoteDesktopServer => FirstOf(HostRole.RemoteDesktopServer);
+    public WorldHost RemoteDesktopHost => FirstOf(HostRole.RemoteDesktopHost);
 
     public WorldHost Firewall => FirstOf(HostRole.Firewall);
 

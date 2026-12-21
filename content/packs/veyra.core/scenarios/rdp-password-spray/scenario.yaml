@@ -2,14 +2,212 @@ apiVersion: veyra/v1
 kind: Scenario
 metadata:
   id: veyra.core/rdp-password-spray
-  title: Exposed RDP password spray
+  version: 1.0.0
+  title: Password spray against an exposed remote desktop
+  summary: >-
+    An Internet-exposed remote desktop host is password-sprayed over two nights. One weak password falls,
+    and the intruder returns later, logs on and runs discovery commands.
+  tags: [initial-access, credential-access, windows, active-directory]
 spec:
-  summary: An adversary sprays a few common password patterns across many accounts through a Remote Desktop gateway exposed to the Internet and logs on with one weak account.
   family: password-spraying
-  difficulty: 2
-  implementation: builtin
-  blueprint: veyra.core/small-business
-  misconfigurations:
-    - net.rdp-exposed-to-internet
-    - identity.weak-password-pattern
-    - net.rdp-no-source-restriction
+  benignTwin: veyra.core/stale-mobile-lockouts
+  difficulty:
+    base: 2
+    factors: [noise, sensorPosture, windowLength]
+  objectives:
+    - Recognize a password spray in Windows authentication logs and distinguish it from user error.
+    - Pivot from a firewall entry to logon events and the resulting session.
+    - Identify the compromised account and the first actions taken with it.
+  narrative:
+    briefing: >-
+      The office manager reports that the remote desktop server felt slow one morning and asks whether anything
+      unusual happened. Review the logs and explain what happened.
+    background: >-
+      An IT contractor forwarded the remote desktop port to the office server months ago for remote support.
+      An opportunistic actor sprays a few common password patterns across likely usernames at a pace that stays
+      under the lockout threshold. A seasonal password on one account succeeds. The actor returns from a second
+      address, connects, runs discovery commands, and disconnects. A phone with an outdated password may lock another
+      employee out in some runs; its records differ in source address, logon type and timing.
+  attack:
+    version: "18"
+  compatibility:
+    blueprints: [veyra.core/small-business]
+    sensorPostures:
+      supported: [windows-default, baseline-recommended, verbose-lab]
+      recommended: baseline-recommended
+  parameters:
+    nights: { default: 2, min: 1, max: 4, description: Nights on which the actor sprays }
+    roundsPerNight: { default: 4, min: 2, max: 8, description: Password rounds per night }
+    sprayListSize: { default: 45, min: 15, max: 120, description: Number of account names tried per round (limited by the directory size) }
+    includeUnknownUsers: { default: true, description: Mix in names that do not exist in the directory }
+  bindings:
+    target:
+      select: host
+      where: { roles: { contains: RemoteDesktopHost } }
+      pick: { count: 1 }
+    victim:
+      select: account
+      where:
+        kind: User
+        enabled: true
+        administrator: false
+        owner: { exists: true }
+        password: { strength: { in: [KnownWeak, Weak] } }
+        entitlements: { contains: { userRight: SeRemoteInteractiveLogonRight, on: "binding:target" } }
+      pick: { count: 1 }
+      fallback:
+        select: account
+        where:
+          kind: User
+          enabled: true
+          administrator: false
+          owner: { exists: true }
+          entitlements: { contains: { userRight: SeRemoteInteractiveLogonRight, on: "binding:target" } }
+        pick: { count: 1 }
+        then: m-weak-password
+    sprayList:
+      usernames:
+        fromDirectory: { fraction: 0.7 }
+        generic: { catalog: sprayAccountNames, fraction: 0.3 }
+        size: "param:sprayListSize"
+        include: ["binding:victim"]
+        unknownUsers: "param:includeUnknownUsers"
+    attacker:
+      external:
+        kind: adversary
+        infrastructure: { addressFrom: synthetic-internet, hosting: vps, addresses: 2 }
+        clientProfile: rdp-spray-tool-a
+  worldModifications:
+    - id: m-expose-rdp
+      when: { before: warmUp, effectiveFrom: { anchor: window.start, offset: "-P240D" } }
+      change:
+        natPortForward:
+          device: { edgeOf: "binding:target" }
+          externalPort: 3389
+          internal: { host: "binding:target", port: 3389 }
+          createdBy: { externalParty: it-contractor }
+      misconfiguration: net.rdp-exposed-to-internet
+    - id: m-weak-password
+      when: { before: warmUp, effectiveFrom: { anchor: window.start, offset: "-P60D" } }
+      appliesIf: { bindingUsedFallback: victim }
+      change:
+        password: { account: "binding:victim", strength: KnownWeak, patternFamily: SeasonYear }
+      misconfiguration: identity.weak-password-pattern
+  timeline:
+    - id: spray
+      activity: adversary.credential-spray.rdp-nla
+      actor: "binding:attacker"
+      at: { day: 1, local: { between: ["19:30", "21:30"] } }
+      with:
+        target: "binding:target"
+        users: "binding:sprayList"
+        nights: "param:nights"
+        roundsPerNight: "param:roundsPerNight"
+        passwordsPerRound: 1
+        successOn: { account: "binding:victim", night: last }
+      attack: [T1110.003]
+      outcomes:
+        exhausted: { goto: end }
+    - id: initial-access
+      activity: adversary.remote-session.rdp
+      actor: "binding:attacker"
+      at:
+        after: "step:spray"
+        delay: { dist: lognormal, median: PT20H, sigma: 0.3 }
+        local: { between: ["01:00", "03:30"] }
+      requires: { outcome: { step: spray, is: success } }
+      with:
+        target: "binding:target"
+        credential: "binding:victim"
+        sessionLength: { dist: lognormal, median: PT18M, sigma: 0.5 }
+      attack: [T1133, T1078.002, T1021.001]
+    - id: discovery
+      activity: adversary.discovery.commands
+      actor: "binding:attacker"
+      at:
+        after: "step:initial-access"
+        delay: { dist: lognormal, median: PT50S, sigma: 0.4 }
+      within: "step:initial-access"
+      requires: { outcome: { step: spray, is: success } }
+      with:
+        target: "binding:target"
+        account: "binding:victim"
+        shell: cmd
+        commands:
+          - { tool: whoami, args: "/all" }
+          - { tool: quser }
+          - { tool: net, args: "user /domain" }
+          - { tool: net, args: "group \"Domain Admins\" /domain" }
+          - { tool: nltest, args: "/dclist:" }
+          - { tool: ipconfig, args: "/all" }
+        thinkTime: { dist: lognormal, median: PT12S, sigma: 0.7 }
+      attack: [T1033, T1087.002, T1069.002, T1018, T1016]
+  noise:
+    - { behavior: benign.stale-mobile-credentials, probability: 0.6 }
+  expectations:
+    - id: e-firewall-inbound
+      step: spray
+      source: firewall.pfsense
+      match: { fields: { action: pass, direction: in, destinationPort: 3389, sourceAddress: "{{ bindings.attacker.address }}" } }
+      count: { gte: 1 }
+      required: true
+    - id: e-spray-failures
+      step: spray
+      source: windows.security
+      host: "binding:target"
+      match: { eventId: 4625, fields: { LogonType: "3", IpAddress: "{{ bindings.attacker.address }}" } }
+      count: { gte: 40 }
+      required: true
+    - id: e-dc-validation
+      step: spray
+      source: windows.security
+      host: { role: DomainController }
+      match: { eventId: 4776 }
+      count: { gte: 30 }
+    - id: e-remote-logon
+      step: initial-access
+      source: windows.security
+      host: "binding:target"
+      match: { eventId: 4624, fields: { LogonType: "10", IpAddress: "{{ bindings.attacker.secondaryAddress }}" } }
+      count: { eq: 1 }
+      required: true
+    - id: e-rdp-session
+      step: initial-access
+      source: windows.terminalservices
+      host: "binding:target"
+      match: { eventId: 21 }
+      count: { eq: 1 }
+    - id: e-discovery-processes
+      step: discovery
+      source: windows.sysmon
+      host: "binding:target"
+      match: { eventId: 1, fields: { OriginalFileName: { in: [whoami.exe, quser.exe, net.exe, net1.exe, nltestrk.exe, ipconfig.exe] } } }
+      count: { gte: 6 }
+  detections:
+    - id: d-spray-volume
+      title: One external address fails network logons for many accounts
+      techniques: [T1110.003]
+      sources: [windows.security]
+      match: { eventId: 4625, fields: { LogonType: "3" } }
+      aggregate: { groupBy: [IpAddress], window: PT15M, distinctCount: TargetUserName, threshold: { gte: 10 } }
+      expect: { hits: { gte: 1 } }
+    - id: d-success-after-failures
+      title: Successful remote logon from an address that previously failed
+      techniques: [T1110.003, T1078.002]
+      sources: [windows.security]
+      sequence:
+        - { match: { eventId: 4625 }, as: failures, groupBy: [IpAddress], count: { gte: 10 } }
+        - { match: { eventId: 4624, fields: { LogonType: "10" } }, groupBy: [IpAddress], sameKey: IpAddress, within: P3D }
+      expect: { hits: { eq: 1 } }
+    - id: d-discovery-burst
+      title: Several discovery utilities started from one session within minutes
+      techniques: [T1033, T1087.002, T1069.002]
+      sources: [windows.sysmon, windows.security]
+      match: { processStart: { originalFileName: { in: [whoami.exe, net.exe, nltestrk.exe, quser.exe, ipconfig.exe] } } }
+      aggregate: { groupBy: [host, logonSession], window: PT10M, count: { gte: 3 } }
+      expect: { hits: { gte: 1 } }
+  tests:
+    - blueprint: veyra.core/small-business
+      seeds: [101, 202, 303]
+      window: P7D
+      postures: [windows-default, baseline-recommended, verbose-lab]

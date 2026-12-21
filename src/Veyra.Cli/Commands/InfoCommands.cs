@@ -6,7 +6,9 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using Spectre.Console;
+using System.Collections.Immutable;
 using Veyra.Application.Runs;
+using Veyra.Content.Catalog;
 using Veyra.Core.Primitives;
 using Veyra.Core.Scenarios;
 using Veyra.Infrastructure.Runs;
@@ -90,17 +92,26 @@ internal static class InfoCommands
         list.SetAction(result =>
         {
             CliContext ctx = globals.Context(result);
+            ImmutableArray<ScenarioDescription> scenarios = BuiltInContent.Catalog.Scenarios;
             return ctx.Ok(
                 "scenario list",
                 j =>
                 {
                     j.WriteStartArray("scenarios");
-                    foreach (string id in ScenarioIds.All)
+                    foreach (ScenarioDescription s in scenarios)
                     {
                         j.WriteStartObject();
-                        j.WriteString("id", "veyra.core/" + id);
-                        j.WriteString("title", ScenarioContent.Title(id));
-                        j.WriteString("blueprint", "veyra.core/" + RunSpecification.BlueprintId);
+                        j.WriteString("id", s.Id);
+                        j.WriteString("title", s.Title);
+                        j.WriteString("family", s.Family);
+                        j.WriteNumber("difficulty", s.Difficulty);
+                        j.WriteStartArray("blueprints");
+                        foreach (string b in s.Blueprints)
+                        {
+                            j.WriteStringValue(b);
+                        }
+
+                        j.WriteEndArray();
                         j.WriteEndObject();
                     }
 
@@ -111,9 +122,11 @@ internal static class InfoCommands
                     var table = new Table();
                     table.AddColumn("Scenario");
                     table.AddColumn("Title");
-                    foreach (string id in ScenarioIds.All)
+                    table.AddColumn("Family");
+                    table.AddColumn("Difficulty");
+                    foreach (ScenarioDescription s in scenarios)
                     {
-                        table.AddRow(Text.Escape(id), Text.Escape(ScenarioContent.Title(id)));
+                        table.AddRow(Text.Escape(s.Name), Text.Escape(s.Title), Text.Escape(s.Family), s.Difficulty.ToString(System.Globalization.CultureInfo.InvariantCulture));
                     }
 
                     ctx.Console.Write(table);
@@ -121,14 +134,15 @@ internal static class InfoCommands
         });
         var show = new Command("show", "Show a scenario");
         var id = new Argument<string>("id");
-        var instructor = new Option<bool>("--instructor") { Description = "Include the answer-relevant description" };
+        var instructor = new Option<bool>("--instructor") { Description = "Include the instructor description (it reveals the answer)" };
         show.Arguments.Add(id);
         show.Options.Add(instructor);
         show.SetAction(result =>
         {
             CliContext ctx = globals.Context(result);
             string scenarioId = RunCommands.StripPack(result.GetValue(id)!);
-            if (!ScenarioIds.All.Contains(scenarioId))
+            ScenarioDescription? s = BuiltInContent.Catalog.Scenarios.FirstOrDefault(x => x.Name == scenarioId);
+            if (s is null)
             {
                 return ctx.Fail("scenario show", ExitCodes.NotFound, "VY4003", "Unknown scenario: " + result.GetValue(id));
             }
@@ -138,44 +152,124 @@ internal static class InfoCommands
                 "scenario show",
                 j =>
                 {
-                    j.WriteString("id", "veyra.core/" + scenarioId);
-                    j.WriteString("title", ScenarioContent.Title(scenarioId));
+                    j.WriteString("id", s.Id);
+                    j.WriteString("title", s.Title);
+                    j.WriteString("family", s.Family);
+                    j.WriteNumber("difficulty", s.Difficulty);
+                    j.WriteString("recommendedPosture", s.RecommendedPosture);
+                    j.WriteStartArray("supportedPostures");
+                    foreach (string p in s.SupportedPostures)
+                    {
+                        j.WriteStringValue(p);
+                    }
+
+                    j.WriteEndArray();
+                    j.WriteStartArray("parameters");
+                    foreach (ScenarioParameterInfo p in s.Parameters)
+                    {
+                        j.WriteStartObject();
+                        j.WriteString("name", p.Name);
+                        j.WriteString("type", p.Type);
+                        j.WriteNumber("default", p.Default);
+                        j.WriteString("description", p.Description);
+                        j.WriteEndObject();
+                    }
+
+                    j.WriteEndArray();
+                    j.WriteStartArray("objectives");
+                    foreach (string o in s.Objectives)
+                    {
+                        j.WriteStringValue(o);
+                    }
+
+                    j.WriteEndArray();
                     if (spoilers)
                     {
-                        j.WriteString("summary", ScenarioContent.Summary(scenarioId));
+                        j.WriteString("summary", s.Summary);
+                        j.WriteString("background", s.Background);
                     }
                 },
                 () =>
                 {
-                    ctx.Console.MarkupLine($"[bold]{Text.Escape(ScenarioContent.Title(scenarioId))}[/]  ({Text.Escape(scenarioId)})");
-                    ctx.Console.WriteLine(spoilers ? ScenarioContent.Summary(scenarioId) : "Use --instructor to show the full description (it reveals the answer).");
+                    ctx.Console.MarkupLine($"[bold]{Text.Escape(s.Title)}[/]  ({Text.Escape(s.Name)}, family {Text.Escape(s.Family)}, difficulty {s.Difficulty})");
+                    foreach (string objective in s.Objectives)
+                    {
+                        ctx.Console.WriteLine("  - " + objective);
+                    }
+
+                    foreach (ScenarioParameterInfo p in s.Parameters)
+                    {
+                        ctx.Console.WriteLine($"  parameter {p.Name} (default {p.Default.ToString(System.Globalization.CultureInfo.InvariantCulture)}): {p.Description}");
+                    }
+
+                    ctx.Console.WriteLine("  postures: " + string.Join(", ", s.SupportedPostures) + " (recommended " + s.RecommendedPosture + ")");
+                    ctx.Console.WriteLine(spoilers ? s.Summary + "\n\n" + s.Background : "Use --instructor to show the full description (it reveals the answer).");
                 });
         });
-        var test = new Command("test", "Generate a small run of the scenario and check its validation reports");
+        var test = new Command("test", "Run the scenario's test matrix: expectations met or not observable, detections hit as declared");
         var testId = new Argument<string>("id");
         test.Arguments.Add(testId);
         test.SetAction(result =>
         {
             CliContext ctx = globals.Context(result);
             string scenarioId = RunCommands.StripPack(result.GetValue(testId)!);
-            if (!ScenarioIds.All.Contains(scenarioId))
+            if (BuiltInContent.Catalog.Scenarios.All(x => x.Name != scenarioId))
             {
                 return ctx.Fail("scenario test", ExitCodes.NotFound, "VY4003", "Unknown scenario: " + result.GetValue(testId));
             }
 
-            var spec = new RunSpecification(1, scenarioId, SimInstant.FromUtc(2026, 3, 2, 6, 0, 0), 3, 12, 1);
-            var collector = new ValidationCollector(new NullOutput());
-            RunSummary summary = RunGenerator.Generate(spec, BuiltInContent.Model, collector);
-            int errors = collector.BuildReports(summary).Sum(r => r.Errors);
+            ImmutableArray<ScenarioTestResult> results = ScenarioTester.Run(scenarioId, r => ctx.Step($"  seed {r.Case.Seed} {r.Case.Posture}: {(r.Passed ? "passed" : r.Rejected is not null ? "rejected" : "FAILED")}"));
+            int failed = results.Count(r => !r.Passed);
             return ctx.Ok(
                 "scenario test",
                 j =>
                 {
                     j.WriteString("scenario", scenarioId);
-                    j.WriteNumber("errors", errors);
+                    j.WriteNumber("cases", results.Length);
+                    j.WriteNumber("failed", failed);
+                    j.WriteStartArray("results");
+                    foreach (ScenarioTestResult r in results)
+                    {
+                        j.WriteStartObject();
+                        j.WriteNumber("seed", r.Case.Seed);
+                        j.WriteString("posture", r.Case.Posture);
+                        j.WriteBoolean("passed", r.Passed);
+                        j.WriteStartArray("failures");
+                        foreach (string f in r.Failures)
+                        {
+                            j.WriteStringValue(f);
+                        }
+
+                        j.WriteEndArray();
+                        j.WriteStartArray("notObservable");
+                        foreach (string n in r.NotObservable)
+                        {
+                            j.WriteStringValue(n);
+                        }
+
+                        j.WriteEndArray();
+                        if (r.Rejected is not null)
+                        {
+                            j.WriteString("rejected", r.Rejected);
+                        }
+
+                        j.WriteEndObject();
+                    }
+
+                    j.WriteEndArray();
                 },
-                () => ctx.Console.MarkupLine($"{(errors == 0 ? "[green]✔[/]" : "[red]✖[/]")} {Text.Escape(scenarioId)}: {errors} validation error(s)"),
-                errors == 0 ? ExitCodes.Success : ExitCodes.ValidationFailed);
+                () =>
+                {
+                    foreach (ScenarioTestResult r in results)
+                    {
+                        string state = r.Passed ? "[green]✔[/]" : "[red]✖[/]";
+                        string detail = r.Rejected is not null ? "rejected: " + r.Rejected : r.Failures.IsEmpty ? (r.NotObservable.IsEmpty ? string.Empty : "not observable: " + string.Join(", ", r.NotObservable)) : string.Join("; ", r.Failures);
+                        ctx.Console.MarkupLine($"{state} seed {r.Case.Seed} · {Text.Escape(r.Case.Posture)} {Text.Escape(detail)}");
+                    }
+
+                    ctx.Console.MarkupLine($"{results.Length - failed} of {results.Length} cases passed");
+                },
+                failed == 0 ? ExitCodes.Success : ExitCodes.ValidationFailed);
         });
         command.Subcommands.Add(list);
         command.Subcommands.Add(show);
@@ -280,10 +374,10 @@ internal static class InfoCommands
                 checks.Add(("SQLite catalog opens", false, ex.Message));
             }
 
-            var spec = new RunSpecification(1, ScenarioIds.RdpPasswordSpray, SimInstant.FromUtc(2026, 3, 2, 6, 0, 0), 1, 8, 0);
+            var spec = new RunSpecification(1, ScenarioIds.AdminDiscovery, SimInstant.FromUtc(2026, 3, 2, 6, 0, 0), 3, 8, 0);
             var collector = new ValidationCollector(new NullOutput());
             RunSummary summary = RunGenerator.Generate(spec, BuiltInContent.Model, collector);
-            checks.Add(("generator self-test", collector.BuildReports(summary).Sum(r => r.Errors) == 0, "one-day run validated"));
+            checks.Add(("generator self-test", collector.BuildReports(summary).Sum(r => r.Errors) == 0, "three-day run validated"));
             checks.Add(("terminal", true, Console.IsOutputRedirected ? "redirected" : "interactive"));
             bool allOk = checks.All(c => c.Ok);
             return ctx.Ok(

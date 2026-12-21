@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Globalization;
+using System.Linq;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -108,43 +109,7 @@ public static class RunService
             WriteBytes(store, "validation/" + report.Name + ".json", ReportJson(report));
         }
 
-        string timeZoneName = "America/Chicago";
-        WriteBytes(store, "learner/briefing.md", Encoding.UTF8.GetBytes(ScenarioContent.Briefing(summary, timeZoneName)));
-        ImmutableArray<QuestionItem> questions = ScenarioContent.Questions(summary);
-        WriteBytes(store, "learner/questions.json", Build(j =>
-        {
-            j.WriteStartObject();
-            j.WriteString("format", "veyra.questions/1");
-            j.WriteStartArray("questions");
-            foreach (QuestionItem q in questions)
-            {
-                j.WriteStartObject();
-                j.WriteString("id", q.Id);
-                j.WriteString("text", q.Text);
-                j.WriteEndObject();
-            }
-
-            j.WriteEndArray();
-            j.WriteEndObject();
-        }));
-        WriteBytes(store, "instructor/answer-key.json", AnswerKeyJson(summary, questions, collector.Evidence));
-        WriteBytes(store, "instructor/timeline.md", Encoding.UTF8.GetBytes(Timeline(summary)));
-        WriteBytes(store, "instructor/misconfigurations.json", Build(j =>
-        {
-            j.WriteStartObject();
-            j.WriteString("format", "veyra.misconfigurations/1");
-            j.WriteStartArray("items");
-            foreach ((string id, string description) in ScenarioContent.Misconfigurations(spec.ScenarioId))
-            {
-                j.WriteStartObject();
-                j.WriteString("id", id);
-                j.WriteString("description", description);
-                j.WriteEndObject();
-            }
-
-            j.WriteEndArray();
-            j.WriteEndObject();
-        }));
+        RunDocuments.Write(store, request, summary, RunGenerator.HeadquartersTimeZone(BuiltInContent.Model).Id.ToString(), Build);
 
         double elapsed = Math.Round(watch.Elapsed.TotalSeconds, 1);
         WriteBytes(store, "run.json", Build(j => WriteManifest(j, request, summary, canonical, reports, specDigest, key, collector.RecordsPerSource, elapsed)));
@@ -223,13 +188,24 @@ public static class RunService
         j.WriteString("id", "veyra.core/" + RunSpecification.BlueprintId);
         j.WriteStartObject("parameters");
         j.WriteNumber("employees", s.Employees);
-        j.WriteString("headquartersTimeZone", "America/Chicago");
+        j.WriteString("headquartersTimeZone", RunGenerator.HeadquartersTimeZone(BuiltInContent.Model).Id.ToString());
         j.WriteString("locale", "en-US");
         j.WriteEndObject();
         j.WriteEndObject();
         j.WriteStartArray("scenarios");
         j.WriteStartObject();
         j.WriteString("id", "veyra.core/" + s.ScenarioId);
+        if (!s.Parameters.IsDefaultOrEmpty)
+        {
+            j.WriteStartObject("parameters");
+            foreach (ScenarioFact parameter in s.Parameters.OrderBy(p => p.Key, StringComparer.Ordinal))
+            {
+                j.WriteString(parameter.Key, parameter.Value);
+            }
+
+            j.WriteEndObject();
+        }
+
         j.WriteEndObject();
         j.WriteEndArray();
         j.WriteStartObject("window");
@@ -289,63 +265,6 @@ public static class RunService
         j.WriteEndArray();
         j.WriteEndObject();
     });
-
-    private static byte[] AnswerKeyJson(RunSummary summary, ImmutableArray<QuestionItem> questions, ImmutableArray<StepEvidence> evidence) => Build(j =>
-    {
-        j.WriteStartObject();
-        j.WriteString("format", "veyra.answerkey/1");
-        j.WriteString("scenario", summary.Specification.ScenarioId);
-        j.WriteString("title", ScenarioContent.Title(summary.Specification.ScenarioId));
-        j.WriteStartObject("facts");
-        foreach (ScenarioFact fact in summary.Facts)
-        {
-            j.WriteString(fact.Key, fact.Value);
-        }
-
-        j.WriteEndObject();
-        j.WriteStartArray("questions");
-        foreach (QuestionItem q in questions)
-        {
-            j.WriteStartObject();
-            j.WriteString("id", q.Id);
-            j.WriteString("answer", q.Answer);
-            j.WriteStartArray("evidence");
-            foreach (string step in q.EvidenceSteps)
-            {
-                foreach (StepEvidence e in evidence)
-                {
-                    if (e.StepId == step)
-                    {
-                        j.WriteStartObject();
-                        j.WriteString("step", e.StepId);
-                        j.WriteString("firstRecord", e.FirstRecord);
-                        j.WriteString("lastRecord", e.LastRecord);
-                        j.WriteNumber("records", e.Count);
-                        j.WriteEndObject();
-                    }
-                }
-            }
-
-            j.WriteEndArray();
-            j.WriteEndObject();
-        }
-
-        j.WriteEndArray();
-        j.WriteEndObject();
-    });
-
-    private static string Timeline(RunSummary summary)
-    {
-        StringBuilder text = new();
-        text.Append("# Timeline: ").Append(ScenarioContent.Title(summary.Specification.ScenarioId)).Append("\n\n");
-        text.Append(ScenarioContent.Summary(summary.Specification.ScenarioId)).Append("\n\n| Fact | Value |\n|---|---|\n");
-        foreach (ScenarioFact fact in summary.Facts)
-        {
-            text.Append("| ").Append(fact.Key).Append(" | ").Append(fact.Value).Append(" |\n");
-        }
-
-        return text.ToString();
-    }
 
     private static string Notice() =>
         "SYNTHETIC DATA NOTICE\n\n"

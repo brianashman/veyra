@@ -26,18 +26,19 @@ internal static class RunCommands
         var blueprint = new Option<string>("--blueprint", "-b") { Description = "Environment blueprint", DefaultValueFactory = _ => DefaultBlueprint };
         var scenario = new Option<string[]>("--scenario", "-s") { Description = "Scenario to include (Phase 1: exactly one)" };
         var employees = new Option<int>("--employees") { Description = "Number of employees (8 to 60)", DefaultValueFactory = _ => 25 };
-        var days = new Option<int>("--days") { Description = "Window length in days (1 to 30)", DefaultValueFactory = _ => 3 };
+        var days = new Option<int>("--days") { Description = "Window length in days (1 to 30)", DefaultValueFactory = _ => 7 };
         var warmUp = new Option<int>("--warm-up-days") { Description = "Simulated days before the window (0 to 14)", DefaultValueFactory = _ => 3 };
         var start = new Option<string>("--start") { Description = "First day of the window (yyyy-MM-dd, local to the organization)", DefaultValueFactory = _ => "2026-03-02" };
         var seed = new Option<ulong?>("--seed") { Description = "Seed (random if omitted; recorded in spec.json)" };
         var export = new Option<string[]>("--export") { Description = "Export as profile:format, for example native:evtx-xml (repeatable)" };
         var bundle = new Option<string[]>("--bundle") { Description = "Bundle to build after validation: learner or instructor (repeatable)" };
         var name = new Option<string>("--name") { Description = "Run name" };
+        var param = new Option<string[]>("--param", "-p") { Description = "Scenario parameter as name=value, for example nights=3 (repeatable)" };
         var posture = new Option<string>("--posture") { Description = "Sensor posture (default: the blueprint's; see `veyra content list`)" };
         var dryRun = new Option<bool>("--dry-run") { Description = "Plan only: resolve inputs and print estimates" };
         var command = new Command("generate", "Plan and run a generation");
         command.Aliases.Add("gen");
-        foreach (Option o in new Option[] { blueprint, scenario, employees, days, warmUp, start, seed, export, bundle, name, posture, dryRun })
+        foreach (Option o in new Option[] { blueprint, scenario, employees, days, warmUp, start, seed, export, bundle, name, posture, param, dryRun })
         {
             command.Options.Add(o);
         }
@@ -111,8 +112,21 @@ internal static class RunCommands
 
             ulong seedValue = result.GetValue(seed) ?? RandomSeed();
             SimInstant windowStart = RunGenerator.HeadquartersTimeZone(BuiltInContent.Model).ToUtc(startDate, TimeOnly.MinValue);
-            var spec = new RunSpecification(seedValue, scenarioId, windowStart, dayCount, employeeCount, warmUpDays, PostureOf(result.GetValue(posture)));
-            string runName = result.GetValue(name) is { Length: > 0 } n ? n : ScenarioContent.Title(scenarioId);
+            ImmutableArray<ScenarioFact>.Builder parameters = ImmutableArray.CreateBuilder<ScenarioFact>();
+            foreach (string item in result.GetValue(param) ?? [])
+            {
+                int eq = item.IndexOf('=', StringComparison.Ordinal);
+                if (eq <= 0)
+                {
+                    return ctx.Fail(Cmd, ExitCodes.Usage, "VY2013", "--param needs name=value: " + item);
+                }
+
+                string paramName = item[..eq];
+                parameters.Add(new ScenarioFact(paramName[(paramName.LastIndexOf('.') + 1)..], item[(eq + 1)..]));
+            }
+
+            var spec = new RunSpecification(seedValue, scenarioId, windowStart, dayCount, employeeCount, warmUpDays, PostureOf(result.GetValue(posture)), parameters.ToImmutable());
+            string runName = result.GetValue(name) is { Length: > 0 } n ? n : BuiltInContent.Catalog.Scenarios.First(s => s.Name == scenarioId).Title;
             var request = new GenerateRequest(spec, runName, profile, [.. formats], NewRunId(), DateTimeOffset.UtcNow, Version.Text);
             (string specDigest, string key) = RunService.Keys(request);
 
@@ -150,6 +164,11 @@ internal static class RunCommands
             {
                 DeletePartial(ctx, request);
                 return ctx.Fail(Cmd, ExitCodes.Cancelled, "VY1130", "Cancelled.");
+            }
+            catch (ScenarioPlanningException ex)
+            {
+                DeletePartial(ctx, request);
+                return ctx.Fail(Cmd, ex.Code == "VY3102" ? ExitCodes.Usage : ExitCodes.ValidationFailed, ex.Code, ex.Message[(ex.Code.Length + 2)..]);
             }
             finally
             {
@@ -788,6 +807,20 @@ internal static class RunCommands
 
 internal static class SpecReader
 {
+    private static ImmutableArray<ScenarioFact> ReadParameters(JsonElement scenario)
+    {
+        ImmutableArray<ScenarioFact>.Builder list = ImmutableArray.CreateBuilder<ScenarioFact>();
+        if (scenario.TryGetProperty("parameters", out JsonElement parameters))
+        {
+            foreach (JsonProperty p in parameters.EnumerateObject())
+            {
+                list.Add(new ScenarioFact(p.Name, p.Value.GetString() ?? string.Empty));
+            }
+        }
+
+        return list.ToImmutable();
+    }
+
     public static RunSpecification Read(string runDirectory)
     {
         using var document = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(runDirectory, "spec.json")));
@@ -801,7 +834,8 @@ internal static class SpecReader
             window.GetProperty("days").GetInt32(),
             root.GetProperty("blueprint").GetProperty("parameters").GetProperty("employees").GetInt32(),
             window.GetProperty("warmUpDays").GetInt32(),
-            root.TryGetProperty("sensorPosture", out JsonElement posture) ? posture.GetString() : null);
+            root.TryGetProperty("sensorPosture", out JsonElement posture) ? posture.GetString() : null,
+            ReadParameters(root.GetProperty("scenarios")[0]));
     }
 }
 

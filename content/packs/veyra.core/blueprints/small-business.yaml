@@ -21,7 +21,7 @@ spec:
       installAgeDays: { dist: lognormal, median: 520, sigma: 0.6 }
     servers:
       - { name: "{org3}-DC01", role: DomainController, address: 10.20.1.10, os: { catalog: veyra.core/os-builds/windows-server, recency: 0.5 } }
-      - { name: "{org3}-RDS01", role: RemoteDesktopServer, address: 10.20.1.15, os: { catalog: veyra.core/os-builds/windows-server, recency: 0.5 } }
+      - { name: "{org3}-RDS01", role: RemoteDesktopHost, address: 10.20.1.15, os: { catalog: veyra.core/os-builds/windows-server, recency: 0.5 } }
     network:
       - { name: fw-edge-01, role: Firewall, address: 10.20.1.1, product: pfSense CE 2.7, build: 2.7.2 }
       - { name: zeek-01, role: NetworkSensor, address: 10.20.1.30, product: Ubuntu 22.04 LTS, build: "6.2" }
@@ -46,7 +46,7 @@ spec:
   misconfigurations:
     - { kind: identity.weak-password-pattern, share: 0.083, patternFamily: SeasonYear }
     - { kind: identity.stale-mobile-credential, count: 1 }
-    - { kind: net.rdp-exposed-to-internet, probability: 1.0 }
+    - { kind: net.rdp-exposed-to-internet, probability: 0.0 }
   behaviors:
     employee: veyra.core/office-worker
     remoteWorker: veyra.core/remote-worker

@@ -1,5 +1,5 @@
 # Golden canonical digests: scenario seed employees days warmUpDays digest. Window starts 2026-03-02 local (America/Chicago).
 # Verified by tests (JIT, every OS) and by eng/scripts/aot-smoke.* (Native AOT, every OS). Regenerate only when generator output changes on purpose.
-rdp-password-spray 20260101 12 2 1 sha256:6ee16ff88b7a90316eaefbf0f6ca3a38f023cbd176c222f682cc997e3639cb71
-stale-mobile-lockouts 20260101 12 2 1 sha256:05bb8022f19696a47e53a96e5aab789590a913516d21b0615376c7adfc2a0410
-admin-discovery-troubleshooting 20260101 12 2 1 sha256:a8c3727ace7704480c565667a3c3174cd499eb211fef2ba78e399dc9c6cacefb
+rdp-password-spray 20260101 12 7 1 sha256:ae393e0595dee0e3ef9dd5dd2238a5cd2acc43a2868eefc06106d721ed38a2b0
+stale-mobile-lockouts 20260101 12 7 1 sha256:5bdbaef6d9abd40b8b9da926b0ffa0a023eac1d73275343390aac0163e1b064d
+admin-discovery-troubleshooting 20260101 12 7 1 sha256:63a37d43f031f3420db2f5d9f8221a361e1786cbcec8882f41950334d35d3d21

@@ -10,7 +10,7 @@ spec:
         - veyra.core/windows-audit-dc-baseline
         - veyra.core/sysmon-minimal
         - veyra.core/windows-system-log
-    - role: RemoteDesktopServer
+    - role: RemoteDesktopHost
       profiles:
         - veyra.core/windows-audit-baseline
         - veyra.core/sysmon-minimal

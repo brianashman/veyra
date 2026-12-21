@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
+using System.Linq;
 using Veyra.Core.Scenarios;
 using Veyra.Core.Simulation;
 using Veyra.Core.Telemetry;
@@ -59,20 +60,12 @@ public sealed record ValidationReport(string Name, ImmutableArray<CheckResult> C
     }
 }
 
-/// <summary>First and last record of a scenario step and their count: the evidence behind answer keys.</summary>
-/// <param name="StepId">Scenario step.</param>
-/// <param name="FirstRecord">First record identifier.</param>
-/// <param name="LastRecord">Last record identifier.</param>
-/// <param name="Count">Number of records.</param>
-public sealed record StepEvidence(string StepId, string FirstRecord, string LastRecord, long Count);
-
 /// <summary>Observes the record stream and produces the validation reports and answer-key evidence in one pass.</summary>
 public sealed class ValidationCollector : ISimulationOutput
 {
     private readonly ISimulationOutput _inner;
     private readonly Dictionary<uint, (long Ticks, long Seq)> _last = [];
     private readonly Dictionary<string, long> _perSource = [];
-    private readonly Dictionary<string, StepAccumulator> _steps = new(StringComparer.Ordinal);
     private readonly Dictionary<string, long> _failedByIp = new(StringComparer.Ordinal);
     private readonly List<string> _schemaProblems = [];
     private readonly List<string> _safetyProblems = [];
@@ -88,10 +81,7 @@ public sealed class ValidationCollector : ISimulationOutput
     private long _dnsNxDomain;
     private long _maliciousRecords;
     private long _suspiciousRecords;
-    private long _rdpSuccesses;
     private long _failedLogons;
-    private readonly HashSet<string> _remoteLogonUsers = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _remoteLogonAddresses = new(StringComparer.Ordinal);
 
     /// <summary>Initializes the collector in front of another output.</summary>
     /// <param name="inner">The output that receives every call.</param>
@@ -99,22 +89,6 @@ public sealed class ValidationCollector : ISimulationOutput
     {
         ArgumentNullException.ThrowIfNull(inner);
         _inner = inner;
-    }
-
-    /// <summary>Gets the evidence per scenario step.</summary>
-    public ImmutableArray<StepEvidence> Evidence
-    {
-        get
-        {
-            List<StepEvidence> list = [];
-            foreach (KeyValuePair<string, StepAccumulator> pair in _steps)
-            {
-                list.Add(new StepEvidence(pair.Key, pair.Value.First, pair.Value.Last, pair.Value.Count));
-            }
-
-            list.Sort((a, b) => string.CompareOrdinal(a.StepId, b.StepId));
-            return [.. list];
-        }
     }
 
     /// <summary>Gets the record counts per source.</summary>
@@ -170,18 +144,6 @@ public sealed class ValidationCollector : ISimulationOutput
         else if (provenance.Label == CausalLabel.BenignSuspicious)
         {
             _suspiciousRecords++;
-        }
-
-        if (provenance.StepId is { } step)
-        {
-            if (!_steps.TryGetValue(step, out StepAccumulator? acc))
-            {
-                acc = new StepAccumulator(record.Id.ToString());
-                _steps[step] = acc;
-            }
-
-            acc.Last = record.Id.ToString();
-            acc.Count++;
         }
 
         switch (body)
@@ -273,16 +235,6 @@ public sealed class ValidationCollector : ISimulationOutput
                 _duplicateLogonIds++;
                 _duplicateExample ??= key + " type " + logonType + " at " + e.Timestamp;
             }
-
-            if (logonType == "10")
-            {
-                _rdpSuccesses++;
-                _remoteLogonUsers.Add(Get(e, "TargetUserName") ?? string.Empty);
-                if (ip is not null)
-                {
-                    _remoteLogonAddresses.Add(ip);
-                }
-            }
         }
     }
 
@@ -356,7 +308,7 @@ public sealed class ValidationCollector : ISimulationOutput
 
     private ValidationReport Pivots(RunSummary summary)
     {
-        string? source = Fact(summary, "source_address");
+        string? source = Fact(summary, "bindings.attacker.address");
         bool applicable = source is not null;
         bool inFirewall = !applicable || _firewallSources.Contains(source!);
         bool inSecurity = !applicable || _failedByIp.ContainsKey(source!);
@@ -367,15 +319,21 @@ public sealed class ValidationCollector : ISimulationOutput
 
     private ValidationReport ScenarioReport(RunSummary summary)
     {
-        bool spray = summary.Specification.ScenarioId == ScenarioIds.RdpPasswordSpray;
-        List<CheckResult> checks =
-        [
-            Check("SCN-01", spray ? "The adversary scenario produced malicious activity" : "The benign scenario produced no malicious activity", "error", spray ? _maliciousRecords > 0 : _maliciousRecords == 0, _maliciousRecords, string.Empty),
-            Check("SCN-02", spray ? "A weak-password account was compromised" : "The scenario produced look-alike activity", "error", spray ? Fact(summary, "compromised_account") is not null && _rdpSuccesses > 0 : _suspiciousRecords > 0, spray ? _rdpSuccesses : _suspiciousRecords, string.Empty),
-        ];
-        if (spray && Fact(summary, "compromised_account") is { } account)
+        ScenarioReport report = summary.Scenario;
+        List<CheckResult> checks = [];
+        bool malicious = report.Steps.Any(s => s.Label == "Malicious" && s.Outcome != "skipped");
+        checks.Add(Check("SCN-01", malicious ? "The adversary scenario produced malicious activity" : "The benign scenario produced no malicious activity", "error", malicious ? _maliciousRecords > 0 : _maliciousRecords == 0, _maliciousRecords, string.Empty));
+        checks.Add(Check("SCN-02", "No timeline step was skipped without a declared requirement", "error", report.Steps.All(s => s.Outcome != "skipped") || malicious, report.Steps.Count(s => s.Outcome == "skipped"), string.Empty));
+        foreach (ExpectationResult e in report.Expectations)
         {
-            checks.Add(Check("SCN-03", "The compromised account appears in a remote-interactive logon", "error", _remoteLogonUsers.Contains(account), _remoteLogonUsers.Count, account));
+            string detail = e.Status == ExpectationStatus.NotObservable ? "not observable with the " + report.Posture + " posture" : e.Count.ToString(CultureInfo.InvariantCulture) + " records, expected " + e.Constraint;
+            checks.Add(Check("EXP-" + e.Id, "Expectation " + e.Id + ": " + e.Source + " records of step " + e.Step, "error", e.Status != ExpectationStatus.NotMet, e.Count, detail));
+        }
+
+        foreach (DetectionResult d in report.Detections)
+        {
+            string detail = d.Observable ? d.Hits.ToString(CultureInfo.InvariantCulture) + " hits, expected " + d.Constraint : "not observable with the " + report.Posture + " posture";
+            checks.Add(Check("DET-" + d.Id, "Detection " + d.Id + ": " + d.Title, "error", d.Passed, d.Hits, detail));
         }
 
         return new ValidationReport("scenario", [.. checks]);
@@ -415,18 +373,4 @@ public sealed class ValidationCollector : ISimulationOutput
     private static CheckResult Check(string id, string description, string severity, bool passed, long count, string detail)
         => new(id, description, severity, passed, count, detail);
 
-    private sealed class StepAccumulator
-    {
-        public StepAccumulator(string first)
-        {
-            First = first;
-            Last = first;
-        }
-
-        public string First { get; }
-
-        public string Last { get; set; }
-
-        public long Count { get; set; }
-    }
 }

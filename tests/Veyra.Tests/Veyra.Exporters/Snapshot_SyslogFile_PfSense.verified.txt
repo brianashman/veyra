@@ -1,9 +1,9 @@
-lines: 140
-sha256: aaf87ecd80bc001eba8b4f96ac3f8dd55ab948839c7dad5b891ab2a3f9823d43
+lines: 425
+sha256: cf1a15b4bb2a69fa87c932ead21ffad9715f501339d9d382aeb67938c81dd294
 --- first 6 data lines ---
-<134>Mar  2 00:18:57 fw-edge-01.summit.internal filterlog[20673]: 11,,,1000000101,igb0,match,block,in,4,0x0,,41,52421,0,DF,6,tcp,40,192.0.2.193,203.0.113.149,1814,80,0,S,435206561,,1024,,mss;nop;wscale;nop;nop;sackOK
-<134>Mar  2 00:59:20 fw-edge-01.summit.internal filterlog[20673]: 11,,,1000000101,igb0,match,block,in,4,0x0,,63,55412,0,DF,6,tcp,40,192.0.2.215,203.0.113.149,33307,443,0,S,3838803791,,1024,,mss;nop;wscale;nop;nop;sackOK
-<134>Mar  2 01:12:36 fw-edge-01.summit.internal filterlog[20673]: 11,,,1000000101,igb0,match,block,in,4,0x0,,59,42133,0,DF,6,tcp,40,192.0.2.247,203.0.113.149,22567,23,0,S,1813378893,,1024,,mss;nop;wscale;nop;nop;sackOK
-<134>Mar  2 01:31:39 fw-edge-01.summit.internal filterlog[20673]: 11,,,1000000101,igb0,match,block,in,4,0x0,,54,64744,0,DF,6,tcp,40,192.0.2.189,203.0.113.149,11730,5900,0,S,3541910221,,1024,,mss;nop;wscale;nop;nop;sackOK
-<134>Mar  2 01:39:19 fw-edge-01.summit.internal filterlog[20673]: 77,,,1000000103,igb0,match,pass,in,4,0x0,,114,10557,0,DF,6,tcp,52,198.51.100.22,10.20.1.15,61937,3389,0,S,3390875912,,64240,,mss;nop;wscale;nop;nop;sackOK
-<134>Mar  2 01:39:49 fw-edge-01.summit.internal filterlog[20673]: 77,,,1000000103,igb0,match,pass,in,4,0x0,,114,7213,0,DF,6,tcp,52,198.51.100.22,10.20.1.15,61012,3389,0,S,2745499617,,64240,,mss;nop;wscale;nop;nop;sackOK
+<134>Mar  2 00:18:57 fw-edge-01.summit.internal filterlog[20673]: 11,,,1000000101,igb0,match,block,in,4,0x0,,45,18229,0,DF,6,tcp,40,192.0.2.193,203.0.113.149,3544,80,0,S,3338747972,,1024,,mss;nop;wscale;nop;nop;sackOK
+<134>Mar  2 00:59:20 fw-edge-01.summit.internal filterlog[20673]: 11,,,1000000101,igb0,match,block,in,4,0x0,,49,60223,0,DF,6,tcp,40,192.0.2.215,203.0.113.149,36828,443,0,S,3666038093,,1024,,mss;nop;wscale;nop;nop;sackOK
+<134>Mar  2 01:12:36 fw-edge-01.summit.internal filterlog[20673]: 11,,,1000000101,igb0,match,block,in,4,0x0,,53,30253,0,DF,6,tcp,40,192.0.2.247,203.0.113.149,18287,23,0,S,4085025746,,1024,,mss;nop;wscale;nop;nop;sackOK
+<134>Mar  2 01:31:39 fw-edge-01.summit.internal filterlog[20673]: 11,,,1000000101,igb0,match,block,in,4,0x0,,60,54127,0,DF,6,tcp,40,192.0.2.189,203.0.113.149,25151,5900,0,S,1099849559,,1024,,mss;nop;wscale;nop;nop;sackOK
+<134>Mar  2 01:46:18 fw-edge-01.summit.internal filterlog[20673]: 11,,,1000000101,igb0,match,block,in,4,0x0,,43,49526,0,DF,6,tcp,40,192.0.2.136,203.0.113.149,6533,21,0,S,839394170,,1024,,mss;nop;wscale;nop;nop;sackOK
+<134>Mar  2 02:19:15 fw-edge-01.summit.internal filterlog[20673]: 11,,,1000000101,igb0,match,block,in,4,0x0,,48,55946,0,DF,6,tcp,40,192.0.2.135,203.0.113.149,65077,3306,0,S,3963933437,,1024,,mss;nop;wscale;nop;nop;sackOK

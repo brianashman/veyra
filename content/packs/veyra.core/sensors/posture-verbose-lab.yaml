@@ -10,7 +10,7 @@ spec:
         - veyra.core/windows-audit-verbose
         - veyra.core/sysmon-minimal
         - veyra.core/windows-system-log
-    - role: RemoteDesktopServer
+    - role: RemoteDesktopHost
       profiles:
         - veyra.core/windows-audit-verbose
         - veyra.core/sysmon-minimal

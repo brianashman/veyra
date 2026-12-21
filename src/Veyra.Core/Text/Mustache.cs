@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Veyra.Core.Text;
 
@@ -10,8 +11,12 @@ namespace Veyra.Core.Text;
 /// A logic-less subset of Mustache (content packs spec §9): variables, sections over lists, inverted sections and comments.
 /// No partials, lambdas, file access or escaping. Contexts are string-keyed dictionaries, lists, strings, numbers and booleans.
 /// </summary>
-internal static class Mustache
+internal static partial class Mustache
 {
+    // Tags that stand alone on a line (sections, inverted sections, comments) take their line with them, as in the Mustache specification.
+    [GeneratedRegex(@"(?m)^[ \t]*(\{\{[#^/!][^}]*\}\})[ \t]*\n")]
+    private static partial Regex StandaloneTagLine();
+
     private enum TokenKind
     {
         Text,
@@ -28,6 +33,7 @@ internal static class Mustache
     {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(context);
+        template = StandaloneTagLine().Replace(template, "$1");
         List<Token> tokens = Tokenize(template, out string? error);
         if (error is not null)
         {
@@ -43,6 +49,7 @@ internal static class Mustache
     /// <summary>Lists every variable and section path a template refers to, and reports malformed templates.</summary>
     public static IReadOnlyList<string> Paths(string template, out string? error)
     {
+        template = StandaloneTagLine().Replace(template, "$1");
         List<Token> tokens = Tokenize(template, out error);
         List<string> paths = [];
         Stack<string> open = new();

@@ -1,5 +1,5 @@
-lines: 4353
-sha256: efe8ccf3c1f6cab3403a3ff7f03b09ad388623f9f21b67139ed856df81062d22
+lines: 11920
+sha256: 8a8fdcbc0408ff4ee54460776ccdfa47f8b52df480348aa6ea597bd8c47bf0b5
 --- first 12 data lines ---
 #separator \x09
 #set_separator	,
@@ -9,7 +9,7 @@ sha256: efe8ccf3c1f6cab3403a3ff7f03b09ad388623f9f21b67139ed856df81062d22
 #open	2026-03-02-06-00-00
 #fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	proto	trans_id	rtt	query	qclass	qclass_name	qtype	qtype_name	rcode	rcode_name	AA	TC	RD	RA	Z	answers	TTLs	rejected
 #types	time	string	addr	port	addr	port	enum	count	interval	string	count	string	count	string	count	string	bool	bool	bool	bool	count	vector[string]	vector[interval]	bool
-1772431983.867088	CZNTUNqVTRBlrj7oiq	10.20.1.10	54037	198.18.0.53	53	udp	26659	0.024926	ctldl.windowsupdate.com	1	C_INTERNET	1	A	0	NOERROR	F	F	T	T	0	198.18.16.209	3600.000000	F
-1772431983.894040	Cuza225rwnjBGyOXZa	10.20.10.102	54328	10.20.1.10	53	udp	29567	0.000816	ctldl.windowsupdate.com	1	C_INTERNET	28	AAAA	0	NOERROR	F	F	T	T	0	-	-	F
-1772431983.891997	CytFuS92qcyEwHLkvv	10.20.10.102	54327	10.20.1.10	53	udp	38858	0.025471	ctldl.windowsupdate.com	1	C_INTERNET	1	A	0	NOERROR	F	F	T	T	0	198.18.16.209	3600.000000	F
-1772432142.193860	CIiEmJesFcWNXvG255	10.20.10.104	49827	10.20.1.10	53	udp	57633	0.000580	ctldl.windowsupdate.com	1	C_INTERNET	1	A	0	NOERROR	F	F	T	T	0	198.18.16.209	120.000000	F
+1772431983.867071	Cnt31Gjx7PLgEMLdj4	10.20.10.102	52142	10.20.1.10	53	udp	43666	0.000635	ctldl.windowsupdate.com	1	C_INTERNET	1	A	0	NOERROR	F	F	T	T	0	198.18.16.209	300.000000	F
+1772431983.869093	C2f4Xe3Lndr4ucr7Ds	10.20.10.102	52143	10.20.1.10	53	udp	21520	0.000305	ctldl.windowsupdate.com	1	C_INTERNET	28	AAAA	0	NOERROR	F	F	T	T	0	-	-	F
+1772432142.193874	CssYnPuXKX4fX2ds5g	10.20.10.104	55389	10.20.1.10	53	udp	50559	0.000564	ctldl.windowsupdate.com	1	C_INTERNET	1	A	0	NOERROR	F	F	T	T	0	198.18.16.209	120.000000	F
+1772432142.195830	CDisaSZlTEwd492xYU	10.20.10.104	55390	10.20.1.10	53	udp	25148	0.000403	ctldl.windowsupdate.com	1	C_INTERNET	28	AAAA	0	NOERROR	F	F	T	T	0	-	-	F

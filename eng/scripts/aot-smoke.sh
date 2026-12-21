@@ -49,7 +49,7 @@ for ((i = 1; i <= WARMUP_RUNS; i++)); do
 done
 
 SMOKE_DATA="${OUTPUT_DIR}/smoke-data"
-"${BINARY_PATH}" --data-dir "${SMOKE_DATA}" generate -s rdp-password-spray --days 1 --employees 8 --warm-up-days 0 --seed 1 --bundle learner >/dev/null
+"${BINARY_PATH}" --data-dir "${SMOKE_DATA}" generate -s admin-discovery-troubleshooting --days 3 --employees 8 --warm-up-days 0 --seed 1 --bundle learner >/dev/null
 "${BINARY_PATH}" --data-dir "${SMOKE_DATA}" validate last >/dev/null
 rm -rf "${SMOKE_DATA}"
 

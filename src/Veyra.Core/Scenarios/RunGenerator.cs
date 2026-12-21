@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
@@ -26,7 +27,8 @@ namespace Veyra.Core.Scenarios;
 /// <param name="Employees">Number of employees (8 to 60).</param>
 /// <param name="WarmUpDays">Simulated days before the window, discarded from output (0 to 14).</param>
 /// <param name="PostureId">Sensor posture (<c>veyra.core/baseline-recommended</c>); null selects the blueprint's default.</param>
-public sealed record RunSpecification(ulong Seed, string ScenarioId, SimInstant WindowStart, int Days = 3, int Employees = 25, int WarmUpDays = 3, string? PostureId = null)
+/// <param name="Parameters">Scenario parameter overrides (name and value); empty uses the scenario's defaults.</param>
+public sealed record RunSpecification(ulong Seed, string ScenarioId, SimInstant WindowStart, int Days = 3, int Employees = 25, int WarmUpDays = 3, string? PostureId = null, ImmutableArray<ScenarioFact> Parameters = default)
 {
     /// <summary>The blueprint identifier of Phase 1.</summary>
     public const string BlueprintId = "small-business";
@@ -42,13 +44,15 @@ public sealed record RunSpecification(ulong Seed, string ScenarioId, SimInstant 
 /// <param name="Organization">Name of the generated organization.</param>
 /// <param name="DnsDomain">Active Directory DNS name.</param>
 /// <param name="EngineItems">Number of scheduler items processed.</param>
+/// <param name="Scenario">The scenario report: timeline, expectations, detections, questions and the resolved answer key.</param>
 public sealed record RunSummary(
     RunSpecification Specification,
     SimInstant WindowEnd,
     ImmutableArray<ScenarioFact> Facts,
     string Organization,
     string DnsDomain,
-    long EngineItems);
+    long EngineItems,
+    ScenarioReport Scenario);
 
 /// <summary>Generates a run: world, behaviors, scenario, sensors, ordered output.</summary>
 public static class RunGenerator
@@ -134,11 +138,16 @@ public static class RunGenerator
         registry.Register(new DnsLookupHandler(world, platform.EphemeralPortMin, platform.EphemeralPortMax));
         registry.Register(new InternetProbeHandler(world));
 
-        var router = new TelemetryRouter(output, windowStart, windowEnd);
+        ScenarioDefinition definition = parts.Scenarios.TryGetValue("veyra.core/" + specification.ScenarioId, out ScenarioDefinition? found) ? found : throw new ArgumentException("Unknown scenario: " + specification.ScenarioId, nameof(specification));
+        var evaluator = new ScenarioEvaluator(output);
+        var router = new TelemetryRouter(evaluator, windowStart, windowEnd);
         WireSensors(router, world, runtime, posture, parts, platform, root, simStart);
         var engine = new SimulationEngine(registry, router);
 
-        ImmutableArray<ScenarioFact> facts = new ScenarioPlanner(engine, world, root, windowStart, specification.Days, parts).Plan(specification.ScenarioId);
+        Dictionary<string, string> overrides = specification.Parameters.IsDefaultOrEmpty ? [] : specification.Parameters.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
+        ScenarioPlan plan = ScenarioPlanner.Plan(definition, specification.ScenarioId, overrides, world, parts, engine, root, windowStart, windowEnd);
+        evaluator.Configure(plan, world);
+        evaluator.RequireObservable(posture, parts, world);
 
         (DateOnly firstDay, _, _) = world.TimeZone.ToLocal(simStart);
         (DateOnly lastDay, _, _) = world.TimeZone.ToLocal(windowEnd);
@@ -155,7 +164,8 @@ public static class RunGenerator
         }
 
         engine.Run(windowEnd, cancellation);
-        return new RunSummary(specification, windowEnd, facts, world.OrganizationName, world.DnsDomain, engine.ProcessedItems);
+        ScenarioReport report = evaluator.BuildReport(definition, plan, world, postureId, posture, parts, windowStart, windowEnd);
+        return new RunSummary(specification, windowEnd, report.Facts, world.OrganizationName, world.DnsDomain, engine.ProcessedItems, report);
     }
 
     private static void WireSensors(TelemetryRouter router, WorldModel world, WindowsRuntime runtime, SensorPosture posture, ContentModelParts parts, PlatformProfile platform, RandomStreamKey root, SimInstant simStart)

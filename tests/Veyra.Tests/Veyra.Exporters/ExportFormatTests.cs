@@ -31,7 +31,7 @@ public sealed class GoldenRunFixture : IDisposable
 
     public GoldenRunFixture()
     {
-        var spec = new RunSpecification(1, ScenarioIds.RdpPasswordSpray, SimInstant.FromUtc(2026, 3, 2, 6, 0, 0), Days: 2, Employees: 10, WarmUpDays: 1);
+        var spec = new RunSpecification(1, ScenarioIds.RdpPasswordSpray, SimInstant.FromUtc(2026, 3, 2, 6, 0, 0), Days: 7, Employees: 10, WarmUpDays: 1);
         var request = new GenerateRequest(spec, "golden", ExportProfiles.Native, ExportFormatIds.All.Remove(ExportFormatIds.VcdJsonl), "01GOLDENGOLDENGOLDENGOLD0", new DateTimeOffset(2026, 12, 21, 0, 0, 0, TimeSpan.Zero), "test");
         Run = RunService.Generate(request, new DirectoryRunLocation(_root), TestContext.Current.CancellationToken);
         Directory = Path.Combine(_root, Run.FolderName);

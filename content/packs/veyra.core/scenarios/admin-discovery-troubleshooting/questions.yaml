@@ -2,27 +2,26 @@ apiVersion: veyra/v1
 kind: QuestionSet
 metadata:
   id: veyra.core/admin-discovery-troubleshooting/questions
-spec:
   scenario: veyra.core/admin-discovery-troubleshooting
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
   questions:
-    - id: Q1
-      text: "Which account ran the discovery commands?"
-      answer: "{administrator_account}"
-      evidence:
-        - troubleshooting-commands
-    - id: Q2
-      text: "From which host did the account connect to the remote desktop server?"
-      answer: "{source_host}"
-      evidence:
-        - admin-remote-session
-    - id: Q3
-      text: "Is this activity malicious? Justify your answer using the source host, the account and the time."
-      answer: "{root_cause}"
-      evidence:
-        - admin-remote-session
-        - troubleshooting-commands
-    - id: Q4
-      text: "Which commands were run?"
-      answer: "ipconfig, nslookup, nltest, whoami, net, ping, systeminfo"
-      evidence:
-        - troubleshooting-commands
+    - id: q-account
+      prompt: Which account ran the discovery commands?
+      answer: { type: account, ref: administrator }
+    - id: q-source-host
+      prompt: From which host did the account connect to the remote desktop server?
+      answer: { type: host, ref: sourceHost }
+      hints:
+        - { level: 1, text: The remote interactive logon records the client address; match it to a workstation. }
+    - id: q-first-command
+      prompt: What was the first command line the account ran in the session?
+      answer: { type: text, ref: firstCommand }
+    - id: q-verdict
+      prompt: Does this activity need an incident response?
+      answer:
+        type: singleChoice
+        ref: verdict
+        options:
+          - { id: y, text: "Yes, it is hands-on-keyboard attacker activity" }
+          - { id: n, text: "No, it is routine administration from the administrator's own workstation" }

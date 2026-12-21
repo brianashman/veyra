@@ -140,7 +140,7 @@ internal static class BackgroundBehaviors
             planning,
             at,
             planFrom,
-            new RdpConnectAction(world.RemoteDesktopServer.Id, world.RemoteWorkerAccount, CredentialGuess.Correct, world.RemoteWorkerAddress, "HOME-PC", ViaInternet: true, Seconds(profile.SessionLength.Sample(random)), DisconnectOnly: true),
+            new RdpConnectAction(world.RemoteDesktopHost.Id, world.RemoteWorkerAccount, CredentialGuess.Correct, world.RemoteWorkerAddress, "HOME-PC", ViaInternet: true, Seconds(profile.SessionLength.Sample(random)), DisconnectOnly: true),
             cause);
     }
 
@@ -185,7 +185,7 @@ internal static class BackgroundBehaviors
     {
         foreach (WorldHost host in world.Hosts)
         {
-            if (host.Role is not (HostRole.DomainController or HostRole.RemoteDesktopServer))
+            if (host.Role is not (HostRole.DomainController or HostRole.RemoteDesktopHost))
             {
                 continue;
             }

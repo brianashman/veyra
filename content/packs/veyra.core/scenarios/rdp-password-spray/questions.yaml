@@ -2,41 +2,52 @@ apiVersion: veyra/v1
 kind: QuestionSet
 metadata:
   id: veyra.core/rdp-password-spray/questions
-spec:
   scenario: veyra.core/rdp-password-spray
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
   questions:
-    - id: Q1
-      text: "Which external IP address generated the repeated failed logons against many different accounts?"
-      answer: "{source_address}"
-      evidence:
-        - password-guess
-    - id: Q2
-      text: "Which host did the failed logons target?"
-      answer: "{target_host}"
-      evidence:
-        - password-guess
-    - id: Q3
-      text: "Which account was compromised by the spray?"
-      answer: "{compromised_account}"
-      evidence:
-        - credential-success
-    - id: Q4
-      text: "At what time (UTC) did the first successful logon from the attacking address occur?"
-      answer: "{first_success}"
-      evidence:
-        - credential-success
-    - id: Q5
-      text: "From which external address did the operator later connect with the compromised account?"
-      answer: "{operator_address}"
-      evidence:
-        - interactive-login
-    - id: Q6
-      text: "Which MITRE ATT&CK sub-technique does the failed-logon pattern match?"
-      answer: "{technique}"
-      evidence:
-        - password-guess
-    - id: Q7
-      text: "Which commands did the operator run after logging on?"
-      answer: "whoami, hostname, ipconfig /all, net user"
-      evidence:
-        - discovery
+    - id: q-attacker-address
+      prompt: Which external IP address conducted the password spray?
+      answer: { type: ipAddress, ref: attackerAddress }
+      hints:
+        - { level: 1, text: Failed logons over the network record the source address. }
+        - { level: 2, text: "Filter the target server's Security log to event 4625 and group by IpAddress." }
+    - id: q-target-count
+      prompt: How many distinct account names were attempted against the server by that address?
+      answer: { type: integer, ref: attemptedAccountCount, tolerance: 0 }
+      hints:
+        - { level: 1, text: Count distinct TargetUserName values for the attacking address. }
+    - id: q-compromised-account
+      prompt: Which account was compromised?
+      answer: { type: account, ref: compromisedAccount, accept: [samAccountName, downLevelLogonName, userPrincipalName] }
+    - id: q-first-logon
+      prompt: Select the event that records the intruder's remote interactive logon after the spray.
+      answer: { type: recordSelection, ref: firstRemoteLogon }
+      hints:
+        - { level: 1, text: A remote interactive logon has logon type 10. }
+    - id: q-operator-address
+      prompt: From which address did the intruder later connect interactively?
+      answer: { type: ipAddress, ref: operatorAddress }
+    - id: q-first-action
+      prompt: What did the intruder do first after logging on interactively?
+      answer:
+        type: singleChoice
+        ref: firstAction
+        options:
+          - { id: a, text: Created a new local administrator account }
+          - { id: b, text: Checked the account's identity and privileges }
+          - { id: c, text: Copied files from a network share }
+          - { id: d, text: Cleared the Security event log }
+    - id: q-root-cause
+      prompt: Which configuration weakness made the intrusion possible?
+      answer: { type: misconfiguration, ref: rootCause, choicesFrom: catalog }
+    - id: q-technique
+      prompt: Which ATT&CK technique best describes the credential attack?
+      answer:
+        type: singleChoice
+        ref: credentialTechnique
+        options:
+          - { id: t1, text: T1110.001 Password Guessing }
+          - { id: t2, text: T1110.003 Password Spraying }
+          - { id: t3, text: T1110.004 Credential Stuffing }
+          - { id: t4, text: T1110.002 Password Cracking }

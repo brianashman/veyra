@@ -116,9 +116,9 @@ internal static class ContentCommands
                         j.WriteString("title", scenario.Title);
                         j.WriteString("family", scenario.Family);
                         j.WriteNumber("difficulty", scenario.Difficulty);
-                        j.WriteNumber("questions", scenario.Questions.Length);
+                        j.WriteNumber("questions", scenario.QuestionCount);
                     },
-                    () => ctx.Console.WriteLine($"{scenario.Id}: Scenario '{scenario.Title}', family {scenario.Family}, difficulty {scenario.Difficulty}, {scenario.Questions.Length} questions"));
+                    () => ctx.Console.WriteLine($"{scenario.Id}: Scenario '{scenario.Title}', family {scenario.Family}, difficulty {scenario.Difficulty}, {scenario.QuestionCount} questions"));
             }
 
             return ctx.Fail("content show", ExitCodes.NotFound, "VY4005", "No such content item: " + wanted);
