@@ -884,6 +884,35 @@ public interface IProvenanceSink
     void Record(in RecordProvenance entry);
 }
 
+/// <summary>Provenance of one executed action.</summary>
+public readonly record struct ActionProvenance(
+    ActionId Id,
+    ActivityId Activity,
+    ActionId? Parent,
+    ActionKind Kind,
+    ActorRef Actor,
+    SimInstant Start,
+    CausalLabel Label,
+    ScenarioStepRef? ScenarioStep,
+    string CausalPath);
+
+/// <summary>Provenance of one emitted observation.</summary>
+public readonly record struct ObservationProvenance(
+    ObservationId Id,
+    ActionId Action,
+    ObservationKind Kind,
+    SimInstant Time);
+
+/// <summary>Provenance of one written record. Enough to re-derive its recorded timestamp exactly.</summary>
+public readonly record struct RecordProvenance(
+    RecordId Record,
+    ObservationId Observation,
+    SensorId Sensor,
+    int OrdinalInObservation,
+    SimInstant ObservationTime,
+    TimeSpan GenerationLatency,
+    SimInstant WriteTime);
+
 /// <summary>Throttled progress snapshot.</summary>
 public readonly record struct SimulationProgress(
     SimInstant SimulatedTime,
