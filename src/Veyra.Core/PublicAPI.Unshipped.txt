@@ -1,0 +1,672 @@
+#nullable enable
+Veyra.Core.Primitives.AccountId
+Veyra.Core.Primitives.AccountId.AccountId() -> void
+Veyra.Core.Primitives.AccountId.AccountId(uint Value) -> void
+Veyra.Core.Primitives.AccountId.CompareTo(Veyra.Core.Primitives.AccountId other) -> int
+Veyra.Core.Primitives.AccountId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.AccountId.Equals(Veyra.Core.Primitives.AccountId other) -> bool
+Veyra.Core.Primitives.AccountId.Value.get -> uint
+Veyra.Core.Primitives.AccountId.Value.init -> void
+Veyra.Core.Primitives.ActionId
+Veyra.Core.Primitives.ActionId.ActionId() -> void
+Veyra.Core.Primitives.ActionId.ActionId(ulong Value) -> void
+Veyra.Core.Primitives.ActionId.CompareTo(Veyra.Core.Primitives.ActionId other) -> int
+Veyra.Core.Primitives.ActionId.Deconstruct(out ulong Value) -> void
+Veyra.Core.Primitives.ActionId.Equals(Veyra.Core.Primitives.ActionId other) -> bool
+Veyra.Core.Primitives.ActionId.Value.get -> ulong
+Veyra.Core.Primitives.ActionId.Value.init -> void
+Veyra.Core.Primitives.ActivityId
+Veyra.Core.Primitives.ActivityId.ActivityId() -> void
+Veyra.Core.Primitives.ActivityId.ActivityId(ulong Value) -> void
+Veyra.Core.Primitives.ActivityId.CompareTo(Veyra.Core.Primitives.ActivityId other) -> int
+Veyra.Core.Primitives.ActivityId.Deconstruct(out ulong Value) -> void
+Veyra.Core.Primitives.ActivityId.Equals(Veyra.Core.Primitives.ActivityId other) -> bool
+Veyra.Core.Primitives.ActivityId.Value.get -> ulong
+Veyra.Core.Primitives.ActivityId.Value.init -> void
+Veyra.Core.Primitives.ApplicationId
+Veyra.Core.Primitives.ApplicationId.ApplicationId() -> void
+Veyra.Core.Primitives.ApplicationId.ApplicationId(uint Value) -> void
+Veyra.Core.Primitives.ApplicationId.CompareTo(Veyra.Core.Primitives.ApplicationId other) -> int
+Veyra.Core.Primitives.ApplicationId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.ApplicationId.Equals(Veyra.Core.Primitives.ApplicationId other) -> bool
+Veyra.Core.Primitives.ApplicationId.Value.get -> uint
+Veyra.Core.Primitives.ApplicationId.Value.init -> void
+Veyra.Core.Primitives.DepartmentId
+Veyra.Core.Primitives.DepartmentId.CompareTo(Veyra.Core.Primitives.DepartmentId other) -> int
+Veyra.Core.Primitives.DepartmentId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.DepartmentId.DepartmentId() -> void
+Veyra.Core.Primitives.DepartmentId.DepartmentId(uint Value) -> void
+Veyra.Core.Primitives.DepartmentId.Equals(Veyra.Core.Primitives.DepartmentId other) -> bool
+Veyra.Core.Primitives.DepartmentId.Value.get -> uint
+Veyra.Core.Primitives.DepartmentId.Value.init -> void
+Veyra.Core.Primitives.DirectoryId
+Veyra.Core.Primitives.DirectoryId.CompareTo(Veyra.Core.Primitives.DirectoryId other) -> int
+Veyra.Core.Primitives.DirectoryId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.DirectoryId.DirectoryId() -> void
+Veyra.Core.Primitives.DirectoryId.DirectoryId(uint Value) -> void
+Veyra.Core.Primitives.DirectoryId.Equals(Veyra.Core.Primitives.DirectoryId other) -> bool
+Veyra.Core.Primitives.DirectoryId.Value.get -> uint
+Veyra.Core.Primitives.DirectoryId.Value.init -> void
+Veyra.Core.Primitives.DocumentId
+Veyra.Core.Primitives.DocumentId.CompareTo(Veyra.Core.Primitives.DocumentId other) -> int
+Veyra.Core.Primitives.DocumentId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.DocumentId.DocumentId() -> void
+Veyra.Core.Primitives.DocumentId.DocumentId(uint Value) -> void
+Veyra.Core.Primitives.DocumentId.Equals(Veyra.Core.Primitives.DocumentId other) -> bool
+Veyra.Core.Primitives.DocumentId.Value.get -> uint
+Veyra.Core.Primitives.DocumentId.Value.init -> void
+Veyra.Core.Primitives.ExternalPartyId
+Veyra.Core.Primitives.ExternalPartyId.CompareTo(Veyra.Core.Primitives.ExternalPartyId other) -> int
+Veyra.Core.Primitives.ExternalPartyId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.ExternalPartyId.Equals(Veyra.Core.Primitives.ExternalPartyId other) -> bool
+Veyra.Core.Primitives.ExternalPartyId.ExternalPartyId() -> void
+Veyra.Core.Primitives.ExternalPartyId.ExternalPartyId(uint Value) -> void
+Veyra.Core.Primitives.ExternalPartyId.Value.get -> uint
+Veyra.Core.Primitives.ExternalPartyId.Value.init -> void
+Veyra.Core.Primitives.GroupId
+Veyra.Core.Primitives.GroupId.CompareTo(Veyra.Core.Primitives.GroupId other) -> int
+Veyra.Core.Primitives.GroupId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.GroupId.Equals(Veyra.Core.Primitives.GroupId other) -> bool
+Veyra.Core.Primitives.GroupId.GroupId() -> void
+Veyra.Core.Primitives.GroupId.GroupId(uint Value) -> void
+Veyra.Core.Primitives.GroupId.Value.get -> uint
+Veyra.Core.Primitives.GroupId.Value.init -> void
+Veyra.Core.Primitives.HostId
+Veyra.Core.Primitives.HostId.CompareTo(Veyra.Core.Primitives.HostId other) -> int
+Veyra.Core.Primitives.HostId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.HostId.Equals(Veyra.Core.Primitives.HostId other) -> bool
+Veyra.Core.Primitives.HostId.HostId() -> void
+Veyra.Core.Primitives.HostId.HostId(uint Value) -> void
+Veyra.Core.Primitives.HostId.Value.get -> uint
+Veyra.Core.Primitives.HostId.Value.init -> void
+Veyra.Core.Primitives.IEntityId<TSelf>
+Veyra.Core.Primitives.IEntityId<TSelf>.Prefix.get -> string!
+Veyra.Core.Primitives.IEntityId<TSelf>.Value.get -> uint
+Veyra.Core.Primitives.MailboxId
+Veyra.Core.Primitives.MailboxId.CompareTo(Veyra.Core.Primitives.MailboxId other) -> int
+Veyra.Core.Primitives.MailboxId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.MailboxId.Equals(Veyra.Core.Primitives.MailboxId other) -> bool
+Veyra.Core.Primitives.MailboxId.MailboxId() -> void
+Veyra.Core.Primitives.MailboxId.MailboxId(uint Value) -> void
+Veyra.Core.Primitives.MailboxId.Value.get -> uint
+Veyra.Core.Primitives.MailboxId.Value.init -> void
+Veyra.Core.Primitives.NetworkSegmentId
+Veyra.Core.Primitives.NetworkSegmentId.CompareTo(Veyra.Core.Primitives.NetworkSegmentId other) -> int
+Veyra.Core.Primitives.NetworkSegmentId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.NetworkSegmentId.Equals(Veyra.Core.Primitives.NetworkSegmentId other) -> bool
+Veyra.Core.Primitives.NetworkSegmentId.NetworkSegmentId() -> void
+Veyra.Core.Primitives.NetworkSegmentId.NetworkSegmentId(uint Value) -> void
+Veyra.Core.Primitives.NetworkSegmentId.Value.get -> uint
+Veyra.Core.Primitives.NetworkSegmentId.Value.init -> void
+Veyra.Core.Primitives.ObservationId
+Veyra.Core.Primitives.ObservationId.CompareTo(Veyra.Core.Primitives.ObservationId other) -> int
+Veyra.Core.Primitives.ObservationId.Deconstruct(out ulong Value) -> void
+Veyra.Core.Primitives.ObservationId.Equals(Veyra.Core.Primitives.ObservationId other) -> bool
+Veyra.Core.Primitives.ObservationId.ObservationId() -> void
+Veyra.Core.Primitives.ObservationId.ObservationId(ulong Value) -> void
+Veyra.Core.Primitives.ObservationId.Value.get -> ulong
+Veyra.Core.Primitives.ObservationId.Value.init -> void
+Veyra.Core.Primitives.PersonId
+Veyra.Core.Primitives.PersonId.CompareTo(Veyra.Core.Primitives.PersonId other) -> int
+Veyra.Core.Primitives.PersonId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.PersonId.Equals(Veyra.Core.Primitives.PersonId other) -> bool
+Veyra.Core.Primitives.PersonId.PersonId() -> void
+Veyra.Core.Primitives.PersonId.PersonId(uint Value) -> void
+Veyra.Core.Primitives.PersonId.Value.get -> uint
+Veyra.Core.Primitives.PersonId.Value.init -> void
+Veyra.Core.Primitives.RecordId
+Veyra.Core.Primitives.RecordId.CompareTo(Veyra.Core.Primitives.RecordId other) -> int
+Veyra.Core.Primitives.RecordId.Deconstruct(out ulong Value) -> void
+Veyra.Core.Primitives.RecordId.Equals(Veyra.Core.Primitives.RecordId other) -> bool
+Veyra.Core.Primitives.RecordId.RecordId() -> void
+Veyra.Core.Primitives.RecordId.RecordId(ulong Value) -> void
+Veyra.Core.Primitives.RecordId.Sequence.get -> long
+Veyra.Core.Primitives.RecordId.Sink.get -> Veyra.Core.Primitives.SinkId
+Veyra.Core.Primitives.RecordId.Value.get -> ulong
+Veyra.Core.Primitives.RecordId.Value.init -> void
+Veyra.Core.Primitives.SensorId
+Veyra.Core.Primitives.SensorId.CompareTo(Veyra.Core.Primitives.SensorId other) -> int
+Veyra.Core.Primitives.SensorId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.SensorId.Equals(Veyra.Core.Primitives.SensorId other) -> bool
+Veyra.Core.Primitives.SensorId.SensorId() -> void
+Veyra.Core.Primitives.SensorId.SensorId(uint Value) -> void
+Veyra.Core.Primitives.SensorId.Value.get -> uint
+Veyra.Core.Primitives.SensorId.Value.init -> void
+Veyra.Core.Primitives.ServiceId
+Veyra.Core.Primitives.ServiceId.CompareTo(Veyra.Core.Primitives.ServiceId other) -> int
+Veyra.Core.Primitives.ServiceId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.ServiceId.Equals(Veyra.Core.Primitives.ServiceId other) -> bool
+Veyra.Core.Primitives.ServiceId.ServiceId() -> void
+Veyra.Core.Primitives.ServiceId.ServiceId(uint Value) -> void
+Veyra.Core.Primitives.ServiceId.Value.get -> uint
+Veyra.Core.Primitives.ServiceId.Value.init -> void
+Veyra.Core.Primitives.ShareId
+Veyra.Core.Primitives.ShareId.CompareTo(Veyra.Core.Primitives.ShareId other) -> int
+Veyra.Core.Primitives.ShareId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.ShareId.Equals(Veyra.Core.Primitives.ShareId other) -> bool
+Veyra.Core.Primitives.ShareId.ShareId() -> void
+Veyra.Core.Primitives.ShareId.ShareId(uint Value) -> void
+Veyra.Core.Primitives.ShareId.Value.get -> uint
+Veyra.Core.Primitives.ShareId.Value.init -> void
+Veyra.Core.Primitives.SimInstant
+Veyra.Core.Primitives.SimInstant.Add(System.TimeSpan duration) -> Veyra.Core.Primitives.SimInstant
+Veyra.Core.Primitives.SimInstant.CompareTo(Veyra.Core.Primitives.SimInstant other) -> int
+Veyra.Core.Primitives.SimInstant.Deconstruct(out long UtcTicks) -> void
+Veyra.Core.Primitives.SimInstant.Equals(Veyra.Core.Primitives.SimInstant other) -> bool
+Veyra.Core.Primitives.SimInstant.SimInstant() -> void
+Veyra.Core.Primitives.SimInstant.SimInstant(long UtcTicks) -> void
+Veyra.Core.Primitives.SimInstant.Subtract(System.TimeSpan duration) -> Veyra.Core.Primitives.SimInstant
+Veyra.Core.Primitives.SimInstant.Subtract(Veyra.Core.Primitives.SimInstant other) -> System.TimeSpan
+Veyra.Core.Primitives.SimInstant.ToDateTimeOffset() -> System.DateTimeOffset
+Veyra.Core.Primitives.SimInstant.ToDateTimeUtc() -> System.DateTime
+Veyra.Core.Primitives.SimInstant.ToString(string? format, System.IFormatProvider? formatProvider) -> string!
+Veyra.Core.Primitives.SimInstant.ToUnixTimeMilliseconds() -> long
+Veyra.Core.Primitives.SimInstant.ToUnixTimeSeconds() -> long
+Veyra.Core.Primitives.SimInstant.TryFormat(System.Span<char> destination, out int charsWritten, System.ReadOnlySpan<char> format, System.IFormatProvider? provider) -> bool
+Veyra.Core.Primitives.SimInstant.UtcTicks.get -> long
+Veyra.Core.Primitives.SimInstant.UtcTicks.init -> void
+Veyra.Core.Primitives.SinkId
+Veyra.Core.Primitives.SinkId.CompareTo(Veyra.Core.Primitives.SinkId other) -> int
+Veyra.Core.Primitives.SinkId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.SinkId.Equals(Veyra.Core.Primitives.SinkId other) -> bool
+Veyra.Core.Primitives.SinkId.SinkId() -> void
+Veyra.Core.Primitives.SinkId.SinkId(uint Value) -> void
+Veyra.Core.Primitives.SinkId.Value.get -> uint
+Veyra.Core.Primitives.SinkId.Value.init -> void
+Veyra.Core.Primitives.SiteId
+Veyra.Core.Primitives.SiteId.CompareTo(Veyra.Core.Primitives.SiteId other) -> int
+Veyra.Core.Primitives.SiteId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.SiteId.Equals(Veyra.Core.Primitives.SiteId other) -> bool
+Veyra.Core.Primitives.SiteId.SiteId() -> void
+Veyra.Core.Primitives.SiteId.SiteId(uint Value) -> void
+Veyra.Core.Primitives.SiteId.Value.get -> uint
+Veyra.Core.Primitives.SiteId.Value.init -> void
+Veyra.Core.Primitives.SubnetId
+Veyra.Core.Primitives.SubnetId.CompareTo(Veyra.Core.Primitives.SubnetId other) -> int
+Veyra.Core.Primitives.SubnetId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.SubnetId.Equals(Veyra.Core.Primitives.SubnetId other) -> bool
+Veyra.Core.Primitives.SubnetId.SubnetId() -> void
+Veyra.Core.Primitives.SubnetId.SubnetId(uint Value) -> void
+Veyra.Core.Primitives.SubnetId.Value.get -> uint
+Veyra.Core.Primitives.SubnetId.Value.init -> void
+Veyra.Core.Primitives.TenantId
+Veyra.Core.Primitives.TenantId.CompareTo(Veyra.Core.Primitives.TenantId other) -> int
+Veyra.Core.Primitives.TenantId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.TenantId.Equals(Veyra.Core.Primitives.TenantId other) -> bool
+Veyra.Core.Primitives.TenantId.TenantId() -> void
+Veyra.Core.Primitives.TenantId.TenantId(uint Value) -> void
+Veyra.Core.Primitives.TenantId.Value.get -> uint
+Veyra.Core.Primitives.TenantId.Value.init -> void
+Veyra.Core.Primitives.WorldChangeId
+Veyra.Core.Primitives.WorldChangeId.CompareTo(Veyra.Core.Primitives.WorldChangeId other) -> int
+Veyra.Core.Primitives.WorldChangeId.Deconstruct(out uint Value) -> void
+Veyra.Core.Primitives.WorldChangeId.Equals(Veyra.Core.Primitives.WorldChangeId other) -> bool
+Veyra.Core.Primitives.WorldChangeId.Value.get -> uint
+Veyra.Core.Primitives.WorldChangeId.Value.init -> void
+Veyra.Core.Primitives.WorldChangeId.WorldChangeId() -> void
+Veyra.Core.Primitives.WorldChangeId.WorldChangeId(uint Value) -> void
+Veyra.Core.Randomness.DeterministicMath
+Veyra.Core.Randomness.DeterministicRandom
+Veyra.Core.Randomness.DeterministicRandom.Fork(long ordinal) -> Veyra.Core.Randomness.DeterministicRandom!
+Veyra.Core.Randomness.DeterministicRandom.Fork(string! segment) -> Veyra.Core.Randomness.DeterministicRandom!
+Veyra.Core.Randomness.DeterministicRandom.Key.get -> Veyra.Core.Randomness.RandomStreamKey
+Veyra.Core.Randomness.DeterministicRandom.NextBoolean(double probabilityTrue) -> bool
+Veyra.Core.Randomness.DeterministicRandom.NextBytes(System.Span<byte> destination) -> void
+Veyra.Core.Randomness.DeterministicRandom.NextDouble() -> double
+Veyra.Core.Randomness.DeterministicRandom.NextGuidV4() -> System.Guid
+Veyra.Core.Randomness.DeterministicRandom.NextInt32(int minInclusive, int maxExclusive) -> int
+Veyra.Core.Randomness.DeterministicRandom.NextInt64(long minInclusive, long maxExclusive) -> long
+Veyra.Core.Randomness.DeterministicRandom.NextUInt64() -> ulong
+Veyra.Core.Randomness.IDistribution<T>
+Veyra.Core.Randomness.IDistribution<T>.Sample(Veyra.Core.Randomness.DeterministicRandom! random) -> T
+Veyra.Core.Randomness.RandomStreamKey
+Veyra.Core.Randomness.RandomStreamKey.Child(long ordinal) -> Veyra.Core.Randomness.RandomStreamKey
+Veyra.Core.Randomness.RandomStreamKey.Child(string! segment) -> Veyra.Core.Randomness.RandomStreamKey
+Veyra.Core.Randomness.RandomStreamKey.CopyBytesTo(System.Span<byte> destination) -> void
+Veyra.Core.Randomness.RandomStreamKey.Equals(Veyra.Core.Randomness.RandomStreamKey other) -> bool
+Veyra.Core.Randomness.RandomStreamKey.RandomStreamKey() -> void
+Veyra.Core.Randomness.RandomStreamKey.ToByteArray() -> byte[]!
+Veyra.Core.Randomness.RandomStreamKey.ToHexString() -> string!
+Veyra.Core.Time.LocalTimeResolution
+Veyra.Core.Time.LocalTimeResolution.Both = 3 -> Veyra.Core.Time.LocalTimeResolution
+Veyra.Core.Time.LocalTimeResolution.Earlier = 1 -> Veyra.Core.Time.LocalTimeResolution
+Veyra.Core.Time.LocalTimeResolution.Later = 2 -> Veyra.Core.Time.LocalTimeResolution
+Veyra.Core.Time.LocalTimeResolution.ShiftForward = 0 -> Veyra.Core.Time.LocalTimeResolution
+Veyra.Core.Time.TimeZoneId
+Veyra.Core.Time.TimeZoneId.CompareTo(Veyra.Core.Time.TimeZoneId other) -> int
+Veyra.Core.Time.TimeZoneId.Deconstruct(out string! Value) -> void
+Veyra.Core.Time.TimeZoneId.Equals(Veyra.Core.Time.TimeZoneId other) -> bool
+Veyra.Core.Time.TimeZoneId.TimeZoneId() -> void
+Veyra.Core.Time.TimeZoneId.TimeZoneId(string! Value) -> void
+Veyra.Core.Time.TimeZoneId.Value.get -> string!
+Veyra.Core.Time.TimeZoneId.Value.init -> void
+Veyra.Core.Time.TimeZoneRuleSegment
+Veyra.Core.Time.TimeZoneRuleSegment.Deconstruct(out System.DateOnly ValidFrom, out string! PosixTz) -> void
+Veyra.Core.Time.TimeZoneRuleSegment.Equals(Veyra.Core.Time.TimeZoneRuleSegment other) -> bool
+Veyra.Core.Time.TimeZoneRuleSegment.PosixTz.get -> string!
+Veyra.Core.Time.TimeZoneRuleSegment.PosixTz.init -> void
+Veyra.Core.Time.TimeZoneRuleSegment.TimeZoneRuleSegment() -> void
+Veyra.Core.Time.TimeZoneRuleSegment.TimeZoneRuleSegment(System.DateOnly ValidFrom, string! PosixTz) -> void
+Veyra.Core.Time.TimeZoneRuleSegment.ValidFrom.get -> System.DateOnly
+Veyra.Core.Time.TimeZoneRuleSegment.ValidFrom.init -> void
+Veyra.Core.Time.TimeZoneRules
+Veyra.Core.Time.TimeZoneRules.GetAbbreviation(Veyra.Core.Primitives.SimInstant instant) -> string!
+Veyra.Core.Time.TimeZoneRules.GetTransitions(Veyra.Core.Primitives.SimInstant startInclusive, Veyra.Core.Primitives.SimInstant endExclusive) -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Time.TimeZoneTransition>
+Veyra.Core.Time.TimeZoneRules.GetUtcOffset(Veyra.Core.Primitives.SimInstant instant) -> System.TimeSpan
+Veyra.Core.Time.TimeZoneRules.Id.get -> Veyra.Core.Time.TimeZoneId
+Veyra.Core.Time.TimeZoneRules.IsDaylightSavingTime(Veyra.Core.Primitives.SimInstant instant) -> bool
+Veyra.Core.Time.TimeZoneRules.ResolveLocal(System.DateOnly date, System.TimeOnly time, Veyra.Core.Time.LocalTimeResolution resolution = Veyra.Core.Time.LocalTimeResolution.ShiftForward) -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Primitives.SimInstant>
+Veyra.Core.Time.TimeZoneRules.Segments.get -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Time.TimeZoneRuleSegment>
+Veyra.Core.Time.TimeZoneRules.TimeZoneRules(Veyra.Core.Time.TimeZoneId id, System.Collections.Immutable.ImmutableArray<Veyra.Core.Time.TimeZoneRuleSegment> segments) -> void
+Veyra.Core.Time.TimeZoneRules.ToLocal(Veyra.Core.Primitives.SimInstant instant) -> (System.DateOnly Date, System.TimeOnly Time, System.TimeSpan Offset)
+Veyra.Core.Time.TimeZoneRules.ToUtc(System.DateOnly date, System.TimeOnly time, Veyra.Core.Time.LocalTimeResolution resolution = Veyra.Core.Time.LocalTimeResolution.ShiftForward) -> Veyra.Core.Primitives.SimInstant
+Veyra.Core.Time.TimeZoneTransition
+Veyra.Core.Time.TimeZoneTransition.Abbreviation.get -> string!
+Veyra.Core.Time.TimeZoneTransition.Abbreviation.init -> void
+Veyra.Core.Time.TimeZoneTransition.Deconstruct(out Veyra.Core.Primitives.SimInstant Instant, out System.TimeSpan OffsetBefore, out System.TimeSpan OffsetAfter, out bool IsDaylightSavingTime, out string! Abbreviation) -> void
+Veyra.Core.Time.TimeZoneTransition.Equals(Veyra.Core.Time.TimeZoneTransition other) -> bool
+Veyra.Core.Time.TimeZoneTransition.Instant.get -> Veyra.Core.Primitives.SimInstant
+Veyra.Core.Time.TimeZoneTransition.Instant.init -> void
+Veyra.Core.Time.TimeZoneTransition.IsDaylightSavingTime.get -> bool
+Veyra.Core.Time.TimeZoneTransition.IsDaylightSavingTime.init -> void
+Veyra.Core.Time.TimeZoneTransition.OffsetAfter.get -> System.TimeSpan
+Veyra.Core.Time.TimeZoneTransition.OffsetAfter.init -> void
+Veyra.Core.Time.TimeZoneTransition.OffsetBefore.get -> System.TimeSpan
+Veyra.Core.Time.TimeZoneTransition.OffsetBefore.init -> void
+Veyra.Core.Time.TimeZoneTransition.TimeZoneTransition() -> void
+Veyra.Core.Time.TimeZoneTransition.TimeZoneTransition(Veyra.Core.Primitives.SimInstant Instant, System.TimeSpan OffsetBefore, System.TimeSpan OffsetAfter, bool IsDaylightSavingTime, string! Abbreviation) -> void
+Veyra.Core.Validation.Diagnostic
+Veyra.Core.Validation.Diagnostic.<Clone>$() -> Veyra.Core.Validation.Diagnostic!
+Veyra.Core.Validation.Diagnostic.Code.get -> string!
+Veyra.Core.Validation.Diagnostic.Code.init -> void
+Veyra.Core.Validation.Diagnostic.Deconstruct(out string! Code, out Veyra.Core.Validation.DiagnosticSeverity Severity, out string! Message, out Veyra.Core.Validation.DiagnosticLocation? Location, out string? Hint) -> void
+Veyra.Core.Validation.Diagnostic.Diagnostic(string! Code, Veyra.Core.Validation.DiagnosticSeverity Severity, string! Message, Veyra.Core.Validation.DiagnosticLocation? Location = null, string? Hint = null) -> void
+Veyra.Core.Validation.Diagnostic.Equals(Veyra.Core.Validation.Diagnostic? other) -> bool
+Veyra.Core.Validation.Diagnostic.Hint.get -> string?
+Veyra.Core.Validation.Diagnostic.Hint.init -> void
+Veyra.Core.Validation.Diagnostic.Location.get -> Veyra.Core.Validation.DiagnosticLocation?
+Veyra.Core.Validation.Diagnostic.Location.init -> void
+Veyra.Core.Validation.Diagnostic.Message.get -> string!
+Veyra.Core.Validation.Diagnostic.Message.init -> void
+Veyra.Core.Validation.Diagnostic.Severity.get -> Veyra.Core.Validation.DiagnosticSeverity
+Veyra.Core.Validation.Diagnostic.Severity.init -> void
+Veyra.Core.Validation.DiagnosticLocation
+Veyra.Core.Validation.DiagnosticLocation.Column.get -> int?
+Veyra.Core.Validation.DiagnosticLocation.Column.init -> void
+Veyra.Core.Validation.DiagnosticLocation.ContentId.get -> string?
+Veyra.Core.Validation.DiagnosticLocation.ContentId.init -> void
+Veyra.Core.Validation.DiagnosticLocation.Deconstruct(out string? Pack, out string? File, out int? Line, out int? Column, out string? ContentId) -> void
+Veyra.Core.Validation.DiagnosticLocation.DiagnosticLocation() -> void
+Veyra.Core.Validation.DiagnosticLocation.DiagnosticLocation(string? Pack = null, string? File = null, int? Line = null, int? Column = null, string? ContentId = null) -> void
+Veyra.Core.Validation.DiagnosticLocation.Equals(Veyra.Core.Validation.DiagnosticLocation other) -> bool
+Veyra.Core.Validation.DiagnosticLocation.File.get -> string?
+Veyra.Core.Validation.DiagnosticLocation.File.init -> void
+Veyra.Core.Validation.DiagnosticLocation.Line.get -> int?
+Veyra.Core.Validation.DiagnosticLocation.Line.init -> void
+Veyra.Core.Validation.DiagnosticLocation.Pack.get -> string?
+Veyra.Core.Validation.DiagnosticLocation.Pack.init -> void
+Veyra.Core.Validation.DiagnosticSeverity
+Veyra.Core.Validation.DiagnosticSeverity.Error = 2 -> Veyra.Core.Validation.DiagnosticSeverity
+Veyra.Core.Validation.DiagnosticSeverity.Info = 0 -> Veyra.Core.Validation.DiagnosticSeverity
+Veyra.Core.Validation.DiagnosticSeverity.Warning = 1 -> Veyra.Core.Validation.DiagnosticSeverity
+const Veyra.Core.Primitives.RecordId.MaxSequenceValue = 1099511627775 -> long
+const Veyra.Core.Primitives.RecordId.MaxSinkValue = 16777215 -> uint
+const Veyra.Core.Randomness.RandomStreamKey.ByteLength = 32 -> int
+override Veyra.Core.Primitives.AccountId.GetHashCode() -> int
+override Veyra.Core.Primitives.AccountId.ToString() -> string!
+override Veyra.Core.Primitives.ActionId.GetHashCode() -> int
+override Veyra.Core.Primitives.ActionId.ToString() -> string!
+override Veyra.Core.Primitives.ActivityId.GetHashCode() -> int
+override Veyra.Core.Primitives.ActivityId.ToString() -> string!
+override Veyra.Core.Primitives.ApplicationId.GetHashCode() -> int
+override Veyra.Core.Primitives.ApplicationId.ToString() -> string!
+override Veyra.Core.Primitives.DepartmentId.GetHashCode() -> int
+override Veyra.Core.Primitives.DepartmentId.ToString() -> string!
+override Veyra.Core.Primitives.DirectoryId.GetHashCode() -> int
+override Veyra.Core.Primitives.DirectoryId.ToString() -> string!
+override Veyra.Core.Primitives.DocumentId.GetHashCode() -> int
+override Veyra.Core.Primitives.DocumentId.ToString() -> string!
+override Veyra.Core.Primitives.ExternalPartyId.GetHashCode() -> int
+override Veyra.Core.Primitives.ExternalPartyId.ToString() -> string!
+override Veyra.Core.Primitives.GroupId.GetHashCode() -> int
+override Veyra.Core.Primitives.GroupId.ToString() -> string!
+override Veyra.Core.Primitives.HostId.GetHashCode() -> int
+override Veyra.Core.Primitives.HostId.ToString() -> string!
+override Veyra.Core.Primitives.MailboxId.GetHashCode() -> int
+override Veyra.Core.Primitives.MailboxId.ToString() -> string!
+override Veyra.Core.Primitives.NetworkSegmentId.GetHashCode() -> int
+override Veyra.Core.Primitives.NetworkSegmentId.ToString() -> string!
+override Veyra.Core.Primitives.ObservationId.GetHashCode() -> int
+override Veyra.Core.Primitives.ObservationId.ToString() -> string!
+override Veyra.Core.Primitives.PersonId.GetHashCode() -> int
+override Veyra.Core.Primitives.PersonId.ToString() -> string!
+override Veyra.Core.Primitives.RecordId.GetHashCode() -> int
+override Veyra.Core.Primitives.RecordId.ToString() -> string!
+override Veyra.Core.Primitives.SensorId.GetHashCode() -> int
+override Veyra.Core.Primitives.SensorId.ToString() -> string!
+override Veyra.Core.Primitives.ServiceId.GetHashCode() -> int
+override Veyra.Core.Primitives.ServiceId.ToString() -> string!
+override Veyra.Core.Primitives.ShareId.GetHashCode() -> int
+override Veyra.Core.Primitives.ShareId.ToString() -> string!
+override Veyra.Core.Primitives.SimInstant.GetHashCode() -> int
+override Veyra.Core.Primitives.SimInstant.ToString() -> string!
+override Veyra.Core.Primitives.SinkId.GetHashCode() -> int
+override Veyra.Core.Primitives.SinkId.ToString() -> string!
+override Veyra.Core.Primitives.SiteId.GetHashCode() -> int
+override Veyra.Core.Primitives.SiteId.ToString() -> string!
+override Veyra.Core.Primitives.SubnetId.GetHashCode() -> int
+override Veyra.Core.Primitives.SubnetId.ToString() -> string!
+override Veyra.Core.Primitives.TenantId.GetHashCode() -> int
+override Veyra.Core.Primitives.TenantId.ToString() -> string!
+override Veyra.Core.Primitives.WorldChangeId.GetHashCode() -> int
+override Veyra.Core.Primitives.WorldChangeId.ToString() -> string!
+override Veyra.Core.Randomness.RandomStreamKey.Equals(object? obj) -> bool
+override Veyra.Core.Randomness.RandomStreamKey.GetHashCode() -> int
+override Veyra.Core.Randomness.RandomStreamKey.ToString() -> string!
+override Veyra.Core.Time.TimeZoneId.GetHashCode() -> int
+override Veyra.Core.Time.TimeZoneId.ToString() -> string!
+override Veyra.Core.Time.TimeZoneRuleSegment.GetHashCode() -> int
+override Veyra.Core.Time.TimeZoneTransition.GetHashCode() -> int
+override Veyra.Core.Validation.Diagnostic.Equals(object? obj) -> bool
+override Veyra.Core.Validation.Diagnostic.GetHashCode() -> int
+override Veyra.Core.Validation.Diagnostic.ToString() -> string!
+override Veyra.Core.Validation.DiagnosticLocation.GetHashCode() -> int
+override Veyra.Core.Validation.DiagnosticLocation.ToString() -> string!
+static Veyra.Core.Primitives.AccountId.Parse(string! text) -> Veyra.Core.Primitives.AccountId
+static Veyra.Core.Primitives.AccountId.Prefix.get -> string!
+static Veyra.Core.Primitives.AccountId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.AccountId result) -> bool
+static Veyra.Core.Primitives.AccountId.operator !=(Veyra.Core.Primitives.AccountId left, Veyra.Core.Primitives.AccountId right) -> bool
+static Veyra.Core.Primitives.AccountId.operator <(Veyra.Core.Primitives.AccountId left, Veyra.Core.Primitives.AccountId right) -> bool
+static Veyra.Core.Primitives.AccountId.operator <=(Veyra.Core.Primitives.AccountId left, Veyra.Core.Primitives.AccountId right) -> bool
+static Veyra.Core.Primitives.AccountId.operator ==(Veyra.Core.Primitives.AccountId left, Veyra.Core.Primitives.AccountId right) -> bool
+static Veyra.Core.Primitives.AccountId.operator >(Veyra.Core.Primitives.AccountId left, Veyra.Core.Primitives.AccountId right) -> bool
+static Veyra.Core.Primitives.AccountId.operator >=(Veyra.Core.Primitives.AccountId left, Veyra.Core.Primitives.AccountId right) -> bool
+static Veyra.Core.Primitives.ActionId.Parse(string! text) -> Veyra.Core.Primitives.ActionId
+static Veyra.Core.Primitives.ActionId.Prefix.get -> string!
+static Veyra.Core.Primitives.ActionId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.ActionId result) -> bool
+static Veyra.Core.Primitives.ActionId.operator !=(Veyra.Core.Primitives.ActionId left, Veyra.Core.Primitives.ActionId right) -> bool
+static Veyra.Core.Primitives.ActionId.operator <(Veyra.Core.Primitives.ActionId left, Veyra.Core.Primitives.ActionId right) -> bool
+static Veyra.Core.Primitives.ActionId.operator <=(Veyra.Core.Primitives.ActionId left, Veyra.Core.Primitives.ActionId right) -> bool
+static Veyra.Core.Primitives.ActionId.operator ==(Veyra.Core.Primitives.ActionId left, Veyra.Core.Primitives.ActionId right) -> bool
+static Veyra.Core.Primitives.ActionId.operator >(Veyra.Core.Primitives.ActionId left, Veyra.Core.Primitives.ActionId right) -> bool
+static Veyra.Core.Primitives.ActionId.operator >=(Veyra.Core.Primitives.ActionId left, Veyra.Core.Primitives.ActionId right) -> bool
+static Veyra.Core.Primitives.ActivityId.Parse(string! text) -> Veyra.Core.Primitives.ActivityId
+static Veyra.Core.Primitives.ActivityId.Prefix.get -> string!
+static Veyra.Core.Primitives.ActivityId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.ActivityId result) -> bool
+static Veyra.Core.Primitives.ActivityId.operator !=(Veyra.Core.Primitives.ActivityId left, Veyra.Core.Primitives.ActivityId right) -> bool
+static Veyra.Core.Primitives.ActivityId.operator <(Veyra.Core.Primitives.ActivityId left, Veyra.Core.Primitives.ActivityId right) -> bool
+static Veyra.Core.Primitives.ActivityId.operator <=(Veyra.Core.Primitives.ActivityId left, Veyra.Core.Primitives.ActivityId right) -> bool
+static Veyra.Core.Primitives.ActivityId.operator ==(Veyra.Core.Primitives.ActivityId left, Veyra.Core.Primitives.ActivityId right) -> bool
+static Veyra.Core.Primitives.ActivityId.operator >(Veyra.Core.Primitives.ActivityId left, Veyra.Core.Primitives.ActivityId right) -> bool
+static Veyra.Core.Primitives.ActivityId.operator >=(Veyra.Core.Primitives.ActivityId left, Veyra.Core.Primitives.ActivityId right) -> bool
+static Veyra.Core.Primitives.ApplicationId.Parse(string! text) -> Veyra.Core.Primitives.ApplicationId
+static Veyra.Core.Primitives.ApplicationId.Prefix.get -> string!
+static Veyra.Core.Primitives.ApplicationId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.ApplicationId result) -> bool
+static Veyra.Core.Primitives.ApplicationId.operator !=(Veyra.Core.Primitives.ApplicationId left, Veyra.Core.Primitives.ApplicationId right) -> bool
+static Veyra.Core.Primitives.ApplicationId.operator <(Veyra.Core.Primitives.ApplicationId left, Veyra.Core.Primitives.ApplicationId right) -> bool
+static Veyra.Core.Primitives.ApplicationId.operator <=(Veyra.Core.Primitives.ApplicationId left, Veyra.Core.Primitives.ApplicationId right) -> bool
+static Veyra.Core.Primitives.ApplicationId.operator ==(Veyra.Core.Primitives.ApplicationId left, Veyra.Core.Primitives.ApplicationId right) -> bool
+static Veyra.Core.Primitives.ApplicationId.operator >(Veyra.Core.Primitives.ApplicationId left, Veyra.Core.Primitives.ApplicationId right) -> bool
+static Veyra.Core.Primitives.ApplicationId.operator >=(Veyra.Core.Primitives.ApplicationId left, Veyra.Core.Primitives.ApplicationId right) -> bool
+static Veyra.Core.Primitives.DepartmentId.Parse(string! text) -> Veyra.Core.Primitives.DepartmentId
+static Veyra.Core.Primitives.DepartmentId.Prefix.get -> string!
+static Veyra.Core.Primitives.DepartmentId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.DepartmentId result) -> bool
+static Veyra.Core.Primitives.DepartmentId.operator !=(Veyra.Core.Primitives.DepartmentId left, Veyra.Core.Primitives.DepartmentId right) -> bool
+static Veyra.Core.Primitives.DepartmentId.operator <(Veyra.Core.Primitives.DepartmentId left, Veyra.Core.Primitives.DepartmentId right) -> bool
+static Veyra.Core.Primitives.DepartmentId.operator <=(Veyra.Core.Primitives.DepartmentId left, Veyra.Core.Primitives.DepartmentId right) -> bool
+static Veyra.Core.Primitives.DepartmentId.operator ==(Veyra.Core.Primitives.DepartmentId left, Veyra.Core.Primitives.DepartmentId right) -> bool
+static Veyra.Core.Primitives.DepartmentId.operator >(Veyra.Core.Primitives.DepartmentId left, Veyra.Core.Primitives.DepartmentId right) -> bool
+static Veyra.Core.Primitives.DepartmentId.operator >=(Veyra.Core.Primitives.DepartmentId left, Veyra.Core.Primitives.DepartmentId right) -> bool
+static Veyra.Core.Primitives.DirectoryId.Parse(string! text) -> Veyra.Core.Primitives.DirectoryId
+static Veyra.Core.Primitives.DirectoryId.Prefix.get -> string!
+static Veyra.Core.Primitives.DirectoryId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.DirectoryId result) -> bool
+static Veyra.Core.Primitives.DirectoryId.operator !=(Veyra.Core.Primitives.DirectoryId left, Veyra.Core.Primitives.DirectoryId right) -> bool
+static Veyra.Core.Primitives.DirectoryId.operator <(Veyra.Core.Primitives.DirectoryId left, Veyra.Core.Primitives.DirectoryId right) -> bool
+static Veyra.Core.Primitives.DirectoryId.operator <=(Veyra.Core.Primitives.DirectoryId left, Veyra.Core.Primitives.DirectoryId right) -> bool
+static Veyra.Core.Primitives.DirectoryId.operator ==(Veyra.Core.Primitives.DirectoryId left, Veyra.Core.Primitives.DirectoryId right) -> bool
+static Veyra.Core.Primitives.DirectoryId.operator >(Veyra.Core.Primitives.DirectoryId left, Veyra.Core.Primitives.DirectoryId right) -> bool
+static Veyra.Core.Primitives.DirectoryId.operator >=(Veyra.Core.Primitives.DirectoryId left, Veyra.Core.Primitives.DirectoryId right) -> bool
+static Veyra.Core.Primitives.DocumentId.Parse(string! text) -> Veyra.Core.Primitives.DocumentId
+static Veyra.Core.Primitives.DocumentId.Prefix.get -> string!
+static Veyra.Core.Primitives.DocumentId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.DocumentId result) -> bool
+static Veyra.Core.Primitives.DocumentId.operator !=(Veyra.Core.Primitives.DocumentId left, Veyra.Core.Primitives.DocumentId right) -> bool
+static Veyra.Core.Primitives.DocumentId.operator <(Veyra.Core.Primitives.DocumentId left, Veyra.Core.Primitives.DocumentId right) -> bool
+static Veyra.Core.Primitives.DocumentId.operator <=(Veyra.Core.Primitives.DocumentId left, Veyra.Core.Primitives.DocumentId right) -> bool
+static Veyra.Core.Primitives.DocumentId.operator ==(Veyra.Core.Primitives.DocumentId left, Veyra.Core.Primitives.DocumentId right) -> bool
+static Veyra.Core.Primitives.DocumentId.operator >(Veyra.Core.Primitives.DocumentId left, Veyra.Core.Primitives.DocumentId right) -> bool
+static Veyra.Core.Primitives.DocumentId.operator >=(Veyra.Core.Primitives.DocumentId left, Veyra.Core.Primitives.DocumentId right) -> bool
+static Veyra.Core.Primitives.ExternalPartyId.Parse(string! text) -> Veyra.Core.Primitives.ExternalPartyId
+static Veyra.Core.Primitives.ExternalPartyId.Prefix.get -> string!
+static Veyra.Core.Primitives.ExternalPartyId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.ExternalPartyId result) -> bool
+static Veyra.Core.Primitives.ExternalPartyId.operator !=(Veyra.Core.Primitives.ExternalPartyId left, Veyra.Core.Primitives.ExternalPartyId right) -> bool
+static Veyra.Core.Primitives.ExternalPartyId.operator <(Veyra.Core.Primitives.ExternalPartyId left, Veyra.Core.Primitives.ExternalPartyId right) -> bool
+static Veyra.Core.Primitives.ExternalPartyId.operator <=(Veyra.Core.Primitives.ExternalPartyId left, Veyra.Core.Primitives.ExternalPartyId right) -> bool
+static Veyra.Core.Primitives.ExternalPartyId.operator ==(Veyra.Core.Primitives.ExternalPartyId left, Veyra.Core.Primitives.ExternalPartyId right) -> bool
+static Veyra.Core.Primitives.ExternalPartyId.operator >(Veyra.Core.Primitives.ExternalPartyId left, Veyra.Core.Primitives.ExternalPartyId right) -> bool
+static Veyra.Core.Primitives.ExternalPartyId.operator >=(Veyra.Core.Primitives.ExternalPartyId left, Veyra.Core.Primitives.ExternalPartyId right) -> bool
+static Veyra.Core.Primitives.GroupId.Parse(string! text) -> Veyra.Core.Primitives.GroupId
+static Veyra.Core.Primitives.GroupId.Prefix.get -> string!
+static Veyra.Core.Primitives.GroupId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.GroupId result) -> bool
+static Veyra.Core.Primitives.GroupId.operator !=(Veyra.Core.Primitives.GroupId left, Veyra.Core.Primitives.GroupId right) -> bool
+static Veyra.Core.Primitives.GroupId.operator <(Veyra.Core.Primitives.GroupId left, Veyra.Core.Primitives.GroupId right) -> bool
+static Veyra.Core.Primitives.GroupId.operator <=(Veyra.Core.Primitives.GroupId left, Veyra.Core.Primitives.GroupId right) -> bool
+static Veyra.Core.Primitives.GroupId.operator ==(Veyra.Core.Primitives.GroupId left, Veyra.Core.Primitives.GroupId right) -> bool
+static Veyra.Core.Primitives.GroupId.operator >(Veyra.Core.Primitives.GroupId left, Veyra.Core.Primitives.GroupId right) -> bool
+static Veyra.Core.Primitives.GroupId.operator >=(Veyra.Core.Primitives.GroupId left, Veyra.Core.Primitives.GroupId right) -> bool
+static Veyra.Core.Primitives.HostId.Parse(string! text) -> Veyra.Core.Primitives.HostId
+static Veyra.Core.Primitives.HostId.Prefix.get -> string!
+static Veyra.Core.Primitives.HostId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.HostId result) -> bool
+static Veyra.Core.Primitives.HostId.operator !=(Veyra.Core.Primitives.HostId left, Veyra.Core.Primitives.HostId right) -> bool
+static Veyra.Core.Primitives.HostId.operator <(Veyra.Core.Primitives.HostId left, Veyra.Core.Primitives.HostId right) -> bool
+static Veyra.Core.Primitives.HostId.operator <=(Veyra.Core.Primitives.HostId left, Veyra.Core.Primitives.HostId right) -> bool
+static Veyra.Core.Primitives.HostId.operator ==(Veyra.Core.Primitives.HostId left, Veyra.Core.Primitives.HostId right) -> bool
+static Veyra.Core.Primitives.HostId.operator >(Veyra.Core.Primitives.HostId left, Veyra.Core.Primitives.HostId right) -> bool
+static Veyra.Core.Primitives.HostId.operator >=(Veyra.Core.Primitives.HostId left, Veyra.Core.Primitives.HostId right) -> bool
+static Veyra.Core.Primitives.MailboxId.Parse(string! text) -> Veyra.Core.Primitives.MailboxId
+static Veyra.Core.Primitives.MailboxId.Prefix.get -> string!
+static Veyra.Core.Primitives.MailboxId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.MailboxId result) -> bool
+static Veyra.Core.Primitives.MailboxId.operator !=(Veyra.Core.Primitives.MailboxId left, Veyra.Core.Primitives.MailboxId right) -> bool
+static Veyra.Core.Primitives.MailboxId.operator <(Veyra.Core.Primitives.MailboxId left, Veyra.Core.Primitives.MailboxId right) -> bool
+static Veyra.Core.Primitives.MailboxId.operator <=(Veyra.Core.Primitives.MailboxId left, Veyra.Core.Primitives.MailboxId right) -> bool
+static Veyra.Core.Primitives.MailboxId.operator ==(Veyra.Core.Primitives.MailboxId left, Veyra.Core.Primitives.MailboxId right) -> bool
+static Veyra.Core.Primitives.MailboxId.operator >(Veyra.Core.Primitives.MailboxId left, Veyra.Core.Primitives.MailboxId right) -> bool
+static Veyra.Core.Primitives.MailboxId.operator >=(Veyra.Core.Primitives.MailboxId left, Veyra.Core.Primitives.MailboxId right) -> bool
+static Veyra.Core.Primitives.NetworkSegmentId.Parse(string! text) -> Veyra.Core.Primitives.NetworkSegmentId
+static Veyra.Core.Primitives.NetworkSegmentId.Prefix.get -> string!
+static Veyra.Core.Primitives.NetworkSegmentId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.NetworkSegmentId result) -> bool
+static Veyra.Core.Primitives.NetworkSegmentId.operator !=(Veyra.Core.Primitives.NetworkSegmentId left, Veyra.Core.Primitives.NetworkSegmentId right) -> bool
+static Veyra.Core.Primitives.NetworkSegmentId.operator <(Veyra.Core.Primitives.NetworkSegmentId left, Veyra.Core.Primitives.NetworkSegmentId right) -> bool
+static Veyra.Core.Primitives.NetworkSegmentId.operator <=(Veyra.Core.Primitives.NetworkSegmentId left, Veyra.Core.Primitives.NetworkSegmentId right) -> bool
+static Veyra.Core.Primitives.NetworkSegmentId.operator ==(Veyra.Core.Primitives.NetworkSegmentId left, Veyra.Core.Primitives.NetworkSegmentId right) -> bool
+static Veyra.Core.Primitives.NetworkSegmentId.operator >(Veyra.Core.Primitives.NetworkSegmentId left, Veyra.Core.Primitives.NetworkSegmentId right) -> bool
+static Veyra.Core.Primitives.NetworkSegmentId.operator >=(Veyra.Core.Primitives.NetworkSegmentId left, Veyra.Core.Primitives.NetworkSegmentId right) -> bool
+static Veyra.Core.Primitives.ObservationId.Parse(string! text) -> Veyra.Core.Primitives.ObservationId
+static Veyra.Core.Primitives.ObservationId.Prefix.get -> string!
+static Veyra.Core.Primitives.ObservationId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.ObservationId result) -> bool
+static Veyra.Core.Primitives.ObservationId.operator !=(Veyra.Core.Primitives.ObservationId left, Veyra.Core.Primitives.ObservationId right) -> bool
+static Veyra.Core.Primitives.ObservationId.operator <(Veyra.Core.Primitives.ObservationId left, Veyra.Core.Primitives.ObservationId right) -> bool
+static Veyra.Core.Primitives.ObservationId.operator <=(Veyra.Core.Primitives.ObservationId left, Veyra.Core.Primitives.ObservationId right) -> bool
+static Veyra.Core.Primitives.ObservationId.operator ==(Veyra.Core.Primitives.ObservationId left, Veyra.Core.Primitives.ObservationId right) -> bool
+static Veyra.Core.Primitives.ObservationId.operator >(Veyra.Core.Primitives.ObservationId left, Veyra.Core.Primitives.ObservationId right) -> bool
+static Veyra.Core.Primitives.ObservationId.operator >=(Veyra.Core.Primitives.ObservationId left, Veyra.Core.Primitives.ObservationId right) -> bool
+static Veyra.Core.Primitives.PersonId.Parse(string! text) -> Veyra.Core.Primitives.PersonId
+static Veyra.Core.Primitives.PersonId.Prefix.get -> string!
+static Veyra.Core.Primitives.PersonId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.PersonId result) -> bool
+static Veyra.Core.Primitives.PersonId.operator !=(Veyra.Core.Primitives.PersonId left, Veyra.Core.Primitives.PersonId right) -> bool
+static Veyra.Core.Primitives.PersonId.operator <(Veyra.Core.Primitives.PersonId left, Veyra.Core.Primitives.PersonId right) -> bool
+static Veyra.Core.Primitives.PersonId.operator <=(Veyra.Core.Primitives.PersonId left, Veyra.Core.Primitives.PersonId right) -> bool
+static Veyra.Core.Primitives.PersonId.operator ==(Veyra.Core.Primitives.PersonId left, Veyra.Core.Primitives.PersonId right) -> bool
+static Veyra.Core.Primitives.PersonId.operator >(Veyra.Core.Primitives.PersonId left, Veyra.Core.Primitives.PersonId right) -> bool
+static Veyra.Core.Primitives.PersonId.operator >=(Veyra.Core.Primitives.PersonId left, Veyra.Core.Primitives.PersonId right) -> bool
+static Veyra.Core.Primitives.RecordId.Create(Veyra.Core.Primitives.SinkId sink, long sequence) -> Veyra.Core.Primitives.RecordId
+static Veyra.Core.Primitives.RecordId.Parse(string! text) -> Veyra.Core.Primitives.RecordId
+static Veyra.Core.Primitives.RecordId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.RecordId result) -> bool
+static Veyra.Core.Primitives.RecordId.operator !=(Veyra.Core.Primitives.RecordId left, Veyra.Core.Primitives.RecordId right) -> bool
+static Veyra.Core.Primitives.RecordId.operator <(Veyra.Core.Primitives.RecordId left, Veyra.Core.Primitives.RecordId right) -> bool
+static Veyra.Core.Primitives.RecordId.operator <=(Veyra.Core.Primitives.RecordId left, Veyra.Core.Primitives.RecordId right) -> bool
+static Veyra.Core.Primitives.RecordId.operator ==(Veyra.Core.Primitives.RecordId left, Veyra.Core.Primitives.RecordId right) -> bool
+static Veyra.Core.Primitives.RecordId.operator >(Veyra.Core.Primitives.RecordId left, Veyra.Core.Primitives.RecordId right) -> bool
+static Veyra.Core.Primitives.RecordId.operator >=(Veyra.Core.Primitives.RecordId left, Veyra.Core.Primitives.RecordId right) -> bool
+static Veyra.Core.Primitives.SensorId.Parse(string! text) -> Veyra.Core.Primitives.SensorId
+static Veyra.Core.Primitives.SensorId.Prefix.get -> string!
+static Veyra.Core.Primitives.SensorId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.SensorId result) -> bool
+static Veyra.Core.Primitives.SensorId.operator !=(Veyra.Core.Primitives.SensorId left, Veyra.Core.Primitives.SensorId right) -> bool
+static Veyra.Core.Primitives.SensorId.operator <(Veyra.Core.Primitives.SensorId left, Veyra.Core.Primitives.SensorId right) -> bool
+static Veyra.Core.Primitives.SensorId.operator <=(Veyra.Core.Primitives.SensorId left, Veyra.Core.Primitives.SensorId right) -> bool
+static Veyra.Core.Primitives.SensorId.operator ==(Veyra.Core.Primitives.SensorId left, Veyra.Core.Primitives.SensorId right) -> bool
+static Veyra.Core.Primitives.SensorId.operator >(Veyra.Core.Primitives.SensorId left, Veyra.Core.Primitives.SensorId right) -> bool
+static Veyra.Core.Primitives.SensorId.operator >=(Veyra.Core.Primitives.SensorId left, Veyra.Core.Primitives.SensorId right) -> bool
+static Veyra.Core.Primitives.ServiceId.Parse(string! text) -> Veyra.Core.Primitives.ServiceId
+static Veyra.Core.Primitives.ServiceId.Prefix.get -> string!
+static Veyra.Core.Primitives.ServiceId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.ServiceId result) -> bool
+static Veyra.Core.Primitives.ServiceId.operator !=(Veyra.Core.Primitives.ServiceId left, Veyra.Core.Primitives.ServiceId right) -> bool
+static Veyra.Core.Primitives.ServiceId.operator <(Veyra.Core.Primitives.ServiceId left, Veyra.Core.Primitives.ServiceId right) -> bool
+static Veyra.Core.Primitives.ServiceId.operator <=(Veyra.Core.Primitives.ServiceId left, Veyra.Core.Primitives.ServiceId right) -> bool
+static Veyra.Core.Primitives.ServiceId.operator ==(Veyra.Core.Primitives.ServiceId left, Veyra.Core.Primitives.ServiceId right) -> bool
+static Veyra.Core.Primitives.ServiceId.operator >(Veyra.Core.Primitives.ServiceId left, Veyra.Core.Primitives.ServiceId right) -> bool
+static Veyra.Core.Primitives.ServiceId.operator >=(Veyra.Core.Primitives.ServiceId left, Veyra.Core.Primitives.ServiceId right) -> bool
+static Veyra.Core.Primitives.ShareId.Parse(string! text) -> Veyra.Core.Primitives.ShareId
+static Veyra.Core.Primitives.ShareId.Prefix.get -> string!
+static Veyra.Core.Primitives.ShareId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.ShareId result) -> bool
+static Veyra.Core.Primitives.ShareId.operator !=(Veyra.Core.Primitives.ShareId left, Veyra.Core.Primitives.ShareId right) -> bool
+static Veyra.Core.Primitives.ShareId.operator <(Veyra.Core.Primitives.ShareId left, Veyra.Core.Primitives.ShareId right) -> bool
+static Veyra.Core.Primitives.ShareId.operator <=(Veyra.Core.Primitives.ShareId left, Veyra.Core.Primitives.ShareId right) -> bool
+static Veyra.Core.Primitives.ShareId.operator ==(Veyra.Core.Primitives.ShareId left, Veyra.Core.Primitives.ShareId right) -> bool
+static Veyra.Core.Primitives.ShareId.operator >(Veyra.Core.Primitives.ShareId left, Veyra.Core.Primitives.ShareId right) -> bool
+static Veyra.Core.Primitives.ShareId.operator >=(Veyra.Core.Primitives.ShareId left, Veyra.Core.Primitives.ShareId right) -> bool
+static Veyra.Core.Primitives.SimInstant.FromDateTimeOffset(System.DateTimeOffset value) -> Veyra.Core.Primitives.SimInstant
+static Veyra.Core.Primitives.SimInstant.FromDateTimeUtc(System.DateTime value) -> Veyra.Core.Primitives.SimInstant
+static Veyra.Core.Primitives.SimInstant.FromUnixTimeMilliseconds(long milliseconds) -> Veyra.Core.Primitives.SimInstant
+static Veyra.Core.Primitives.SimInstant.FromUnixTimeSeconds(long seconds) -> Veyra.Core.Primitives.SimInstant
+static Veyra.Core.Primitives.SimInstant.FromUtc(int year, int month, int day, int hour = 0, int minute = 0, int second = 0, int millisecond = 0) -> Veyra.Core.Primitives.SimInstant
+static Veyra.Core.Primitives.SimInstant.MaxValue.get -> Veyra.Core.Primitives.SimInstant
+static Veyra.Core.Primitives.SimInstant.MinValue.get -> Veyra.Core.Primitives.SimInstant
+static Veyra.Core.Primitives.SimInstant.Parse(System.ReadOnlySpan<char> text) -> Veyra.Core.Primitives.SimInstant
+static Veyra.Core.Primitives.SimInstant.Parse(string! text) -> Veyra.Core.Primitives.SimInstant
+static Veyra.Core.Primitives.SimInstant.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.SimInstant result) -> bool
+static Veyra.Core.Primitives.SimInstant.TryParse(string? text, out Veyra.Core.Primitives.SimInstant result) -> bool
+static Veyra.Core.Primitives.SimInstant.UnixEpoch.get -> Veyra.Core.Primitives.SimInstant
+static Veyra.Core.Primitives.SimInstant.operator !=(Veyra.Core.Primitives.SimInstant left, Veyra.Core.Primitives.SimInstant right) -> bool
+static Veyra.Core.Primitives.SimInstant.operator +(Veyra.Core.Primitives.SimInstant instant, System.TimeSpan duration) -> Veyra.Core.Primitives.SimInstant
+static Veyra.Core.Primitives.SimInstant.operator -(Veyra.Core.Primitives.SimInstant instant, System.TimeSpan duration) -> Veyra.Core.Primitives.SimInstant
+static Veyra.Core.Primitives.SimInstant.operator -(Veyra.Core.Primitives.SimInstant left, Veyra.Core.Primitives.SimInstant right) -> System.TimeSpan
+static Veyra.Core.Primitives.SimInstant.operator <(Veyra.Core.Primitives.SimInstant left, Veyra.Core.Primitives.SimInstant right) -> bool
+static Veyra.Core.Primitives.SimInstant.operator <=(Veyra.Core.Primitives.SimInstant left, Veyra.Core.Primitives.SimInstant right) -> bool
+static Veyra.Core.Primitives.SimInstant.operator ==(Veyra.Core.Primitives.SimInstant left, Veyra.Core.Primitives.SimInstant right) -> bool
+static Veyra.Core.Primitives.SimInstant.operator >(Veyra.Core.Primitives.SimInstant left, Veyra.Core.Primitives.SimInstant right) -> bool
+static Veyra.Core.Primitives.SimInstant.operator >=(Veyra.Core.Primitives.SimInstant left, Veyra.Core.Primitives.SimInstant right) -> bool
+static Veyra.Core.Primitives.SinkId.Parse(string! text) -> Veyra.Core.Primitives.SinkId
+static Veyra.Core.Primitives.SinkId.Prefix.get -> string!
+static Veyra.Core.Primitives.SinkId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.SinkId result) -> bool
+static Veyra.Core.Primitives.SinkId.operator !=(Veyra.Core.Primitives.SinkId left, Veyra.Core.Primitives.SinkId right) -> bool
+static Veyra.Core.Primitives.SinkId.operator <(Veyra.Core.Primitives.SinkId left, Veyra.Core.Primitives.SinkId right) -> bool
+static Veyra.Core.Primitives.SinkId.operator <=(Veyra.Core.Primitives.SinkId left, Veyra.Core.Primitives.SinkId right) -> bool
+static Veyra.Core.Primitives.SinkId.operator ==(Veyra.Core.Primitives.SinkId left, Veyra.Core.Primitives.SinkId right) -> bool
+static Veyra.Core.Primitives.SinkId.operator >(Veyra.Core.Primitives.SinkId left, Veyra.Core.Primitives.SinkId right) -> bool
+static Veyra.Core.Primitives.SinkId.operator >=(Veyra.Core.Primitives.SinkId left, Veyra.Core.Primitives.SinkId right) -> bool
+static Veyra.Core.Primitives.SiteId.Parse(string! text) -> Veyra.Core.Primitives.SiteId
+static Veyra.Core.Primitives.SiteId.Prefix.get -> string!
+static Veyra.Core.Primitives.SiteId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.SiteId result) -> bool
+static Veyra.Core.Primitives.SiteId.operator !=(Veyra.Core.Primitives.SiteId left, Veyra.Core.Primitives.SiteId right) -> bool
+static Veyra.Core.Primitives.SiteId.operator <(Veyra.Core.Primitives.SiteId left, Veyra.Core.Primitives.SiteId right) -> bool
+static Veyra.Core.Primitives.SiteId.operator <=(Veyra.Core.Primitives.SiteId left, Veyra.Core.Primitives.SiteId right) -> bool
+static Veyra.Core.Primitives.SiteId.operator ==(Veyra.Core.Primitives.SiteId left, Veyra.Core.Primitives.SiteId right) -> bool
+static Veyra.Core.Primitives.SiteId.operator >(Veyra.Core.Primitives.SiteId left, Veyra.Core.Primitives.SiteId right) -> bool
+static Veyra.Core.Primitives.SiteId.operator >=(Veyra.Core.Primitives.SiteId left, Veyra.Core.Primitives.SiteId right) -> bool
+static Veyra.Core.Primitives.SubnetId.Parse(string! text) -> Veyra.Core.Primitives.SubnetId
+static Veyra.Core.Primitives.SubnetId.Prefix.get -> string!
+static Veyra.Core.Primitives.SubnetId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.SubnetId result) -> bool
+static Veyra.Core.Primitives.SubnetId.operator !=(Veyra.Core.Primitives.SubnetId left, Veyra.Core.Primitives.SubnetId right) -> bool
+static Veyra.Core.Primitives.SubnetId.operator <(Veyra.Core.Primitives.SubnetId left, Veyra.Core.Primitives.SubnetId right) -> bool
+static Veyra.Core.Primitives.SubnetId.operator <=(Veyra.Core.Primitives.SubnetId left, Veyra.Core.Primitives.SubnetId right) -> bool
+static Veyra.Core.Primitives.SubnetId.operator ==(Veyra.Core.Primitives.SubnetId left, Veyra.Core.Primitives.SubnetId right) -> bool
+static Veyra.Core.Primitives.SubnetId.operator >(Veyra.Core.Primitives.SubnetId left, Veyra.Core.Primitives.SubnetId right) -> bool
+static Veyra.Core.Primitives.SubnetId.operator >=(Veyra.Core.Primitives.SubnetId left, Veyra.Core.Primitives.SubnetId right) -> bool
+static Veyra.Core.Primitives.TenantId.Parse(string! text) -> Veyra.Core.Primitives.TenantId
+static Veyra.Core.Primitives.TenantId.Prefix.get -> string!
+static Veyra.Core.Primitives.TenantId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.TenantId result) -> bool
+static Veyra.Core.Primitives.TenantId.operator !=(Veyra.Core.Primitives.TenantId left, Veyra.Core.Primitives.TenantId right) -> bool
+static Veyra.Core.Primitives.TenantId.operator <(Veyra.Core.Primitives.TenantId left, Veyra.Core.Primitives.TenantId right) -> bool
+static Veyra.Core.Primitives.TenantId.operator <=(Veyra.Core.Primitives.TenantId left, Veyra.Core.Primitives.TenantId right) -> bool
+static Veyra.Core.Primitives.TenantId.operator ==(Veyra.Core.Primitives.TenantId left, Veyra.Core.Primitives.TenantId right) -> bool
+static Veyra.Core.Primitives.TenantId.operator >(Veyra.Core.Primitives.TenantId left, Veyra.Core.Primitives.TenantId right) -> bool
+static Veyra.Core.Primitives.TenantId.operator >=(Veyra.Core.Primitives.TenantId left, Veyra.Core.Primitives.TenantId right) -> bool
+static Veyra.Core.Primitives.WorldChangeId.Parse(string! text) -> Veyra.Core.Primitives.WorldChangeId
+static Veyra.Core.Primitives.WorldChangeId.Prefix.get -> string!
+static Veyra.Core.Primitives.WorldChangeId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.WorldChangeId result) -> bool
+static Veyra.Core.Primitives.WorldChangeId.operator !=(Veyra.Core.Primitives.WorldChangeId left, Veyra.Core.Primitives.WorldChangeId right) -> bool
+static Veyra.Core.Primitives.WorldChangeId.operator <(Veyra.Core.Primitives.WorldChangeId left, Veyra.Core.Primitives.WorldChangeId right) -> bool
+static Veyra.Core.Primitives.WorldChangeId.operator <=(Veyra.Core.Primitives.WorldChangeId left, Veyra.Core.Primitives.WorldChangeId right) -> bool
+static Veyra.Core.Primitives.WorldChangeId.operator ==(Veyra.Core.Primitives.WorldChangeId left, Veyra.Core.Primitives.WorldChangeId right) -> bool
+static Veyra.Core.Primitives.WorldChangeId.operator >(Veyra.Core.Primitives.WorldChangeId left, Veyra.Core.Primitives.WorldChangeId right) -> bool
+static Veyra.Core.Primitives.WorldChangeId.operator >=(Veyra.Core.Primitives.WorldChangeId left, Veyra.Core.Primitives.WorldChangeId right) -> bool
+static Veyra.Core.Randomness.DeterministicMath.Atan(double x) -> double
+static Veyra.Core.Randomness.DeterministicMath.Atan2(double y, double x) -> double
+static Veyra.Core.Randomness.DeterministicMath.Cbrt(double x) -> double
+static Veyra.Core.Randomness.DeterministicMath.Cos(double x) -> double
+static Veyra.Core.Randomness.DeterministicMath.Exp(double x) -> double
+static Veyra.Core.Randomness.DeterministicMath.Expm1(double x) -> double
+static Veyra.Core.Randomness.DeterministicMath.Log(double x) -> double
+static Veyra.Core.Randomness.DeterministicMath.Log10(double x) -> double
+static Veyra.Core.Randomness.DeterministicMath.Log1p(double x) -> double
+static Veyra.Core.Randomness.DeterministicMath.Log2(double x) -> double
+static Veyra.Core.Randomness.DeterministicMath.LogGamma(double x) -> double
+static Veyra.Core.Randomness.DeterministicMath.Pow(double x, double y) -> double
+static Veyra.Core.Randomness.DeterministicMath.Sin(double x) -> double
+static Veyra.Core.Randomness.DeterministicMath.Tan(double x) -> double
+static Veyra.Core.Randomness.DeterministicRandom.Open(Veyra.Core.Randomness.RandomStreamKey key) -> Veyra.Core.Randomness.DeterministicRandom!
+static Veyra.Core.Randomness.RandomStreamKey.Root(ulong seed) -> Veyra.Core.Randomness.RandomStreamKey
+static Veyra.Core.Randomness.RandomStreamKey.operator !=(Veyra.Core.Randomness.RandomStreamKey left, Veyra.Core.Randomness.RandomStreamKey right) -> bool
+static Veyra.Core.Randomness.RandomStreamKey.operator /(Veyra.Core.Randomness.RandomStreamKey parent, long ordinal) -> Veyra.Core.Randomness.RandomStreamKey
+static Veyra.Core.Randomness.RandomStreamKey.operator /(Veyra.Core.Randomness.RandomStreamKey parent, string! segment) -> Veyra.Core.Randomness.RandomStreamKey
+static Veyra.Core.Randomness.RandomStreamKey.operator ==(Veyra.Core.Randomness.RandomStreamKey left, Veyra.Core.Randomness.RandomStreamKey right) -> bool
+static Veyra.Core.Time.TimeZoneId.Utc.get -> Veyra.Core.Time.TimeZoneId
+static Veyra.Core.Time.TimeZoneId.operator !=(Veyra.Core.Time.TimeZoneId left, Veyra.Core.Time.TimeZoneId right) -> bool
+static Veyra.Core.Time.TimeZoneId.operator <(Veyra.Core.Time.TimeZoneId left, Veyra.Core.Time.TimeZoneId right) -> bool
+static Veyra.Core.Time.TimeZoneId.operator <=(Veyra.Core.Time.TimeZoneId left, Veyra.Core.Time.TimeZoneId right) -> bool
+static Veyra.Core.Time.TimeZoneId.operator ==(Veyra.Core.Time.TimeZoneId left, Veyra.Core.Time.TimeZoneId right) -> bool
+static Veyra.Core.Time.TimeZoneId.operator >(Veyra.Core.Time.TimeZoneId left, Veyra.Core.Time.TimeZoneId right) -> bool
+static Veyra.Core.Time.TimeZoneId.operator >=(Veyra.Core.Time.TimeZoneId left, Veyra.Core.Time.TimeZoneId right) -> bool
+static Veyra.Core.Time.TimeZoneRuleSegment.operator !=(Veyra.Core.Time.TimeZoneRuleSegment left, Veyra.Core.Time.TimeZoneRuleSegment right) -> bool
+static Veyra.Core.Time.TimeZoneRuleSegment.operator ==(Veyra.Core.Time.TimeZoneRuleSegment left, Veyra.Core.Time.TimeZoneRuleSegment right) -> bool
+static Veyra.Core.Time.TimeZoneRules.FromPosix(Veyra.Core.Time.TimeZoneId id, string! posixTz) -> Veyra.Core.Time.TimeZoneRules!
+static Veyra.Core.Time.TimeZoneRules.Utc.get -> Veyra.Core.Time.TimeZoneRules!
+static Veyra.Core.Time.TimeZoneTransition.operator !=(Veyra.Core.Time.TimeZoneTransition left, Veyra.Core.Time.TimeZoneTransition right) -> bool
+static Veyra.Core.Time.TimeZoneTransition.operator ==(Veyra.Core.Time.TimeZoneTransition left, Veyra.Core.Time.TimeZoneTransition right) -> bool
+static Veyra.Core.Validation.Diagnostic.Error(string! code, string! message, Veyra.Core.Validation.DiagnosticLocation? location = null, string? hint = null) -> Veyra.Core.Validation.Diagnostic!
+static Veyra.Core.Validation.Diagnostic.Info(string! code, string! message, Veyra.Core.Validation.DiagnosticLocation? location = null, string? hint = null) -> Veyra.Core.Validation.Diagnostic!
+static Veyra.Core.Validation.Diagnostic.Warning(string! code, string! message, Veyra.Core.Validation.DiagnosticLocation? location = null, string? hint = null) -> Veyra.Core.Validation.Diagnostic!
+static Veyra.Core.Validation.Diagnostic.operator !=(Veyra.Core.Validation.Diagnostic? left, Veyra.Core.Validation.Diagnostic? right) -> bool
+static Veyra.Core.Validation.Diagnostic.operator ==(Veyra.Core.Validation.Diagnostic? left, Veyra.Core.Validation.Diagnostic? right) -> bool
+static Veyra.Core.Validation.DiagnosticLocation.operator !=(Veyra.Core.Validation.DiagnosticLocation left, Veyra.Core.Validation.DiagnosticLocation right) -> bool
+static Veyra.Core.Validation.DiagnosticLocation.operator ==(Veyra.Core.Validation.DiagnosticLocation left, Veyra.Core.Validation.DiagnosticLocation right) -> bool
+~override Veyra.Core.Primitives.AccountId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.ActionId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.ActivityId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.ApplicationId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.DepartmentId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.DirectoryId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.DocumentId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.ExternalPartyId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.GroupId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.HostId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.MailboxId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.NetworkSegmentId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.ObservationId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.PersonId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.RecordId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.SensorId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.ServiceId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.ShareId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.SimInstant.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.SinkId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.SiteId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.SubnetId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.TenantId.Equals(object obj) -> bool
+~override Veyra.Core.Primitives.WorldChangeId.Equals(object obj) -> bool
+~override Veyra.Core.Time.TimeZoneId.Equals(object obj) -> bool
+~override Veyra.Core.Time.TimeZoneRuleSegment.Equals(object obj) -> bool
+~override Veyra.Core.Time.TimeZoneRuleSegment.ToString() -> string
+~override Veyra.Core.Time.TimeZoneTransition.Equals(object obj) -> bool
+~override Veyra.Core.Time.TimeZoneTransition.ToString() -> string
+~override Veyra.Core.Validation.DiagnosticLocation.Equals(object obj) -> bool
