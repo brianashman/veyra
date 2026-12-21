@@ -72,7 +72,7 @@ Rejected and deferred packages are in §4 and §5.
 | **System.CommandLine 2.0.16** | MIT | 2.0.16 (2026-12-08) | Declared | First-party, stable 2.0 API, no reflection-based model binding. Serviced on the same day as the .NET 10.0.16 packages, which matches the LTS target. **Chosen** |
 | System.CommandLine 3.0.1 | MIT | 3.0.1 (2026-12-08), targets net10.0 and netstandard2.0 | Not reviewed | New major version published alongside the .NET 11 servicing release. Its changes have not been reviewed. Moving to 3.x requires an ADR-0008 amendment after the Phase 0 spike |
 | Spectre.Console.Cli 0.57.2 | MIT | 0.57.2 (2026-09-29); 1.0 in alpha | **Verified: the upstream project file sets `IsAotCompatible=false` and `IsTrimmable=false` for every target except netstandard2.0** | Rejected (§4) |
-| ConsoleAppFramework 5.8.1 | MIT | 2026-11-06 | Source generator; upstream describes it as AOT-safe (claim) | Strong runner-up and the ADR-0008 fallback: fast and generator-based. Fewer built-in help and completion features, and a less conventional programming model |
+| ConsoleAppFramework 5.8.1 | MIT | 2026-11-06 | Source generator; upstream describes it as AOT-safe (claim) | Strong runner-up and the ADR-0008 fallback: generator-based, with no reflection at run time. Not chosen because System.CommandLine is first-party and serviced with .NET 10; its help and completion features were not evaluated in depth |
 | CliFx 3.1.0 | MIT | 2026-12-10 | **Unverified** | Not evaluated further because System.CommandLine meets the need |
 | Cocona 2.2.0 | MIT | 2023-03-27 | **Unverified** | Fails C2 (no release since 2023). Rejected |
 
