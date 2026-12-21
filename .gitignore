@@ -30,7 +30,8 @@ coverage*.json
 coverage*.xml
 BenchmarkDotNet.Artifacts/
 
-# Verify snapshot testing: commit *.verified.*, never *.received.*
+# Snapshot testing (docs/architecture/09-testing-and-validation.md, section 4.4):
+# commit *.verified.*, never *.received.*
 *.received.*
 
 # NuGet

@@ -8,8 +8,11 @@
 # Content-pack sources must have identical bytes on every platform.
 content/** text eol=lf
 
-# Snapshot-test baselines are compared byte-for-byte.
+# Snapshot-test baselines are compared byte-for-byte
+# (docs/architecture/09-testing-and-validation.md, section 4.4).
 *.verified.* text eol=lf
+# Baselines of formats that use CRLF (for example email) keep their bytes unchanged.
+*.verified.crlf.* -text
 
 # Windows command scripts require CRLF.
 *.cmd text eol=crlf
