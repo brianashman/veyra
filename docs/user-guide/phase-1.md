@@ -138,9 +138,23 @@ veyra runs delete <run> --yes          # asks first without --yes
 
 Other commands: `blueprint list|show`, `content list|validate`, `settings list|get|set`, `doctor`, `completion bash|zsh|fish|pwsh`, `version`.
 
-## 9. Known limits of Phase 1
+## 9. Content packs
 
-See `PROGRESS.md` for the full list. The important ones for users: content is compiled into the library rather than loaded from
-`veyra.core` packs, there is one blueprint and no scenario parameters beyond what is listed above, volumes are modest (about
-100 to 300 records per employee-day), and Windows event field layouts are written from the public documentation without access to a
+World data, scenario texts, questions and the misconfiguration catalog come from the built-in `veyra.core` pack (`content/packs/veyra.core`).
+A pack is a folder or `.veyrapack` ZIP of YAML and TSV files with provenance, validated before use (LF only, no anchors or tags, weights, banned placeholder words).
+
+```powershell
+veyra content list
+veyra content show veyra.core/surnames.en-US
+veyra content validate                # the built-in pack
+veyra content validate .\my-pack      # a folder or .veyrapack file
+```
+
+Every run records the pack digest in `content.lock.json`; `veyra runs regenerate` refuses to run (VY1412) if the pack in this build differs from the locked one.
+Phase 1 cannot load user packs into a run yet, and the scenarios and blueprint behavior are code, not data.
+
+## 10. Known limits of Phase 1
+
+See `PROGRESS.md` for the full list. The important ones for users: there is one blueprint, no scenario parameters beyond those listed above, volumes are modest (about
+100 to 300 records per employee-day), and Windows event field layouts were written from the public documentation without access to a
 reference system, so an expert should review them before this data is used in a formal course.
