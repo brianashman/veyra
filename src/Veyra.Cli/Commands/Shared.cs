@@ -12,7 +12,7 @@ internal sealed class GlobalOptions
     public GlobalOptions()
     {
         DataDir = new Option<string>("--data-dir") { Description = "Data directory (env VEYRA_DATA_DIR)", Recursive = true, DefaultValueFactory = _ => Environment.GetEnvironmentVariable("VEYRA_DATA_DIR") ?? DefaultDataDirectory() };
-        Output = new Option<string>("--output") { Description = "Result format: text or json (env VEYRA_OUTPUT)", Recursive = true, DefaultValueFactory = _ => Environment.GetEnvironmentVariable("VEYRA_OUTPUT") ?? "text" };
+        Output = new Option<string>("--output") { Description = "Result format: text or json (env VEYRA_OUTPUT)", Recursive = true, DefaultValueFactory = _ => "text" };
         Output.AcceptOnlyFromAmong("text", "json");
         Progress = new Option<string>("--progress") { Description = "Progress on standard error: auto, plain, json, none", Recursive = true, DefaultValueFactory = _ => "auto" };
         Progress.AcceptOnlyFromAmong("auto", "plain", "json", "none");
@@ -63,14 +63,49 @@ internal sealed class GlobalOptions
 
     public CliContext Context(ParseResult result)
     {
+        string dataDirectory = Path.GetFullPath(result.GetValue(DataDir)!);
         return new CliContext(
-            Path.GetFullPath(result.GetValue(DataDir)!),
-            result.GetValue(Output) == "json",
+            dataDirectory,
+            Resolve(result, Output, "VEYRA_OUTPUT", "output", dataDirectory, "text") == "json",
             result.GetValue(NoColor),
             result.GetValue(NoInput),
             result.GetValue(Yes),
-            result.GetValue(Progress) ?? "auto",
+            Resolve(result, Progress, null, "progress", dataDirectory, "auto"),
             result.GetValue(Quiet));
+    }
+
+    /// <summary>Precedence of CLI §2: command-line option, then environment variable, then <c>settings.json</c>, then the built-in default.</summary>
+    internal static string Resolve(ParseResult result, Option<string> option, string? environmentVariable, string settingName, string dataDirectory, string builtIn)
+    {
+        System.CommandLine.Parsing.OptionResult? given = result.GetResult(option);
+        if (given is not null && !given.Implicit && result.GetValue(option) is { Length: > 0 } fromCommandLine)
+        {
+            return fromCommandLine;
+        }
+
+        if (environmentVariable is not null && Environment.GetEnvironmentVariable(environmentVariable) is { Length: > 0 } fromEnvironment)
+        {
+            return fromEnvironment;
+        }
+
+        string path = Path.Combine(dataDirectory, "settings.json");
+        if (File.Exists(path))
+        {
+            try
+            {
+                using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(path));
+                if (document.RootElement.TryGetProperty(settingName, out System.Text.Json.JsonElement value) && value.GetString() is { Length: > 0 } fromSettings)
+                {
+                    return fromSettings;
+                }
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                // A damaged settings file is ignored here; `veyra doctor` reports it.
+            }
+        }
+
+        return builtIn;
     }
 }
 

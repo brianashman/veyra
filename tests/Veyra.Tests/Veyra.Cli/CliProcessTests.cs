@@ -13,6 +13,8 @@ namespace Veyra.Tests.Veyra.Cli;
 [Trait(TestTraits.Category, TestTraits.Categories.Cli)]
 public sealed class CliProcessTests : IDisposable
 {
+    private Dictionary<string, string>? _environment;
+
     private readonly string _data = Path.Combine(Path.GetTempPath(), "veyra-cli-" + Guid.NewGuid().ToString("N"));
 
     public void Dispose()
@@ -214,6 +216,60 @@ public sealed class CliProcessTests : IDisposable
         }
     }
 
+
+    // CLI-AT-4: content-derived strings that contain markup characters render literally.
+    [Fact]
+    public void Markup_Characters_In_Content_Derived_Strings_Render_Literally()
+    {
+        Run("generate", "-s", "admin-discovery-troubleshooting", "--seed", "4", "--employees", "8", "--days", "5", "--warm-up-days", "1", "--name", "[red]Boom[/] [bold]x[/]").ExitCode.Should().Be(0);
+        (int exit, string stdout, _) = Run("runs", "show", "last");
+        exit.Should().Be(0);
+        stdout.Should().Contain("[red]Boom[/]");
+    }
+
+    // CLI-AT-5: command-line option > environment variable > settings.json > built-in default.
+    [Fact]
+    public void Options_Environment_Settings_And_Defaults_Have_The_Documented_Precedence()
+    {
+        Dictionary<string, string> env = new() { ["VEYRA_OUTPUT"] = "json" };
+        Run("version").Stdout.TrimStart().Should().StartWith("veyra");
+        RunWith(env, "version").Stdout.TrimStart().Should().StartWith("{");
+        RunWith(env, "version", "--output", "text").Stdout.TrimStart().Should().StartWith("veyra");
+
+        Run("settings", "set", "output", "json").ExitCode.Should().Be(0);
+        Run("version").Stdout.TrimStart().Should().StartWith("{", "settings.json beats the built-in default");
+        RunWith(new Dictionary<string, string> { ["VEYRA_OUTPUT"] = "text" }, "version").Stdout.TrimStart().Should().StartWith("veyra", "the environment beats settings.json");
+        Run("version", "--output", "text").Stdout.TrimStart().Should().StartWith("veyra", "the option beats settings.json");
+    }
+
+    // M06-AT-4: exit codes for success, usage errors, validation failure and not found.
+    [Fact]
+    public void Exit_Codes_Match_The_Specification()
+    {
+        Run("version").ExitCode.Should().Be(0);
+        Run("generate", "--no-input").ExitCode.Should().Be(2);
+        Run("runs", "show", "nothing").ExitCode.Should().Be(4);
+        Run("scenario", "show", "nothing").ExitCode.Should().Be(4);
+        string broken = Path.Combine(_data, "broken-pack");
+        CopyBuiltInPack(broken);
+        File.Delete(Path.Combine(broken, "datasets", "surnames.en-US.tsv"));
+        Run("content", "validate", broken).ExitCode.Should().Be(3);
+    }
+
+
+    private (int ExitCode, string Stdout, string Stderr) RunWith(Dictionary<string, string> environment, params string[] args)
+    {
+        _environment = environment;
+        try
+        {
+            return Run(args);
+        }
+        finally
+        {
+            _environment = null;
+        }
+    }
+
     private (int ExitCode, string Stdout, string Stderr) Run(params string[] args)
     {
         string assembly = Path.Combine(AppContext.BaseDirectory, "veyra.dll");
@@ -227,6 +283,10 @@ public sealed class CliProcessTests : IDisposable
         }
 
         info.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
+        foreach (KeyValuePair<string, string> pair in _environment ?? [])
+        {
+            info.Environment[pair.Key] = pair.Value;
+        }
         using Process process = Process.Start(info)!;
         string stdout = process.StandardOutput.ReadToEnd();
         string stderr = process.StandardError.ReadToEnd();

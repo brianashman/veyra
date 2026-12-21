@@ -20,6 +20,8 @@ Build once (SDK 10.0.405, see `global.json`) and publish the Native AOT binary:
 
 Or run from source with `dotnet run --project src/Veyra.Cli -- <command>`. Every example below assumes `veyra` is on your path.
 
+Precedence for options with an environment variable or setting: command-line option, then environment variable (`VEYRA_OUTPUT`, `VEYRA_DATA_DIR`, ...), then `settings.json` (`veyra settings set output json`; the keys `output` and `progress` are used), then the built-in default.
+
 All commands accept `--data-dir <path>` (default: `%LOCALAPPDATA%\Veyra`, or `~/.local/share/Veyra`), `--output text|json`,
 `--no-color`, `--no-input`, `--yes`, `-q`. With `--output json` the only thing on standard output is one `veyra.cli/1`
 document; progress goes to standard error. Exit codes: 0 success, 1 failure, 2 usage error, 3 validation failed,
