@@ -1,0 +1,6 @@
+apiVersion: veyra/v1
+kind: SensorProfile
+metadata:
+  id: veyra.core/pfsense-filterlog
+spec:
+  source: firewall.pfsense

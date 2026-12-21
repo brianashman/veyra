@@ -1,0 +1,21 @@
+apiVersion: veyra/v1
+kind: BehaviorProfile
+metadata:
+  id: veyra.core/office-worker
+  description: A desk worker at a small business. Values are authored plausible parameters, not measurements.
+spec:
+  base: employee
+  presence:
+    workingDayAttendance: 0.96
+  day:
+    arrivalLocal: { dist: truncatedNormal, mean: "08:35", stddev: "00:18", min: "07:45", max: "09:45" }
+    workDuration: { dist: truncatedNormal, mean: PT8H20M, stddev: PT35M, min: PT7H, max: PT10H }
+  web:
+    sessionsPerHour: { dist: poisson, lambda: 2.2 }
+    pagesPerSession: { dist: lognormal, median: 3.5, sigma: 0.6 }
+  errors:
+    passwordTypoProbability: 0.035
+  launches:
+    - { image: outlook, probabilityPerDay: 1.0, startAfterLogon: PT40S }
+    - { image: excel, probabilityPerDay: 0.5, startAfterLogon: { dist: uniform, min: PT30M, max: PT5H }, lifetime: { dist: uniform, min: PT10M, max: PT90M } }
+    - { image: winword, probabilityPerDay: 0.5, startAfterLogon: { dist: uniform, min: PT30M, max: PT5H }, lifetime: { dist: uniform, min: PT10M, max: PT90M } }

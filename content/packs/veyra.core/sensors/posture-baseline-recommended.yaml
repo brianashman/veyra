@@ -1,0 +1,29 @@
+apiVersion: veyra/v1
+kind: SensorPosture
+metadata:
+  id: veyra.core/baseline-recommended
+  title: Recommended baseline
+spec:
+  deployments:
+    - role: DomainController
+      profiles:
+        - veyra.core/windows-audit-dc-baseline
+        - veyra.core/sysmon-minimal
+        - veyra.core/windows-system-log
+    - role: RemoteDesktopServer
+      profiles:
+        - veyra.core/windows-audit-baseline
+        - veyra.core/sysmon-minimal
+        - veyra.core/windows-system-log
+        - veyra.core/windows-terminal-services
+    - role: Workstation
+      profiles:
+        - veyra.core/windows-audit-baseline
+        - veyra.core/windows-system-log
+        - veyra.core/windows-terminal-services
+    - role: Firewall
+      profiles:
+        - veyra.core/pfsense-filterlog
+    - role: NetworkSensor
+      profiles:
+        - veyra.core/zeek-dns

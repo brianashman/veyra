@@ -165,7 +165,7 @@ internal static class InfoCommands
 
             var spec = new RunSpecification(1, scenarioId, SimInstant.FromUtc(2026, 3, 2, 6, 0, 0), 3, 12, 1);
             var collector = new ValidationCollector(new NullOutput());
-            RunSummary summary = RunGenerator.Generate(spec, BuiltInContent.Datasets, collector);
+            RunSummary summary = RunGenerator.Generate(spec, BuiltInContent.Model, collector);
             int errors = collector.BuildReports(summary).Sum(r => r.Errors);
             return ctx.Ok(
                 "scenario test",
@@ -282,7 +282,7 @@ internal static class InfoCommands
 
             var spec = new RunSpecification(1, ScenarioIds.RdpPasswordSpray, SimInstant.FromUtc(2026, 3, 2, 6, 0, 0), 1, 8, 0);
             var collector = new ValidationCollector(new NullOutput());
-            RunSummary summary = RunGenerator.Generate(spec, BuiltInContent.Datasets, collector);
+            RunSummary summary = RunGenerator.Generate(spec, BuiltInContent.Model, collector);
             checks.Add(("generator self-test", collector.BuildReports(summary).Sum(r => r.Errors) == 0, "one-day run validated"));
             checks.Add(("terminal", true, Console.IsOutputRedirected ? "redirected" : "interactive"));
             bool allOk = checks.All(c => c.Ok);

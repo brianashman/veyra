@@ -1,0 +1,15 @@
+apiVersion: veyra/v1
+kind: BehaviorProfile
+metadata:
+  id: veyra.core/windows-services
+  description: "Periodic activity of Windows itself: time synchronization, certificate and update checks, and the weekly maintenance reboot of servers."
+spec:
+  base: system
+  lookups:
+    - { name: time.windows.com, everyHours: 6 }
+    - { name: ctldl.windowsupdate.com, everyHours: 4 }
+    - { name: settings-win.data.microsoft.com, everyHours: 24 }
+  reboot:
+    day: sunday
+    startLocal: { dist: uniform, min: "03:00", max: "04:30" }
+    downtime: { dist: uniform, min: PT70S, max: PT200S }

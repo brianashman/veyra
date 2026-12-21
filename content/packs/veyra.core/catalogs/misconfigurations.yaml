@@ -4,22 +4,22 @@ metadata:
   id: veyra.core/misconfigurations
 spec:
   entries:
-    - id: exposed-rdp
+    - id: net.rdp-exposed-to-internet
       severity: high
       description: Remote Desktop (TCP 3389) is forwarded from the Internet to the remote desktop server without a gateway or VPN.
       evidence: firewall.pfsense rule 77; windows.terminalservices 1149
       remediation: Remove the port forward. Publish remote access through a VPN or a Remote Desktop Gateway with multi-factor authentication.
-    - id: weak-password-pattern
+    - id: identity.weak-password-pattern
       severity: high
       description: Some accounts use a predictable season-and-year password pattern.
       evidence: windows.security 4624 after a spray from one source
       remediation: Enforce a banned-password list and longer passphrases. Require multi-factor authentication for remote logons.
-    - id: no-source-restriction
+    - id: net.rdp-no-source-restriction
       severity: medium
       description: No source address restriction or rate limit protects the exposed service.
       evidence: firewall.pfsense pass entries from one source for many minutes
       remediation: Restrict the forward to known source ranges and rate-limit new connections.
-    - id: stale-mobile-credential
+    - id: identity.stale-mobile-credential
       severity: low
       description: A mobile device keeps the employee's old password after a password change.
       evidence: windows.security 4776 failures from one device address and 4740 lockouts

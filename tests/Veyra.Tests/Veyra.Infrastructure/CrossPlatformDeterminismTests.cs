@@ -50,7 +50,7 @@ public sealed class CrossPlatformDeterminismTests : IDisposable
     [MemberData(nameof(Goldens))]
     public void Canonical_Digest_Matches_The_Pinned_Value(string scenario, ulong seed, int employees, int days, int warmUp, string expected)
     {
-        SimInstant start = RunGenerator.HeadquartersTimeZone.ToUtc(new DateOnly(2026, 3, 2), TimeOnly.MinValue);
+        SimInstant start = RunGenerator.HeadquartersTimeZone(BuiltInContent.Model).ToUtc(new DateOnly(2026, 3, 2), TimeOnly.MinValue);
         var spec = new RunSpecification(seed, scenario, start, days, employees, warmUp);
         var request = new GenerateRequest(spec, "det", ExportProfiles.Native, [ExportFormatIds.EvtxXml], "01DETERMINISMDETERMINISM00", new DateTimeOffset(2026, 12, 21, 0, 0, 0, TimeSpan.Zero), "test");
         GeneratedRun run = RunService.Generate(request, new DirectoryRunLocation(_root), TestContext.Current.CancellationToken);

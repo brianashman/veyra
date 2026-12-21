@@ -26,10 +26,17 @@ internal sealed class DnsLookupHandler : IActionHandler<DnsLookupAction>
     private const string Forwarder = "198.18.0.53";
     private const string Base62 = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
+    private readonly int _portMin;
+    private readonly int _portMax;
     private readonly WorldModel _world;
     private readonly Dictionary<string, SimInstant> _cache = new(StringComparer.OrdinalIgnoreCase);
 
-    public DnsLookupHandler(WorldModel world) => _world = world;
+    public DnsLookupHandler(WorldModel world, int ephemeralPortMin, int ephemeralPortMax)
+    {
+        _world = world;
+        _portMin = ephemeralPortMin;
+        _portMax = ephemeralPortMax - 1;
+    }
 
     public void Handle(DnsLookupAction request, ActionContext context)
     {
@@ -58,7 +65,7 @@ internal sealed class DnsLookupHandler : IActionHandler<DnsLookupAction>
         context.Emit(Query(request.Client, client.IpAddress, port + 1, dc.IpAddress, request, 28, "AAAA", null, ttl, context.Random.NextInt32(180, 900), context, forceNoError: address is not null), offset + TimeSpan.FromMilliseconds(2));
     }
 
-    private static int AuthLogicPort(ActionContext context) => context.Random.NextInt32(49152, 65000);
+    private int AuthLogicPort(ActionContext context) => context.Random.NextInt32(_portMin, _portMax);
 
     private (string? Address, int Ttl, bool InternalName) Resolve(string name, ActionContext context)
     {

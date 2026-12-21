@@ -235,7 +235,7 @@ internal sealed record PlatformProfile(
     ImmutableArray<LineageRule> Lineage);
 
 /// <summary>An optional program an employee launches during the day.</summary>
-internal sealed record LaunchSpec(string Image, double ProbabilityPerDay, Distribution Lifetime);
+internal sealed record LaunchSpec(string Image, double ProbabilityPerDay, Distribution StartAfterLogon, Distribution? Lifetime);
 
 /// <summary>Employee behavior parameters (simulation engine §5.2 subset).</summary>
 internal sealed record EmployeeBehavior(
@@ -266,7 +266,7 @@ internal sealed record BehaviorProfile(string Id, string Base, EmployeeBehavior?
 internal sealed record HostBlueprint(string NamePattern, HostRole Role, string Address, string OsCatalog, double OsRecency, string? Product, string? Build);
 
 /// <summary>A blueprint misconfiguration with its probability or share.</summary>
-internal sealed record MisconfigurationSpec(string Kind, double Probability, double Share, string? PatternFamily);
+internal sealed record MisconfigurationSpec(string Kind, double Probability, double Share, int Count, string? PatternFamily);
 
 /// <summary>The addresses a blueprint draws from. All lie in private or documentation ranges (synthetic data policy).</summary>
 internal sealed record NetworkPlan(
@@ -278,7 +278,11 @@ internal sealed record NetworkPlan(
     int PublicFirewallMax,
     string AdversaryPrefix,
     string RemoteWorkerPrefix,
+    int RemoteWorkerMin,
+    int RemoteWorkerMax,
     string ScannerPrefix,
+    int ScannerMin,
+    int ScannerMax,
     string InternetPrefixA,
     string InternetPrefixB);
 
@@ -291,23 +295,23 @@ internal sealed record EnvironmentBlueprint(
     int EmployeesMax,
     string TimeZoneId,
     string HolidayCalendarId,
+    string PlatformProfileId,
     string WorkstationNamePattern,
+    string UserNamePattern,
+    string DomainPattern,
     string WorkstationOsCatalog,
     double WorkstationOsRecency,
     Distribution InstallAgeDays,
     ImmutableArray<HostBlueprint> Servers,
-    ImmutableArray<MisconfigurationSpec> Misconfigurations,
+    ImmutableArray<HostBlueprint> NetworkDevices,
     NetworkPlan Network,
-    string DefaultPosture,
-    string EmployeeBehavior,
-    string RemoteWorkerBehavior,
-    string ScannerBehavior,
-    string SystemBehavior,
-    string PlatformProfile,
-    string UserNamePattern,
-    string OrganizationDomainPattern,
-    string DepartmentDataset,
-    string TitleDataset);
+    ImmutableDictionary<string, string> Datasets,
+    ImmutableArray<MisconfigurationSpec> Misconfigurations,
+    string EmployeeBehaviorId,
+    string RemoteWorkerBehaviorId,
+    string ScannerBehaviorId,
+    string SystemBehaviorId,
+    string DefaultPosture);
 
 /// <summary>A template of a <c>TemplateSet</c>.</summary>
 internal sealed record TemplateEntry(string Id, string Text, double Weight);

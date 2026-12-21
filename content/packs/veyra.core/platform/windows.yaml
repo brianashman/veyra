@@ -1,0 +1,39 @@
+apiVersion: veyra/v1
+kind: PlatformProfile
+metadata:
+  id: veyra.core/windows
+  description: Facts about Windows hosts used by process, session and clock simulation.
+spec:
+  family: windows
+  ephemeralPorts: { min: 49152, max: 65535 }
+  clock:
+    driftPpm: { dist: uniform, min: -15, max: 15 }
+    offsetSeconds: { dist: truncatedNormal, mean: 0, stddev: 0.8, min: -1.8, max: 1.8 }
+  lsassProcessId: { min: 600, max: 1100 }
+  images:
+    - { key: winlogon, path: 'C:\Windows\System32\winlogon.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: Windows Logon Application, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: WINLOGON.EXE }
+    - { key: userinit, path: 'C:\Windows\System32\userinit.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: Userinit Logon Application, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: USERINIT.EXE }
+    - { key: explorer, path: 'C:\Windows\explorer.exe', fileVersion: '10.0.22621.3880 (WinBuild.160101.0800)', description: Windows Explorer, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: EXPLORER.EXE }
+    - { key: svchost, path: 'C:\Windows\System32\svchost.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: Host Process for Windows Services, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: svchost.exe }
+    - { key: cmd, path: 'C:\Windows\System32\cmd.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: Windows Command Processor, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: Cmd.Exe }
+    - { key: whoami, path: 'C:\Windows\System32\whoami.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: whoami - displays logged on user information, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: whoami.exe }
+    - { key: ipconfig, path: 'C:\Windows\System32\ipconfig.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: IP Configuration Utility, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: ipconfig.exe }
+    - { key: hostname, path: 'C:\Windows\System32\HOSTNAME.EXE', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: Hostname APP, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: hostname.exe }
+    - { key: nltest, path: 'C:\Windows\System32\nltest.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: Logon Server Test Application, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: nltestrk.exe }
+    - { key: net, path: 'C:\Windows\System32\net.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: Net Command, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: net.exe }
+    - { key: net1, path: 'C:\Windows\System32\net1.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: Net Command, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: net1.exe }
+    - { key: nslookup, path: 'C:\Windows\System32\nslookup.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: nslookup, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: nslookup.exe }
+    - { key: systeminfo, path: 'C:\Windows\System32\systeminfo.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: System Information, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: sysinfo.exe }
+    - { key: ping, path: 'C:\Windows\System32\PING.EXE', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: TCP/IP Ping Command, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: ping.exe }
+    - { key: taskmgr, path: 'C:\Windows\System32\Taskmgr.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: Task Manager, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: Taskmgr.exe }
+    - { key: mmc, path: 'C:\Windows\System32\mmc.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: Microsoft Management Console, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: MMC.EXE }
+    - { key: chrome, path: 'C:\Program Files\Google\Chrome\Application\chrome.exe', fileVersion: 124.0.6367.119, description: Google Chrome, product: Google Chrome, company: Google LLC, originalFileName: chrome.exe }
+    - { key: outlook, path: 'C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE', fileVersion: 16.0.17328.20162, description: Microsoft Outlook, product: Microsoft Office, company: Microsoft Corporation, originalFileName: Outlook.exe }
+    - { key: excel, path: 'C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE', fileVersion: 16.0.17328.20162, description: Microsoft Excel, product: Microsoft Office, company: Microsoft Corporation, originalFileName: Excel.exe }
+    - { key: winword, path: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE', fileVersion: 16.0.17328.20162, description: Microsoft Word, product: Microsoft Office, company: Microsoft Corporation, originalFileName: WinWord.exe }
+  lineage:
+    - { parent: winlogon, children: [userinit] }
+    - { parent: userinit, children: [explorer] }
+    - { parent: explorer, children: [cmd, chrome, outlook, excel, winword, taskmgr, mmc] }
+    - { parent: cmd, children: [whoami, ipconfig, hostname, nltest, net, nslookup, ping, systeminfo] }
+    - { parent: net, children: [net1] }

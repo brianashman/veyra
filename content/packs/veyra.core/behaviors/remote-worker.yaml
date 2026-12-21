@@ -1,0 +1,12 @@
+apiVersion: veyra/v1
+kind: BehaviorProfile
+metadata:
+  id: veyra.core/remote-worker
+  description: An employee who works from home through the Internet-exposed remote desktop service on some workdays.
+spec:
+  base: remote-worker
+  presence:
+    probabilityPerWorkday: 0.6
+  day:
+    arrivalLocal: { dist: uniform, min: "08:20", max: "09:30" }
+    sessionLength: { dist: uniform, min: PT2H30M, max: PT7H }

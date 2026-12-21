@@ -126,8 +126,7 @@ override Veyra.Application.Runs.ValidationReport.Equals(object? obj) -> bool
 override Veyra.Application.Runs.ValidationReport.GetHashCode() -> int
 override Veyra.Application.Runs.ValidationReport.ToString() -> string!
 static Veyra.Application.Runs.BuiltInContent.Catalog.get -> Veyra.Content.Catalog.ContentCatalog!
-static Veyra.Application.Runs.BuiltInContent.Compile(Veyra.Content.Catalog.ContentCatalog! catalog) -> Veyra.Core.Environment.WorldDatasets!
-static Veyra.Application.Runs.BuiltInContent.Datasets.get -> Veyra.Core.Environment.WorldDatasets!
+static Veyra.Application.Runs.BuiltInContent.Model.get -> Veyra.Core.Definitions.ContentModel!
 static Veyra.Application.Runs.BuiltInContent.Validate() -> Veyra.Content.Catalog.ContentLoadResult!
 static Veyra.Application.Runs.CheckResult.operator !=(Veyra.Application.Runs.CheckResult? left, Veyra.Application.Runs.CheckResult? right) -> bool
 static Veyra.Application.Runs.CheckResult.operator ==(Veyra.Application.Runs.CheckResult? left, Veyra.Application.Runs.CheckResult? right) -> bool

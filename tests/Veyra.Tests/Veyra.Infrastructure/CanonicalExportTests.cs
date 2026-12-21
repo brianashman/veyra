@@ -38,7 +38,7 @@ public sealed class CanonicalExportTests : IDisposable
 
         string target = Path.Combine(_root, "again");
         Directory.CreateDirectory(target);
-        var options = new ExportOptions(ExportProfiles.Enriched, request.Formats, RunGenerator.HeadquartersTimeZone, spec.WindowStart, spec.WindowStart + TimeSpan.FromDays(spec.Days), false, false);
+        var options = new ExportOptions(ExportProfiles.Enriched, request.Formats, RunGenerator.HeadquartersTimeZone(BuiltInContent.Model), spec.WindowStart, spec.WindowStart + TimeSpan.FromDays(spec.Days), false, false);
         CanonicalReader.ExportTo(rel => File.OpenRead(Path.Combine(directory, rel)), new RunOutputWriter(new DirectoryOutputStore(target), options));
 
         string original = Path.Combine(directory, "exports", "enriched");

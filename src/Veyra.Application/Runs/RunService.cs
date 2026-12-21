@@ -60,6 +60,7 @@ public static class RunService
     public static (string SpecDigest, string DeterminismKey) Keys(GenerateRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
+        request = Normalize(request);
         string spec = Digest(SpecJson(request));
         string lockDigest = Digest(ContentLockJson(request));
         string key = "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"{GeneratorEpoch}|{lockDigest}|{spec}"))));
@@ -85,16 +86,17 @@ public static class RunService
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(location);
+        request = Normalize(request);
         var watch = Stopwatch.StartNew();
         string folder = FolderName(request);
         IOutputStore store = location.Open(folder);
         RunSpecification spec = request.Specification;
         (string specDigest, string key) = Keys(request);
 
-        var options = new ExportOptions(request.Profile, request.Formats, RunGenerator.HeadquartersTimeZone, spec.WindowStart, spec.WindowStart + TimeSpan.FromDays(spec.Days), WriteProvenance: true);
+        var options = new ExportOptions(request.Profile, request.Formats, RunGenerator.HeadquartersTimeZone(BuiltInContent.Model), spec.WindowStart, spec.WindowStart + TimeSpan.FromDays(spec.Days), WriteProvenance: true);
         var writer = new RunOutputWriter(store, options);
         var collector = new ValidationCollector(writer);
-        RunSummary summary = RunGenerator.Generate(spec, BuiltInContent.Datasets, collector, cancellation);
+        RunSummary summary = RunGenerator.Generate(spec, BuiltInContent.Model, collector, cancellation);
         CanonicalManifest canonical = writer.Manifest;
         ImmutableArray<ValidationReport> reports = collector.BuildReports(summary);
 
@@ -207,6 +209,10 @@ public static class RunService
         j.WriteEndObject();
     }
 
+    /// <summary>Fills defaults into the specification so that the stored specification is complete (content packs §8).</summary>
+    private static GenerateRequest Normalize(GenerateRequest request)
+        => request.Specification.PostureId is null ? request with { Specification = request.Specification with { PostureId = RunGenerator.DefaultSensorPosture(BuiltInContent.Model) } } : request;
+
     private static byte[] SpecJson(GenerateRequest request) => Build(j =>
     {
         RunSpecification s = request.Specification;
@@ -231,6 +237,7 @@ public static class RunService
         j.WriteNumber("days", s.Days);
         j.WriteNumber("warmUpDays", s.WarmUpDays);
         j.WriteEndObject();
+        j.WriteString("sensorPosture", s.PostureId);
         j.WriteString("noise", "realistic");
         j.WriteStartArray("exports");
         j.WriteStartObject();

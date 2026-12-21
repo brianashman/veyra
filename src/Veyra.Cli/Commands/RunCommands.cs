@@ -33,10 +33,11 @@ internal static class RunCommands
         var export = new Option<string[]>("--export") { Description = "Export as profile:format, for example native:evtx-xml (repeatable)" };
         var bundle = new Option<string[]>("--bundle") { Description = "Bundle to build after validation: learner or instructor (repeatable)" };
         var name = new Option<string>("--name") { Description = "Run name" };
+        var posture = new Option<string>("--posture") { Description = "Sensor posture (default: the blueprint's; see `veyra content list`)" };
         var dryRun = new Option<bool>("--dry-run") { Description = "Plan only: resolve inputs and print estimates" };
         var command = new Command("generate", "Plan and run a generation");
         command.Aliases.Add("gen");
-        foreach (Option o in new Option[] { blueprint, scenario, employees, days, warmUp, start, seed, export, bundle, name, dryRun })
+        foreach (Option o in new Option[] { blueprint, scenario, employees, days, warmUp, start, seed, export, bundle, name, posture, dryRun })
         {
             command.Options.Add(o);
         }
@@ -102,9 +103,15 @@ internal static class RunCommands
                 formats.AddRange(ExportFormatIds.Default);
             }
 
+            string? postureId = PostureOf(result.GetValue(posture));
+            if (postureId is not null && !RunGenerator.SensorPostures(BuiltInContent.Model).Contains(postureId))
+            {
+                return ctx.Fail(Cmd, ExitCodes.NotFound, "VY2012", "Unknown sensor posture: " + postureId, "Available: " + string.Join(", ", RunGenerator.SensorPostures(BuiltInContent.Model)));
+            }
+
             ulong seedValue = result.GetValue(seed) ?? RandomSeed();
-            SimInstant windowStart = RunGenerator.HeadquartersTimeZone.ToUtc(startDate, TimeOnly.MinValue);
-            var spec = new RunSpecification(seedValue, scenarioId, windowStart, dayCount, employeeCount, warmUpDays);
+            SimInstant windowStart = RunGenerator.HeadquartersTimeZone(BuiltInContent.Model).ToUtc(startDate, TimeOnly.MinValue);
+            var spec = new RunSpecification(seedValue, scenarioId, windowStart, dayCount, employeeCount, warmUpDays, PostureOf(result.GetValue(posture)));
             string runName = result.GetValue(name) is { Length: > 0 } n ? n : ScenarioContent.Title(scenarioId);
             var request = new GenerateRequest(spec, runName, profile, [.. formats], NewRunId(), DateTimeOffset.UtcNow, Version.Text);
             (string specDigest, string key) = RunService.Keys(request);
@@ -318,7 +325,7 @@ internal static class RunCommands
             }
 
             ctx.Step("Exporting from the canonical dataset...");
-            var options = new ExportOptions(profileId, formats, RunGenerator.HeadquartersTimeZone, spec.WindowStart, spec.WindowStart + TimeSpan.FromDays(spec.Days), WriteProvenance: false, WriteCanonical: false);
+            var options = new ExportOptions(profileId, formats, RunGenerator.HeadquartersTimeZone(BuiltInContent.Model), spec.WindowStart, spec.WindowStart + TimeSpan.FromDays(spec.Days), WriteProvenance: false, WriteCanonical: false);
             var writer = new RunOutputWriter(new DirectoryOutputStore(target), options);
             string runDirectory = found.Value.Directory;
             CanonicalReader.ExportTo(relative => File.OpenRead(Path.Combine(runDirectory, relative.Replace('/', Path.DirectorySeparatorChar))), writer);
@@ -392,6 +399,8 @@ internal static class RunCommands
         command.Subcommands.Add(RunsTag(globals));
         return command;
     }
+
+    private static string? PostureOf(string? text) => string.IsNullOrEmpty(text) ? null : text.Contains('/', StringComparison.Ordinal) ? text : "veyra.core/" + text;
 
     internal static string StripPack(string id) => id.StartsWith("veyra.core/", StringComparison.Ordinal) ? id["veyra.core/".Length..] : id;
 
@@ -791,7 +800,8 @@ internal static class SpecReader
             SimInstant.Parse(window.GetProperty("start").GetString()!),
             window.GetProperty("days").GetInt32(),
             root.GetProperty("blueprint").GetProperty("parameters").GetProperty("employees").GetInt32(),
-            window.GetProperty("warmUpDays").GetInt32());
+            window.GetProperty("warmUpDays").GetInt32(),
+            root.TryGetProperty("sensorPosture", out JsonElement posture) ? posture.GetString() : null);
     }
 }
 

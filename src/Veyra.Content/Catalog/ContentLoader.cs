@@ -347,6 +347,16 @@ public static partial class ContentLoader
 
         public Dictionary<string, TemplateSet> TemplateSets { get; } = new(StringComparer.Ordinal);
 
+        public Dictionary<string, SensorProfile> SensorProfiles { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, SensorPosture> SensorPostures { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, PlatformProfile> PlatformProfiles { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, BehaviorProfile> BehaviorProfiles { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, EnvironmentBlueprint> Blueprints { get; } = new(StringComparer.Ordinal);
+
         public Dictionary<string, ContentDataset> PublicDatasets { get; } = new(StringComparer.Ordinal);
 
         public Dictionary<string, WeightedTable> WeightedTables { get; } = new(StringComparer.Ordinal);

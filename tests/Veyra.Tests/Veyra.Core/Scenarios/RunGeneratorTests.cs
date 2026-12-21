@@ -60,8 +60,8 @@ public sealed class RunGeneratorTests
         var spec = new RunSpecification(42, scenario, _start, Days: 3, Employees: 12, WarmUpDays: 1);
         var a = new Collector();
         var b = new Collector();
-        RunGenerator.Generate(spec, BuiltInContent.Datasets, a, TestContext.Current.CancellationToken);
-        RunGenerator.Generate(spec, BuiltInContent.Datasets, b, TestContext.Current.CancellationToken);
+        RunGenerator.Generate(spec, BuiltInContent.Model, a, TestContext.Current.CancellationToken);
+        RunGenerator.Generate(spec, BuiltInContent.Model, b, TestContext.Current.CancellationToken);
         a.Completed.Should().BeTrue();
         a.Fingerprint().Should().Be(b.Fingerprint());
         a.Records.Values.Sum(r => r.Count).Should().BeGreaterThan(500);
@@ -72,8 +72,8 @@ public sealed class RunGeneratorTests
     {
         var a = new Collector();
         var b = new Collector();
-        RunGenerator.Generate(new RunSpecification(1, ScenarioIds.RdpPasswordSpray, _start, 2, 12, 1), BuiltInContent.Datasets, a, TestContext.Current.CancellationToken);
-        RunGenerator.Generate(new RunSpecification(2, ScenarioIds.RdpPasswordSpray, _start, 2, 12, 1), BuiltInContent.Datasets, b, TestContext.Current.CancellationToken);
+        RunGenerator.Generate(new RunSpecification(1, ScenarioIds.RdpPasswordSpray, _start, 2, 12, 1), BuiltInContent.Model, a, TestContext.Current.CancellationToken);
+        RunGenerator.Generate(new RunSpecification(2, ScenarioIds.RdpPasswordSpray, _start, 2, 12, 1), BuiltInContent.Model, b, TestContext.Current.CancellationToken);
         a.Fingerprint().Should().NotBe(b.Fingerprint());
     }
 
@@ -81,7 +81,7 @@ public sealed class RunGeneratorTests
     public void Records_Are_Ordered_Per_Sink_And_Sequenced_Consecutively_Without_Warmup_Leakage()
     {
         var output = new Collector();
-        RunSummary summary = RunGenerator.Generate(new RunSpecification(7, ScenarioIds.RdpPasswordSpray, _start, 2, 12, 2), BuiltInContent.Datasets, output, TestContext.Current.CancellationToken);
+        RunSummary summary = RunGenerator.Generate(new RunSpecification(7, ScenarioIds.RdpPasswordSpray, _start, 2, 12, 2), BuiltInContent.Model, output, TestContext.Current.CancellationToken);
         foreach ((uint sink, List<(SequencedRecord<TelemetryRecord> Record, ProvenanceEntry Provenance)> records) in output.Records)
         {
             long previous = -1;
@@ -104,7 +104,7 @@ public sealed class RunGeneratorTests
     public void Benign_Scenarios_Contain_No_Malicious_Provenance()
     {
         var output = new Collector();
-        RunGenerator.Generate(new RunSpecification(7, ScenarioIds.StaleMobileLockouts, _start, 3, 12, 1), BuiltInContent.Datasets, output, TestContext.Current.CancellationToken);
+        RunGenerator.Generate(new RunSpecification(7, ScenarioIds.StaleMobileLockouts, _start, 3, 12, 1), BuiltInContent.Model, output, TestContext.Current.CancellationToken);
         output.Records.Values.SelectMany(r => r).Select(r => r.Provenance.Label).Should().NotContain(CausalLabel.Malicious);
     }
 }

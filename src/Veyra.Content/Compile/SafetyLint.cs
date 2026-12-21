@@ -28,6 +28,8 @@ internal static partial class SafetyLint
         }
     }
 
+    public static bool IsSyntheticAddress(string address) => Ipv4().Match(address) is { Success: true } m && IsSynthetic(m);
+
     private static bool IsSynthetic(Match m)
     {
         int a = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);

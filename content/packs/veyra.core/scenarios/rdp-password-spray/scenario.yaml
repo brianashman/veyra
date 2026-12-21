@@ -10,6 +10,6 @@ spec:
   implementation: builtin
   blueprint: veyra.core/small-business
   misconfigurations:
-    - exposed-rdp
-    - weak-password-pattern
-    - no-source-restriction
+    - net.rdp-exposed-to-internet
+    - identity.weak-password-pattern
+    - net.rdp-no-source-restriction

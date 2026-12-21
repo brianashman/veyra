@@ -346,7 +346,7 @@ public sealed partial class ExportFormatTests : IClassFixture<GoldenRunFixture>
         try
         {
             System.IO.Directory.CreateDirectory(root);
-            var options = new ExportOptions(ExportProfiles.Enriched, [ExportFormatIds.WinlogJsonl, ExportFormatIds.ZeekJson, ExportFormatIds.CsvFlat, ExportFormatIds.EvtxXml], global::Veyra.Core.Scenarios.RunGenerator.HeadquartersTimeZone, SimInstant.FromUtc(2026, 3, 2, 6, 0, 0), SimInstant.FromUtc(2026, 3, 3, 6, 0, 0), false, false);
+            var options = new ExportOptions(ExportProfiles.Enriched, [ExportFormatIds.WinlogJsonl, ExportFormatIds.ZeekJson, ExportFormatIds.CsvFlat, ExportFormatIds.EvtxXml], global::Veyra.Core.Scenarios.RunGenerator.HeadquartersTimeZone(BuiltInContent.Model), SimInstant.FromUtc(2026, 3, 2, 6, 0, 0), SimInstant.FromUtc(2026, 3, 3, 6, 0, 0), false, false);
             CanonicalReader.ExportTo(rel => File.OpenRead(Path.Combine(_run.Directory, rel.Replace('/', Path.DirectorySeparatorChar))), new RunOutputWriter(new DirectoryOutputStore(root), options));
             foreach (string file in System.IO.Directory.GetFiles(root, "*", SearchOption.AllDirectories))
             {

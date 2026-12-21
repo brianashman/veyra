@@ -3,29 +3,6 @@ Veyra.Core.Definitions.ContentModel
 Veyra.Core.Definitions.ContentModel.PackDigest.get -> string!
 Veyra.Core.Definitions.ContentModel.PackId.get -> string!
 Veyra.Core.Definitions.ContentModel.PackVersion.get -> string!
-Veyra.Core.Environment.WorldDatasets
-Veyra.Core.Environment.WorldDatasets.<Clone>$() -> Veyra.Core.Environment.WorldDatasets!
-Veyra.Core.Environment.WorldDatasets.Deconstruct(out Veyra.Core.Randomness.WeightedTable! GivenNames, out Veyra.Core.Randomness.WeightedTable! Surnames, out Veyra.Core.Randomness.WeightedTable! OrganizationPrefixes, out Veyra.Core.Randomness.WeightedTable! OrganizationSuffixes, out Veyra.Core.Randomness.WeightedTable! Departments, out Veyra.Core.Randomness.WeightedTable! JobTitles, out System.Collections.Immutable.ImmutableArray<string!> InternetDestinations, out System.Collections.Immutable.ImmutableArray<string!> PlatformEndpoints, out System.Collections.Immutable.ImmutableArray<string!> SprayAccountNames) -> void
-Veyra.Core.Environment.WorldDatasets.Departments.get -> Veyra.Core.Randomness.WeightedTable!
-Veyra.Core.Environment.WorldDatasets.Departments.init -> void
-Veyra.Core.Environment.WorldDatasets.Equals(Veyra.Core.Environment.WorldDatasets? other) -> bool
-Veyra.Core.Environment.WorldDatasets.GivenNames.get -> Veyra.Core.Randomness.WeightedTable!
-Veyra.Core.Environment.WorldDatasets.GivenNames.init -> void
-Veyra.Core.Environment.WorldDatasets.InternetDestinations.get -> System.Collections.Immutable.ImmutableArray<string!>
-Veyra.Core.Environment.WorldDatasets.InternetDestinations.init -> void
-Veyra.Core.Environment.WorldDatasets.JobTitles.get -> Veyra.Core.Randomness.WeightedTable!
-Veyra.Core.Environment.WorldDatasets.JobTitles.init -> void
-Veyra.Core.Environment.WorldDatasets.OrganizationPrefixes.get -> Veyra.Core.Randomness.WeightedTable!
-Veyra.Core.Environment.WorldDatasets.OrganizationPrefixes.init -> void
-Veyra.Core.Environment.WorldDatasets.OrganizationSuffixes.get -> Veyra.Core.Randomness.WeightedTable!
-Veyra.Core.Environment.WorldDatasets.OrganizationSuffixes.init -> void
-Veyra.Core.Environment.WorldDatasets.PlatformEndpoints.get -> System.Collections.Immutable.ImmutableArray<string!>
-Veyra.Core.Environment.WorldDatasets.PlatformEndpoints.init -> void
-Veyra.Core.Environment.WorldDatasets.SprayAccountNames.get -> System.Collections.Immutable.ImmutableArray<string!>
-Veyra.Core.Environment.WorldDatasets.SprayAccountNames.init -> void
-Veyra.Core.Environment.WorldDatasets.Surnames.get -> Veyra.Core.Randomness.WeightedTable!
-Veyra.Core.Environment.WorldDatasets.Surnames.init -> void
-Veyra.Core.Environment.WorldDatasets.WorldDatasets(Veyra.Core.Randomness.WeightedTable! GivenNames, Veyra.Core.Randomness.WeightedTable! Surnames, Veyra.Core.Randomness.WeightedTable! OrganizationPrefixes, Veyra.Core.Randomness.WeightedTable! OrganizationSuffixes, Veyra.Core.Randomness.WeightedTable! Departments, Veyra.Core.Randomness.WeightedTable! JobTitles, System.Collections.Immutable.ImmutableArray<string!> InternetDestinations, System.Collections.Immutable.ImmutableArray<string!> PlatformEndpoints, System.Collections.Immutable.ImmutableArray<string!> SprayAccountNames) -> void
 Veyra.Core.Primitives.AccountId
 Veyra.Core.Primitives.AccountId.AccountId() -> void
 Veyra.Core.Primitives.AccountId.AccountId(uint Value) -> void
@@ -263,11 +240,13 @@ Veyra.Core.Scenarios.RunSpecification
 Veyra.Core.Scenarios.RunSpecification.<Clone>$() -> Veyra.Core.Scenarios.RunSpecification!
 Veyra.Core.Scenarios.RunSpecification.Days.get -> int
 Veyra.Core.Scenarios.RunSpecification.Days.init -> void
-Veyra.Core.Scenarios.RunSpecification.Deconstruct(out ulong Seed, out string! ScenarioId, out Veyra.Core.Primitives.SimInstant WindowStart, out int Days, out int Employees, out int WarmUpDays) -> void
+Veyra.Core.Scenarios.RunSpecification.Deconstruct(out ulong Seed, out string! ScenarioId, out Veyra.Core.Primitives.SimInstant WindowStart, out int Days, out int Employees, out int WarmUpDays, out string? PostureId) -> void
 Veyra.Core.Scenarios.RunSpecification.Employees.get -> int
 Veyra.Core.Scenarios.RunSpecification.Employees.init -> void
 Veyra.Core.Scenarios.RunSpecification.Equals(Veyra.Core.Scenarios.RunSpecification? other) -> bool
-Veyra.Core.Scenarios.RunSpecification.RunSpecification(ulong Seed, string! ScenarioId, Veyra.Core.Primitives.SimInstant WindowStart, int Days = 3, int Employees = 25, int WarmUpDays = 3) -> void
+Veyra.Core.Scenarios.RunSpecification.PostureId.get -> string?
+Veyra.Core.Scenarios.RunSpecification.PostureId.init -> void
+Veyra.Core.Scenarios.RunSpecification.RunSpecification(ulong Seed, string! ScenarioId, Veyra.Core.Primitives.SimInstant WindowStart, int Days = 3, int Employees = 25, int WarmUpDays = 3, string? PostureId = null) -> void
 Veyra.Core.Scenarios.RunSpecification.ScenarioId.get -> string!
 Veyra.Core.Scenarios.RunSpecification.ScenarioId.init -> void
 Veyra.Core.Scenarios.RunSpecification.Seed.get -> ulong
@@ -615,6 +594,7 @@ abstract Veyra.Core.Telemetry.TelemetryRecord.<Clone>$() -> Veyra.Core.Telemetry
 const Veyra.Core.Primitives.RecordId.MaxSequenceValue = 1099511627775 -> long
 const Veyra.Core.Primitives.RecordId.MaxSinkValue = 16777215 -> uint
 const Veyra.Core.Randomness.RandomStreamKey.ByteLength = 32 -> int
+const Veyra.Core.Scenarios.RunSpecification.BlueprintContentId = "veyra.core/small-business" -> string!
 const Veyra.Core.Scenarios.RunSpecification.BlueprintId = "small-business" -> string!
 const Veyra.Core.Scenarios.ScenarioIds.AdminDiscovery = "admin-discovery-troubleshooting" -> string!
 const Veyra.Core.Scenarios.ScenarioIds.RdpPasswordSpray = "rdp-password-spray" -> string!
@@ -625,9 +605,6 @@ const Veyra.Core.Telemetry.SourceIds.WindowsSecurity = "windows.security" -> str
 const Veyra.Core.Telemetry.SourceIds.WindowsSysmon = "windows.sysmon" -> string!
 const Veyra.Core.Telemetry.SourceIds.WindowsSystem = "windows.system" -> string!
 const Veyra.Core.Telemetry.SourceIds.WindowsTerminalServices = "windows.terminalservices" -> string!
-override Veyra.Core.Environment.WorldDatasets.Equals(object? obj) -> bool
-override Veyra.Core.Environment.WorldDatasets.GetHashCode() -> int
-override Veyra.Core.Environment.WorldDatasets.ToString() -> string!
 override Veyra.Core.Primitives.AccountId.GetHashCode() -> int
 override Veyra.Core.Primitives.AccountId.ToString() -> string!
 override Veyra.Core.Primitives.ActionId.GetHashCode() -> int
@@ -726,8 +703,6 @@ override Veyra.Core.Validation.DiagnosticLocation.ToString() -> string!
 override sealed Veyra.Core.Telemetry.FirewallLogRecord.Equals(Veyra.Core.Telemetry.TelemetryRecord? other) -> bool
 override sealed Veyra.Core.Telemetry.WindowsEventRecord.Equals(Veyra.Core.Telemetry.TelemetryRecord? other) -> bool
 override sealed Veyra.Core.Telemetry.ZeekDnsRecord.Equals(Veyra.Core.Telemetry.TelemetryRecord? other) -> bool
-static Veyra.Core.Environment.WorldDatasets.operator !=(Veyra.Core.Environment.WorldDatasets? left, Veyra.Core.Environment.WorldDatasets? right) -> bool
-static Veyra.Core.Environment.WorldDatasets.operator ==(Veyra.Core.Environment.WorldDatasets? left, Veyra.Core.Environment.WorldDatasets? right) -> bool
 static Veyra.Core.Primitives.AccountId.Parse(string! text) -> Veyra.Core.Primitives.AccountId
 static Veyra.Core.Primitives.AccountId.Prefix.get -> string!
 static Veyra.Core.Primitives.AccountId.TryParse(System.ReadOnlySpan<char> text, out Veyra.Core.Primitives.AccountId result) -> bool
@@ -976,8 +951,10 @@ static Veyra.Core.Randomness.RandomStreamKey.operator !=(Veyra.Core.Randomness.R
 static Veyra.Core.Randomness.RandomStreamKey.operator /(Veyra.Core.Randomness.RandomStreamKey parent, long ordinal) -> Veyra.Core.Randomness.RandomStreamKey
 static Veyra.Core.Randomness.RandomStreamKey.operator /(Veyra.Core.Randomness.RandomStreamKey parent, string! segment) -> Veyra.Core.Randomness.RandomStreamKey
 static Veyra.Core.Randomness.RandomStreamKey.operator ==(Veyra.Core.Randomness.RandomStreamKey left, Veyra.Core.Randomness.RandomStreamKey right) -> bool
-static Veyra.Core.Scenarios.RunGenerator.Generate(Veyra.Core.Scenarios.RunSpecification! specification, Veyra.Core.Environment.WorldDatasets! datasets, Veyra.Core.Telemetry.ISimulationOutput! output, System.Threading.CancellationToken cancellation = default(System.Threading.CancellationToken)) -> Veyra.Core.Scenarios.RunSummary!
-static Veyra.Core.Scenarios.RunGenerator.HeadquartersTimeZone.get -> Veyra.Core.Time.TimeZoneRules!
+static Veyra.Core.Scenarios.RunGenerator.DefaultSensorPosture(Veyra.Core.Definitions.ContentModel! model) -> string!
+static Veyra.Core.Scenarios.RunGenerator.Generate(Veyra.Core.Scenarios.RunSpecification! specification, Veyra.Core.Definitions.ContentModel! model, Veyra.Core.Telemetry.ISimulationOutput! output, System.Threading.CancellationToken cancellation = default(System.Threading.CancellationToken)) -> Veyra.Core.Scenarios.RunSummary!
+static Veyra.Core.Scenarios.RunGenerator.HeadquartersTimeZone(Veyra.Core.Definitions.ContentModel! model) -> Veyra.Core.Time.TimeZoneRules!
+static Veyra.Core.Scenarios.RunGenerator.SensorPostures(Veyra.Core.Definitions.ContentModel! model) -> System.Collections.Immutable.ImmutableArray<string!>
 static Veyra.Core.Scenarios.RunSpecification.operator !=(Veyra.Core.Scenarios.RunSpecification? left, Veyra.Core.Scenarios.RunSpecification? right) -> bool
 static Veyra.Core.Scenarios.RunSpecification.operator ==(Veyra.Core.Scenarios.RunSpecification? left, Veyra.Core.Scenarios.RunSpecification? right) -> bool
 static Veyra.Core.Scenarios.RunSummary.operator !=(Veyra.Core.Scenarios.RunSummary? left, Veyra.Core.Scenarios.RunSummary? right) -> bool

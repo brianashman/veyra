@@ -26,6 +26,41 @@ public static partial class ContentLoader
                 case "QuestionSet":
                     CompileQuestions(r, spec);
                     return true;
+                case "PlatformProfile":
+                    if (RuntimeKindCompilers.Platform(r, id, spec) is { } platform)
+                    {
+                        Add(PlatformProfiles, id, platform, r, root);
+                    }
+
+                    return true;
+                case "SensorProfile":
+                    if (RuntimeKindCompilers.Sensor(r, id, spec) is { } sensor)
+                    {
+                        Add(SensorProfiles, id, sensor, r, root);
+                    }
+
+                    return true;
+                case "SensorPosture":
+                    if (RuntimeKindCompilers.Posture(r, id, root, spec) is { } posture)
+                    {
+                        Add(SensorPostures, id, posture, r, root);
+                    }
+
+                    return true;
+                case "BehaviorProfile":
+                    if (RuntimeKindCompilers.Behavior(r, id, spec) is { } behavior)
+                    {
+                        Add(BehaviorProfiles, id, behavior, r, root);
+                    }
+
+                    return true;
+                case "EnvironmentBlueprint":
+                    if (RuntimeKindCompilers.Blueprint(r, id, root, spec) is { } blueprint)
+                    {
+                        Add(Blueprints, id, blueprint, r, root);
+                    }
+
+                    return true;
                 default:
                     return false;
             }
@@ -33,6 +68,7 @@ public static partial class ContentLoader
 
         public void Link(List<Diagnostic> diagnostics)
         {
+            LinkRuntime(diagnostics);
             HashSet<string> misconfigurationIds = [];
             foreach (MisconfigurationKind kind in Misconfigurations)
             {
@@ -72,6 +108,11 @@ public static partial class ContentLoader
                 AttackCatalogs = AttackCatalogs.ToImmutableDictionary(StringComparer.Ordinal),
                 ActivityProfiles = ActivityProfiles.ToImmutableDictionary(StringComparer.Ordinal),
                 Grammars = Grammars.ToImmutableDictionary(StringComparer.Ordinal),
+                SensorProfiles = SensorProfiles.ToImmutableDictionary(StringComparer.Ordinal),
+                SensorPostures = SensorPostures.ToImmutableDictionary(StringComparer.Ordinal),
+                PlatformProfiles = PlatformProfiles.ToImmutableDictionary(StringComparer.Ordinal),
+                BehaviorProfiles = BehaviorProfiles.ToImmutableDictionary(StringComparer.Ordinal),
+                Blueprints = Blueprints.ToImmutableDictionary(StringComparer.Ordinal),
                 TemplateSets = TemplateSets.ToImmutableDictionary(StringComparer.Ordinal),
                 Datasets = new DatasetTables(weighted.ToImmutable(), Lists.ToImmutableDictionary(StringComparer.Ordinal)),
             };

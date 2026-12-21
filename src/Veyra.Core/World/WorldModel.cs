@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Immutable;
 using System.Linq;
 using Veyra.Core.Primitives;
@@ -34,7 +35,8 @@ internal sealed record WorldHost(
     HostRole Role,
     string OsProduct,
     string OsBuild,
-    string MacAddress);
+    string MacAddress,
+    DateOnly InstallDate);
 
 /// <summary>A domain account (person or service).</summary>
 internal sealed record WorldAccount(
@@ -121,6 +123,15 @@ internal sealed class WorldModel
 
     /// <summary>Gets the home ISP address of that employee (documentation range).</summary>
     public string RemoteWorkerAddress { get; }
+
+    /// <summary>Gets the holiday calendar of the organization.</summary>
+    public Veyra.Core.Definitions.HolidayCalendar? Holidays { get; init; }
+
+    /// <summary>Gets a value indicating whether the remote desktop port is forwarded from the Internet.</summary>
+    public bool RdpExposed { get; set; }
+
+    /// <summary>Gets the blueprint the world was generated from.</summary>
+    public Veyra.Core.Definitions.EnvironmentBlueprint? Blueprint { get; init; }
 
     public WorldHost DomainController => FirstOf(HostRole.DomainController);
 

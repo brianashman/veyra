@@ -1,0 +1,27 @@
+apiVersion: veyra/v1
+kind: SensorPosture
+metadata:
+  id: veyra.core/windows-default
+  title: Windows defaults
+spec:
+  deployments:
+    - role: DomainController
+      profiles:
+        - veyra.core/windows-audit-dc-default
+        - veyra.core/windows-system-log
+    - role: RemoteDesktopServer
+      profiles:
+        - veyra.core/windows-audit-default
+        - veyra.core/windows-system-log
+        - veyra.core/windows-terminal-services
+    - role: Workstation
+      profiles:
+        - veyra.core/windows-audit-default
+        - veyra.core/windows-system-log
+        - veyra.core/windows-terminal-services
+    - role: Firewall
+      profiles:
+        - veyra.core/pfsense-filterlog
+    - role: NetworkSensor
+      profiles:
+        - veyra.core/zeek-dns

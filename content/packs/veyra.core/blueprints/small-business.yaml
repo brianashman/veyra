@@ -1,0 +1,56 @@
+apiVersion: veyra/v1
+kind: EnvironmentBlueprint
+metadata:
+  id: veyra.core/small-business
+  title: Small professional-services business
+spec:
+  industry: professional-services
+  size:
+    employees: { default: 25, min: 8, max: 60 }
+  site:
+    timeZone: America/Chicago
+    holidayCalendar: veyra.core/us-federal
+  naming:
+    workstations: "{org3}-WS-{seq4}"
+    users: "{first}.{last}"
+    domain: "corp.{slug}.internal"
+  platform: veyra.core/windows
+  hosts:
+    workstations:
+      os: { catalog: veyra.core/os-builds/windows-client, recency: 0.7 }
+      installAgeDays: { dist: lognormal, median: 520, sigma: 0.6 }
+    servers:
+      - { name: "{org3}-DC01", role: DomainController, address: 10.20.1.10, os: { catalog: veyra.core/os-builds/windows-server, recency: 0.5 } }
+      - { name: "{org3}-RDS01", role: RemoteDesktopServer, address: 10.20.1.15, os: { catalog: veyra.core/os-builds/windows-server, recency: 0.5 } }
+    network:
+      - { name: fw-edge-01, role: Firewall, address: 10.20.1.1, product: pfSense CE 2.7, build: 2.7.2 }
+      - { name: zeek-01, role: NetworkSensor, address: 10.20.1.30, product: Ubuntu 22.04 LTS, build: "6.2" }
+  network:
+    workstations: { prefix: "10.20.10.", firstHost: 100 }
+    mobile: { prefix: "10.20.20." }
+    publicFirewall: { prefix: "203.0.113.", min: 20, max: 200 }
+    adversary: { prefix: "198.51.100." }
+    remoteWorker: { prefix: "192.0.2.", min: 2, max: 120 }
+    scanner: { prefix: "192.0.2.", min: 130, max: 249 }
+    internet: { prefixA: "198.18.", prefixB: "198.19." }
+  datasets:
+    givenNames: given-names.en-US
+    surnames: surnames.en-US
+    organizationPrefixes: organization-prefixes
+    organizationSuffixes: organization-suffixes
+    departments: departments.small-business
+    jobTitles: job-titles.small-business
+    internetDestinations: internet-destinations
+    platformEndpoints: platform-endpoints
+    sprayAccountNames: spray-account-names
+  misconfigurations:
+    - { kind: identity.weak-password-pattern, share: 0.083, patternFamily: SeasonYear }
+    - { kind: identity.stale-mobile-credential, count: 1 }
+    - { kind: net.rdp-exposed-to-internet, probability: 1.0 }
+  behaviors:
+    employee: veyra.core/office-worker
+    remoteWorker: veyra.core/remote-worker
+    scanner: veyra.core/internet-scanner
+    system: veyra.core/windows-services
+  sensorPosture:
+    default: veyra.core/baseline-recommended

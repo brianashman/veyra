@@ -18,12 +18,14 @@ internal sealed class SysmonSensor : WindowsChannelSensor, ISensor
 
     private readonly WorldHost _host;
     private readonly WorldModel _world;
+    private readonly HashSet<int> _events;
 
-    public SysmonSensor(WorldHost host, WorldModel world, HostClock clock, SinkId sink, uint sysmonProcessId)
+    public SysmonSensor(WorldHost host, WorldModel world, HostClock clock, SinkId sink, uint sysmonProcessId, ImmutableArray<int> events)
         : base(host.Fqdn, clock, sink, sysmonProcessId)
     {
         _host = host;
         _world = world;
+        _events = [.. events];
     }
 
     public void Render(in ObservationEnvelope observation, SensorContext context)
@@ -113,6 +115,11 @@ internal sealed class SysmonSensor : WindowsChannelSensor, ISensor
 
     private void Emit(in ObservationEnvelope observation, SensorContext context, ushort eventId, byte version, ImmutableArray<KeyValuePair<string, string>> data)
     {
+        if (!_events.Contains(eventId))
+        {
+            return;
+        }
+
         TimeSpan latency = Latency(context.Random, 300, 4000);
         SimInstant writeTime = observation.Time + latency;
         context.Write(

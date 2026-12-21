@@ -113,7 +113,7 @@ internal static class AuthLogic
         return LogonOutcome.BadPassword;
     }
 
-    public static int Ephemeral(ActionContext context) => context.Random.NextInt32(49152, 65535);
+    public static int Ephemeral(WindowsRuntime runtime, ActionContext context) => context.Random.NextInt32(runtime.Platform.EphemeralPortMin, runtime.Platform.EphemeralPortMax);
 }
 
 /// <summary>Interactive console logon of a domain account at a workstation (Kerberos).</summary>
@@ -169,7 +169,7 @@ internal static class ProcessLifecycle
         session.Live.Add(process);
 
         uint parentPid = parent?.Id ?? hostRuntime.LsassProcessId + 28;
-        string parentImage = parent?.Image.Path ?? ImageCatalog.Get(parentImageOverride ?? "userinit").Path;
+        string parentImage = parent?.Image.Path ?? runtime.Images.Get(parentImageOverride ?? "userinit").Path;
         string parentCommand = parent?.CommandLine ?? parentImage;
         string parentGuid = parent?.Guid ?? hostRuntime.NewProcessGuid(context.Now - TimeSpan.FromMinutes(1));
         string integrity = session.Account.IsAdministrator && session.LogonType != 3 ? "High" : "Medium";
@@ -184,8 +184,8 @@ internal static class ProcessLifecycle
 
     public static void StartShell(WindowsRuntime runtime, ActionContext context, LogonSession session, string parentKey, TimeSpan offset)
     {
-        ProcessRecord userinit = Create(runtime, context, session, ImageCatalog.Get("userinit"), "C:\\Windows\\system32\\userinit.exe", null, parentKey, offset);
-        ProcessRecord explorer = Create(runtime, context, session, ImageCatalog.Get("explorer"), "C:\\Windows\\Explorer.EXE", userinit, null, offset + TimeSpan.FromMilliseconds(180));
+        ProcessRecord userinit = Create(runtime, context, session, runtime.Images.Get("userinit"), "C:\\Windows\\system32\\userinit.exe", null, parentKey, offset);
+        ProcessRecord explorer = Create(runtime, context, session, runtime.Images.Get("explorer"), "C:\\Windows\\Explorer.EXE", userinit, null, offset + TimeSpan.FromMilliseconds(180));
         session.Shell = explorer;
         session.Live.Remove(userinit);
         context.Emit(new ProcessExited(session.Host, userinit.Id, userinit.Image.Path, userinit.Guid, userinit.UserName, session.LogonId), offset + TimeSpan.FromMilliseconds(420));
@@ -219,7 +219,7 @@ internal sealed class RdpConnectHandler : IActionHandler<RdpConnectAction>
         WorldHost dc = world.DomainController;
         WorldAccount? account = world.FindAccount(request.Account);
         HostRuntime hostRuntime = _runtime.Host(target.Id);
-        int sourcePort = AuthLogic.Ephemeral(context);
+        int sourcePort = AuthLogic.Ephemeral(_runtime, context);
 
         if (request.ViaInternet)
         {
@@ -346,20 +346,13 @@ internal sealed class StartProcessHandler : IActionHandler<StartProcessAction>
             parent = session.Live.FindLast(p => p.Image.Key == parentKey) ?? parent;
         }
 
-        ImageDefinition image = ImageCatalog.Get(request.ImageKey);
+        ImageDefinition image = _runtime.Images.Get(request.ImageKey);
         string commandLine = request.Arguments.Length == 0 ? "\"" + image.Path + "\"" : request.Arguments;
         ProcessRecord process = ProcessLifecycle.Create(_runtime, context, session, image, commandLine, parent, null, TimeSpan.Zero);
         if (request.Lifetime is { } life)
         {
-            if (life <= TimeSpan.FromSeconds(1.5))
-            {
-                context.Emit(new ProcessExited(request.Host, process.Id, image.Path, process.Guid, process.UserName, session.LogonId), life);
-                session.Live.Remove(process);
-            }
-            else
-            {
-                context.Schedule(life, new ExitProcessAction(request.Host, session.LogonId, process.Id));
-            }
+            // The process stays in the session until its exit action runs, so children started meanwhile find it as their parent.
+            context.Schedule(life, new ExitProcessAction(request.Host, session.LogonId, process.Id));
         }
     }
 }
@@ -405,7 +398,7 @@ internal sealed class DirectoryAuthHandler : IActionHandler<DirectoryAuthAction>
         ulong luid = outcome == LogonOutcome.Success ? _runtime.Host(dc.Id).NextLogonId(context.Random) : 0;
         context.Emit(new AuthenticationAttempted(
             dc.Id, dc.Id, request.Account, account?.Sid, account?.IsAdministrator ?? false, 3, "NTLM", "NtLmSsp ",
-            request.SourceAddress, AuthLogic.Ephemeral(context), request.ClientWorkstation, outcome, luid, 0, "{00000000-0000-0000-0000-000000000000}", CountsAsNetworkLogon: true));
+            request.SourceAddress, AuthLogic.Ephemeral(_runtime, context), request.ClientWorkstation, outcome, luid, 0, "{00000000-0000-0000-0000-000000000000}", CountsAsNetworkLogon: true));
         if (locked && account is not null)
         {
             context.Emit(new AccountLockedOut(dc.Id, account.SamAccountName, account.Sid, request.ClientWorkstation), TimeSpan.FromMilliseconds(60));
@@ -441,7 +434,7 @@ internal sealed class UnlockAccountHandler : IActionHandler<UnlockAccountAction>
         string guid = WindowsRuntime.NewGuid(context.Random);
         context.Emit(new AuthenticationAttempted(
             dc.Id, dc.Id, actor.SamAccountName, actor.Sid, true, 3, "Kerberos", "Kerberos",
-            adminHost.IpAddress, AuthLogic.Ephemeral(context), adminHost.Name, LogonOutcome.Success, luid, 0, guid, CountsAsNetworkLogon: false));
+            adminHost.IpAddress, AuthLogic.Ephemeral(_runtime, context), adminHost.Name, LogonOutcome.Success, luid, 0, guid, CountsAsNetworkLogon: false));
         AccountState state = _runtime.Account(target.SamAccountName);
         state.LockedUntil = null;
         state.BadPasswordCount = 0;
@@ -587,7 +580,7 @@ internal sealed class BackgroundDnsHandler : IActionHandler<BackgroundDnsAction>
     public void Handle(BackgroundDnsAction request, ActionContext context)
     {
         HostRuntime hostRuntime = _runtime.Host(request.Host);
-        ProcessRecord svchost = hostRuntime.SystemProcess("svchost", context.Now, context.Random, "NT AUTHORITY\\NETWORK SERVICE");
+        ProcessRecord svchost = hostRuntime.SystemProcess(_runtime.Images, "svchost", context.Now, context.Random, "NT AUTHORITY\\NETWORK SERVICE");
         context.Schedule(TimeSpan.Zero, new Network.DnsLookupAction(request.Host, svchost.Id, svchost.Image.Path, svchost.Guid, svchost.UserName, request.Name));
     }
 }

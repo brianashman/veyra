@@ -40,7 +40,7 @@ public sealed class ContentPackTests : IDisposable
         result.Catalog!.PackId.Should().Be("veyra.core");
         result.Catalog.Scenarios.Select(s => s.Name).Should().BeEquivalentTo("rdp-password-spray", "stale-mobile-lockouts", "admin-discovery-troubleshooting");
         result.Catalog.Scenarios.Should().OnlyContain(s => s.Questions.Length >= 4);
-        BuiltInContent.Datasets.GivenNames.Values.Length.Should().BeGreaterThan(50);
+        BuiltInContent.Model.Parts.Datasets.Weighted["given-names.en-US"].Values.Length.Should().BeGreaterThan(50);
     }
 
     // CP-AT-01: the digest depends only on the file bytes (LF is enforced by .gitattributes), so it is identical on every OS.

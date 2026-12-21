@@ -10,4 +10,4 @@ spec:
   implementation: builtin
   blueprint: veyra.core/small-business
   misconfigurations:
-    - stale-mobile-credential
+    - identity.stale-mobile-credential

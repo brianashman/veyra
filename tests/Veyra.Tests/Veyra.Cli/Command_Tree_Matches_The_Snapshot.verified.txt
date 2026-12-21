@@ -41,6 +41,7 @@ veyra
     --employees : Int32 = 25
     --export : String[]
     --name : String
+    --posture : String
     --scenario | -s : String[]
     --seed : Nullable`1
     --start : String = 2026-03-02

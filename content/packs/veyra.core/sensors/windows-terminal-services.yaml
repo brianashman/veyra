@@ -1,0 +1,6 @@
+apiVersion: veyra/v1
+kind: SensorProfile
+metadata:
+  id: veyra.core/windows-terminal-services
+spec:
+  source: windows.terminalservices

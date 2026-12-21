@@ -20,4 +20,5 @@ mv "${FILE}.new" "${FILE}"
 rm -rf "${DATA}"
 dotnet build "${REPO_ROOT}/tests/Veyra.Tests" -c Release --nologo -v q
 VEYRA_ACCEPT_SNAPSHOTS=1 dotnet test --project "${REPO_ROOT}/tests/Veyra.Tests" -c Release --no-build --filter-trait "Category=Snapshot" >/dev/null || true
+VEYRA_ACCEPT_SNAPSHOTS=1 dotnet test --project "${REPO_ROOT}/tests/Veyra.Tests" -c Release --no-build --filter-class "*CommandTreeSnapshotTests" >/dev/null || true
 cat "${FILE}"

@@ -1,0 +1,8 @@
+apiVersion: veyra/v1
+kind: SensorProfile
+metadata:
+  id: veyra.core/sysmon-minimal
+  description: Process create, process terminate and DNS query for non-browser processes.
+spec:
+  source: windows.sysmon
+  events: [1, 5, 22]

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using Veyra.Core.Behaviors;
-using Veyra.Core.Environment;
+using Veyra.Core.Definitions;
 using Veyra.Core.Platforms.Windows;
 using Veyra.Core.Primitives;
 using Veyra.Core.Randomness;
@@ -40,12 +40,12 @@ internal sealed class ScenarioPlanner
     private readonly RandomStreamKey _root;
     private readonly SimInstant _windowStart;
     private readonly int _days;
-    private readonly WorldDatasets _data;
+    private readonly ContentModelParts _parts;
     private readonly List<ScenarioFact> _facts = [];
 
-    public ScenarioPlanner(SimulationEngine engine, WorldModel world, RandomStreamKey root, SimInstant windowStart, int days, WorldDatasets data)
+    public ScenarioPlanner(SimulationEngine engine, WorldModel world, RandomStreamKey root, SimInstant windowStart, int days, ContentModelParts parts)
     {
-        _data = data;
+        _parts = parts;
         _engine = engine;
         _world = world;
         _root = root;
@@ -107,7 +107,7 @@ internal sealed class ScenarioPlanner
             }
         }
 
-        targets.AddRange(_data.SprayAccountNames);
+        targets.AddRange(_parts.Datasets.Lists[_world.Blueprint!.Datasets["sprayAccountNames"]]);
         SimInstant at = ScenarioTime(TimeSpan.FromMinutes(90 + random.NextInt32(0, 20)));
         SimInstant first = at;
         SimInstant last = at;
