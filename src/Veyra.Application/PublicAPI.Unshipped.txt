@@ -19,13 +19,15 @@ Veyra.Application.Runs.CheckResult.Severity.get -> string!
 Veyra.Application.Runs.CheckResult.Severity.init -> void
 Veyra.Application.Runs.GenerateRequest
 Veyra.Application.Runs.GenerateRequest.<Clone>$() -> Veyra.Application.Runs.GenerateRequest!
+Veyra.Application.Runs.GenerateRequest.Content.get -> Veyra.Content.Catalog.ContentCatalog?
+Veyra.Application.Runs.GenerateRequest.Content.init -> void
 Veyra.Application.Runs.GenerateRequest.CreatedAt.get -> System.DateTimeOffset
 Veyra.Application.Runs.GenerateRequest.CreatedAt.init -> void
-Veyra.Application.Runs.GenerateRequest.Deconstruct(out Veyra.Core.Scenarios.RunSpecification! Specification, out string! Name, out string! Profile, out System.Collections.Immutable.ImmutableArray<string!> Formats, out string! RunId, out System.DateTimeOffset CreatedAt, out string! VeyraVersion) -> void
+Veyra.Application.Runs.GenerateRequest.Deconstruct(out Veyra.Core.Scenarios.RunSpecification! Specification, out string! Name, out string! Profile, out System.Collections.Immutable.ImmutableArray<string!> Formats, out string! RunId, out System.DateTimeOffset CreatedAt, out string! VeyraVersion, out Veyra.Content.Catalog.ContentCatalog? Content) -> void
 Veyra.Application.Runs.GenerateRequest.Equals(Veyra.Application.Runs.GenerateRequest? other) -> bool
 Veyra.Application.Runs.GenerateRequest.Formats.get -> System.Collections.Immutable.ImmutableArray<string!>
 Veyra.Application.Runs.GenerateRequest.Formats.init -> void
-Veyra.Application.Runs.GenerateRequest.GenerateRequest(Veyra.Core.Scenarios.RunSpecification! Specification, string! Name, string! Profile, System.Collections.Immutable.ImmutableArray<string!> Formats, string! RunId, System.DateTimeOffset CreatedAt, string! VeyraVersion) -> void
+Veyra.Application.Runs.GenerateRequest.GenerateRequest(Veyra.Core.Scenarios.RunSpecification! Specification, string! Name, string! Profile, System.Collections.Immutable.ImmutableArray<string!> Formats, string! RunId, System.DateTimeOffset CreatedAt, string! VeyraVersion, Veyra.Content.Catalog.ContentCatalog? Content = null) -> void
 Veyra.Application.Runs.GenerateRequest.Name.get -> string!
 Veyra.Application.Runs.GenerateRequest.Name.init -> void
 Veyra.Application.Runs.GenerateRequest.Profile.get -> string!

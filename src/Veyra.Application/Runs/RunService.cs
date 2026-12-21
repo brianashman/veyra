@@ -34,7 +34,8 @@ public interface IRunLocation
 /// <param name="RunId">Run identifier (a ULID); metadata only, never influences output.</param>
 /// <param name="CreatedAt">Wall-clock creation time; metadata only.</param>
 /// <param name="VeyraVersion">Version string recorded in the manifest.</param>
-public sealed record GenerateRequest(RunSpecification Specification, string Name, string Profile, ImmutableArray<string> Formats, string RunId, DateTimeOffset CreatedAt, string VeyraVersion);
+/// <param name="Content">The content catalog to use; the built-in pack when null.</param>
+public sealed record GenerateRequest(RunSpecification Specification, string Name, string Profile, ImmutableArray<string> Formats, string RunId, DateTimeOffset CreatedAt, string VeyraVersion, ContentCatalog? Content = null);
 
 /// <summary>The result of writing a run.</summary>
 /// <param name="RunId">Run identifier.</param>
@@ -88,16 +89,17 @@ public static class RunService
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(location);
         request = Normalize(request);
+        ContentCatalog catalog = request.Content ?? BuiltInContent.Catalog;
         var watch = Stopwatch.StartNew();
         string folder = FolderName(request);
         IOutputStore store = location.Open(folder);
         RunSpecification spec = request.Specification;
         (string specDigest, string key) = Keys(request);
 
-        var options = new ExportOptions(request.Profile, request.Formats, RunGenerator.HeadquartersTimeZone(BuiltInContent.Model), spec.WindowStart, spec.WindowStart + TimeSpan.FromDays(spec.Days), WriteProvenance: true);
+        var options = new ExportOptions(request.Profile, request.Formats, RunGenerator.HeadquartersTimeZone(catalog.Model), spec.WindowStart, spec.WindowStart + TimeSpan.FromDays(spec.Days), WriteProvenance: true);
         var writer = new RunOutputWriter(store, options);
         var collector = new ValidationCollector(writer);
-        RunSummary summary = RunGenerator.Generate(spec, BuiltInContent.Model, collector, cancellation);
+        RunSummary summary = RunGenerator.Generate(spec, catalog.Model, collector, cancellation);
         CanonicalManifest canonical = writer.Manifest;
         ImmutableArray<ValidationReport> reports = collector.BuildReports(summary);
 
@@ -109,7 +111,7 @@ public static class RunService
             WriteBytes(store, "validation/" + report.Name + ".json", ReportJson(report));
         }
 
-        RunDocuments.Write(store, request, summary, RunGenerator.HeadquartersTimeZone(BuiltInContent.Model).Id.ToString(), Build);
+        RunDocuments.Write(store, catalog, summary, RunGenerator.HeadquartersTimeZone(catalog.Model).Id.ToString(), Build);
 
         double elapsed = Math.Round(watch.Elapsed.TotalSeconds, 1);
         WriteBytes(store, "run.json", Build(j => WriteManifest(j, request, summary, canonical, reports, specDigest, key, collector.RecordsPerSource, elapsed)));
@@ -176,7 +178,7 @@ public static class RunService
 
     /// <summary>Fills defaults into the specification so that the stored specification is complete (content packs §8).</summary>
     private static GenerateRequest Normalize(GenerateRequest request)
-        => request.Specification.PostureId is null ? request with { Specification = request.Specification with { PostureId = RunGenerator.DefaultSensorPosture(BuiltInContent.Model) } } : request;
+        => request.Specification.PostureId is null ? request with { Specification = request.Specification with { PostureId = RunGenerator.DefaultSensorPosture((request.Content ?? BuiltInContent.Catalog).Model) } } : request;
 
     private static byte[] SpecJson(GenerateRequest request) => Build(j =>
     {
@@ -188,7 +190,7 @@ public static class RunService
         j.WriteString("id", "veyra.core/" + RunSpecification.BlueprintId);
         j.WriteStartObject("parameters");
         j.WriteNumber("employees", s.Employees);
-        j.WriteString("headquartersTimeZone", RunGenerator.HeadquartersTimeZone(BuiltInContent.Model).Id.ToString());
+        j.WriteString("headquartersTimeZone", RunGenerator.HeadquartersTimeZone((request.Content ?? BuiltInContent.Catalog).Model).Id.ToString());
         j.WriteString("locale", "en-US");
         j.WriteEndObject();
         j.WriteEndObject();
@@ -232,12 +234,12 @@ public static class RunService
 
     private static byte[] ContentLockJson(GenerateRequest request)
     {
-        ContentCatalog catalog = BuiltInContent.Catalog;
+        ContentCatalog catalog = request.Content ?? BuiltInContent.Catalog;
         var contentLock = new ContentLock(
             ContentLock.ExpectedFormat,
             ContentLock.ExpectedApiVersion,
             [new ContentLockPack(catalog.PackId, catalog.Version, catalog.Digest, catalog.Source)],
-            new ContentLockItems("veyra.core/" + RunSpecification.BlueprintId, ["veyra.core/" + request.Specification.ScenarioId], "builtin/mixed-by-role"));
+            new ContentLockItems(RunSpecification.BlueprintContentId, ["veyra.core/" + request.Specification.ScenarioId], request.Specification.PostureId ?? RunGenerator.DefaultSensorPosture(catalog.Model)));
         return contentLock.ToUtf8JsonBytes();
     }
 

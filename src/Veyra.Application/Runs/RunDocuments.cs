@@ -16,10 +16,9 @@ internal static class RunDocuments
 
     private static readonly string[] _sources = ["windows.security", "windows.sysmon", "windows.terminalservices", "windows.system", "dns.zeek", "firewall.pfsense"];
 
-    public static void Write(IOutputStore store, GenerateRequest request, RunSummary summary, string timeZoneName, Func<Action<Utf8JsonWriter>, byte[]> json)
+    public static void Write(IOutputStore store, ContentCatalog catalog, RunSummary summary, string timeZoneName, Func<Action<Utf8JsonWriter>, byte[]> json)
     {
         ScenarioReport report = summary.Scenario;
-        ContentCatalog catalog = BuiltInContent.Catalog;
 
         // Learner material: briefing, objectives, questions and hints. Never answers or ground truth.
         Dictionary<string, object?> learner = new(StringComparer.Ordinal)
@@ -113,7 +112,6 @@ internal static class RunDocuments
             j.WriteEndArray();
             j.WriteEndObject();
         }));
-        _ = request;
     }
 
     private static void AnswerKey(Utf8JsonWriter j, ScenarioReport report)

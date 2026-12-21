@@ -97,7 +97,7 @@ internal static class SmallBusinessGenerator
             string wsName = NamePattern.Apply(blueprint.WorkstationNamePattern, tokens);
             (string os, string build, DateOnly installed) = PickOs(parts, blueprint, blueprint.WorkstationOsCatalog, blueprint.WorkstationOsRecency, windowDate, random);
             HostId workstation = new((uint)hosts.Count);
-            hosts.Add(new WorldHost(workstation, wsName, wsName + "." + domain, blueprint.Network.WorkstationPrefix + (blueprint.Network.WorkstationFirstHost + i).ToString(CultureInfo.InvariantCulture), HostRole.Workstation, os, build, RandomMac(random), installed));
+            hosts.Add(new WorldHost(workstation, wsName, wsName + "." + domain, WorkstationAddress(blueprint.Network, i), HostRole.Workstation, os, build, RandomMac(random), installed));
 
             bool admin = i == 0;
             accounts.Add(new WorldAccount(
@@ -193,6 +193,17 @@ internal static class SmallBusinessGenerator
             RdpExposed = rdpExposed,
             Blueprint = blueprint,
         };
+    }
+
+    /// <summary>Addresses start at the plan's first host and continue into the next /24 when a subnet is full (large organizations).</summary>
+    private static string WorkstationAddress(NetworkPlan network, int index)
+    {
+        int slot = network.WorkstationFirstHost + index - 1;
+        int subnet = slot / 253;
+        int host = (slot % 253) + 1;
+        string[] octets = network.WorkstationPrefix.TrimEnd('.').Split('.');
+        int third = int.Parse(octets[2], CultureInfo.InvariantCulture) + subnet;
+        return string.Create(CultureInfo.InvariantCulture, $"{octets[0]}.{octets[1]}.{third}.{host}");
     }
 
     private static (string Os, string Build, DateOnly Installed) PickOs(ContentModelParts parts, EnvironmentBlueprint blueprint, string catalogId, double recency, DateOnly windowDate, DeterministicRandom random)
