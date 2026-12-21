@@ -1,0 +1,80 @@
+veyra
+  --content : String[] [global]
+  --data-dir : String [global] = <platform data directory>
+  --help | -? | -h | /? | /h : Void [global]
+  --log-level : String [global] = information
+  --no-color : Boolean [global]
+  --no-input : Boolean [global]
+  --output : String [global] = text
+  --progress : String [global] = auto
+  --quiet | -q : Boolean [global]
+  --verbose | -v : Boolean [global]
+  --version : Void
+  --yes : Boolean [global]
+  blueprint
+    list
+    show
+      <id: String>
+  bundle
+    <run: String>
+    --kind : String = learner
+    --out : String
+  completion
+    <shell: String>
+  content
+    list
+    show
+      <id: String>
+    validate
+      <path: String, optional>
+  doctor
+  export
+    <run: String>
+    --format : String[]
+    --out : String
+    --profile : String = native
+  generate (aliases: gen)
+    --blueprint | -b : String = veyra.core/small-business
+    --bundle : String[]
+    --days : Int32 = 3
+    --dry-run : Boolean
+    --employees : Int32 = 25
+    --export : String[]
+    --name : String
+    --scenario | -s : String[]
+    --seed : Nullable`1
+    --start : String = 2026-03-02
+    --warm-up-days : Int32 = 3
+  runs
+    delete
+      <run: String[], many>
+    list
+      --scenario : String
+    regenerate
+      <run: String>
+    reindex
+    show
+      <run: String>
+    tag
+      <run: String>
+      <tag: String[], many>
+      --remove : Boolean
+    verify
+      <run: String>
+  scenario
+    list
+    show
+      <id: String>
+      --instructor : Boolean
+    test
+      <id: String>
+  settings
+    get
+      <key: String>
+    list
+    set
+      <key: String>
+      <value: String>
+  validate
+    <run: String>
+  version

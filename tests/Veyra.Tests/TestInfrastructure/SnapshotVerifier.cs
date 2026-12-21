@@ -95,6 +95,26 @@ public static class SnapshotVerifier
     private static readonly char[] _pathSeparators = ['/', '\\'];
 
     /// <summary>
+    /// Maps a caller file path to the real source tree. CI builds use deterministic path mapping (<c>/_/</c> is the repository root).
+    /// </summary>
+    private static string ResolveSourcePath(string sourceFilePath)
+    {
+        string normalized = sourceFilePath.Replace('\\', '/');
+        if (!normalized.StartsWith("/_/", StringComparison.Ordinal))
+        {
+            return sourceFilePath;
+        }
+
+        string? current = AppContext.BaseDirectory;
+        while (current is not null && !File.Exists(Path.Combine(current, "Veyra.slnx")))
+        {
+            current = Path.GetDirectoryName(current);
+        }
+
+        return current is null ? sourceFilePath : Path.Combine(current, normalized[3..].Replace('/', Path.DirectorySeparatorChar));
+    }
+
+    /// <summary>
     /// Verifies UTF-8 text output byte-for-byte against a baseline file next to the calling test file.
     /// Non-CRLF snapshots must use LF line endings.
     /// </summary>
@@ -114,7 +134,7 @@ public static class SnapshotVerifier
             throw new ArgumentException("Source file path must not be empty.", nameof(sourceFilePath));
         }
 
-        string? directory = Path.GetDirectoryName(sourceFilePath);
+        string? directory = Path.GetDirectoryName(ResolveSourcePath(sourceFilePath));
         if (string.IsNullOrEmpty(directory))
         {
             throw new ArgumentException($"Could not determine directory for '{sourceFilePath}'.", nameof(sourceFilePath));
@@ -140,7 +160,7 @@ public static class SnapshotVerifier
             throw new ArgumentException("Source file path must not be empty.", nameof(sourceFilePath));
         }
 
-        string? directory = Path.GetDirectoryName(sourceFilePath);
+        string? directory = Path.GetDirectoryName(ResolveSourcePath(sourceFilePath));
         if (string.IsNullOrEmpty(directory))
         {
             throw new ArgumentException($"Could not determine directory for '{sourceFilePath}'.", nameof(sourceFilePath));
