@@ -1,3 +1,5 @@
+using Veyra.Content.Safety;
+
 namespace Veyra.Content;
 
 /// <summary>
@@ -151,10 +153,10 @@ public static class ContentDiagnosticCodes
     public const string TemplateUnknownPath = "VY1270";
 
     /// <summary>An address outside the private and documentation ranges (safety lint).</summary>
-    public const string AddressNotSynthetic = "VY1500";
+    public const string AddressNotSynthetic = SafetyCodes.PublicAddress;
 
     /// <summary>A public name outside the synthetic namespaces (safety lint).</summary>
-    public const string NameNotSynthetic = "VY1501";
+    public const string NameNotSynthetic = SafetyCodes.Domain;
 
     /// <summary>The run window ends after a catalog horizon plus 90 days.</summary>
     public const string CatalogHorizonExceeded = "VY2101";

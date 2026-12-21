@@ -1,0 +1,79 @@
+apiVersion: veyra/v1
+kind: Catalog
+metadata:
+  id: veyra.core/safety/lists
+  description: Allow and deny lists of the safety lint (synthetic data policy section 7). Third-party packs cannot weaken them.
+spec:
+  type: safety
+  allowedDomains:
+    - { value: windows.com, note: Platform-intrinsic Windows service names (option A) }
+    - { value: windowsupdate.com, note: Platform-intrinsic update service }
+    - { value: microsoftonline.com, note: Platform-intrinsic sign-in endpoint }
+    - { value: microsoft.com, note: Platform-intrinsic names and documentation sources }
+    - { value: mitre.org, note: ATT&CK attribution }
+  deniedTools:
+    - { value: mimikatz, note: Offensive tool }
+    - { value: cobalt strike, note: Offensive framework }
+    - { value: cobaltstrike, note: Offensive framework }
+    - { value: metasploit, note: Offensive framework }
+    - { value: meterpreter, note: Offensive payload }
+    - { value: sharphound, note: Offensive tool }
+    - { value: bloodhound, note: Offensive tool }
+    - { value: rubeus, note: Offensive tool }
+    - { value: kerbrute, note: Offensive tool }
+    - { value: lazagne, note: Offensive tool }
+    - { value: impacket, note: Offensive toolkit }
+    - { value: crackmapexec, note: Offensive tool }
+    - { value: netexec, note: Offensive tool }
+    - { value: hydra, note: Password attack tool }
+    - { value: ncrack, note: Password attack tool }
+    - { value: crowbar, note: Password attack tool }
+    - { value: sliver, note: Offensive framework }
+    - { value: brute ratel, note: Offensive framework }
+    - { value: wannacry, note: Malware family }
+    - { value: emotet, note: Malware family }
+    - { value: trickbot, note: Malware family }
+    - { value: qakbot, note: Malware family }
+    - { value: lockbit, note: Malware family }
+    - { value: ryuk, note: Malware family }
+    - { value: revil, note: Malware family }
+    - { value: blackcat, note: Malware family }
+    - { value: dridex, note: Malware family }
+    - { value: apt28, note: Threat actor }
+    - { value: apt29, note: Threat actor }
+    - { value: lazarus, note: Threat actor }
+    - { value: fancy bear, note: Threat actor }
+    - { value: cozy bear, note: Threat actor }
+    - { value: wizard spider, note: Threat actor }
+    - { value: scattered spider, note: Threat actor }
+  deniedBrands:
+    - { value: paypal, note: Real brand }
+    - { value: amazon, note: Real brand }
+    - { value: google, note: Real brand }
+    - { value: apple, note: Real brand }
+    - { value: netflix, note: Real brand }
+    - { value: dropbox, note: Real brand }
+    - { value: docusign, note: Real brand }
+    - { value: linkedin, note: Real brand }
+    - { value: facebook, note: Real brand }
+    - { value: office365, note: Real brand }
+    - { value: wells fargo, note: Real brand }
+    - { value: bank of america, note: Real brand }
+    - { value: fedex, note: Real brand }
+    - { value: dhl, note: Real brand }
+  deniedCloudAccounts:
+    - { value: "099720109477", note: Publicly known AMI owner account }
+    - { value: "137112412989", note: Publicly known AMI owner account }
+    - { value: "801119661308", note: Publicly known AMI owner account }
+    - { value: "679593333241", note: Publicly known marketplace account }
+  testCardNumbers:
+    - { value: "4111111111111111", note: Documented test number }
+    - { value: "4242424242424242", note: Documented test number }
+    - { value: "4012888888881881", note: Documented test number }
+    - { value: "5555555555554444", note: Documented test number }
+    - { value: "5105105105105100", note: Documented test number }
+    - { value: "378282246310005", note: Documented test number }
+    - { value: "371449635398431", note: Documented test number }
+    - { value: "6011111111111117", note: Documented test number }
+    - { value: "30569309025904", note: Documented test number }
+    - { value: "3530111333300000", note: Documented test number }

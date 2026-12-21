@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
+using System.Linq;
 using Veyra.Content.Model;
 using Veyra.Core.Definitions;
 using Veyra.Core.Text;
@@ -126,6 +127,25 @@ internal static class KindCompilers
         }
 
         return new HolidayCalendar(id, region, rules.ToImmutable());
+    }
+
+    public static void SafetyCatalog(KindReader r, ContentNode spec)
+    {
+        if (!r.Object(spec, "spec", ["type"], ["allowedDomains", "deniedTools", "deniedBrands", "deniedCloudAccounts", "testCardNumbers"]))
+        {
+            return;
+        }
+
+        foreach (KeyValuePair<string, ContentNode> list in spec.Members.Where(m => m.Key != "type"))
+        {
+            foreach (ContentNode entry in r.List(spec, list.Key))
+            {
+                if (r.Object(entry, list.Key + " entry", ["value"], ["note"]) && string.IsNullOrWhiteSpace(r.Str(entry, "value")))
+                {
+                    r.Schema(entry, "A list entry needs a value.");
+                }
+            }
+        }
     }
 
     public static OsBuildCatalog? OsBuilds(KindReader r, string id, ContentNode spec)

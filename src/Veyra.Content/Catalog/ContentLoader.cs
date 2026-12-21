@@ -7,6 +7,7 @@ using Veyra.Content.Compile;
 using Veyra.Content.Locking;
 using Veyra.Content.Model;
 using Veyra.Content.Reading;
+using Veyra.Content.Safety;
 using Veyra.Content.Yaml;
 using Veyra.Core.Definitions;
 using Veyra.Core.Randomness;
@@ -48,7 +49,12 @@ public static partial class ContentLoader
             if (text is not null)
             {
                 CheckPlaceholders(file.RelativePath, text, diagnostics);
-                SafetyLint.CheckAddresses(file.RelativePath, text, diagnostics);
+                bool policyFile = SafetyLists.IsBuiltInPolicyFile(file.RelativePath, text);
+                if (!policyFile)
+                {
+                    bool impersonationRisk = file.RelativePath.EndsWith(".mustache", StringComparison.Ordinal) || file.RelativePath.StartsWith("templates/", StringComparison.Ordinal);
+                    diagnostics.AddRange(SafetyLint.Scan(text, LintStage.Pack, new DiagnosticLocation(File: file.RelativePath), impersonationRisk));
+                }
             }
         }
 
@@ -167,7 +173,11 @@ public static partial class ContentLoader
 
                 break;
             case "Catalog":
-                if (KindCompilers.OsBuilds(r, id, spec) is { } osCatalog)
+                if (spec.Get("type")?.StringValue == "safety")
+                {
+                    KindCompilers.SafetyCatalog(r, spec);
+                }
+                else if (KindCompilers.OsBuilds(r, id, spec) is { } osCatalog)
                 {
                     ContentLoader.Compiled.Add(compiled.OsCatalogs, id, osCatalog, r, root);
                 }

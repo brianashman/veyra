@@ -237,8 +237,7 @@ public sealed class ScenarioDslTests : IDisposable
         ContentLoader.Load(pack, "cli").Diagnostics.Should().Contain(d => d.Code == ContentDiagnosticCodes.AddressNotSynthetic && d.Location!.Value.File == Spray);
         var tools = MemoryPack.FromBuiltIn();
         tools.Replace(Spray, "An IT contractor", "An IT contractor using mimikatz");
-        // The lint of tool names is part of the Core safety scan tests; the pack loader rejects banned placeholder words instead.
-        ContentLoader.Load(tools, "cli").Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
+        ContentLoader.Load(tools, "cli").Diagnostics.Should().Contain(d => d.Code == "VY1508" && d.Location!.Value.File == Spray);
     }
 
     private sealed class MemoryPack : IContentSource

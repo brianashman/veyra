@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Veyra.Content.Compile;
+using Veyra.Content.Safety;
 using Veyra.Core.Definitions;
 using Veyra.Core.Validation;
 
@@ -125,7 +125,7 @@ public static partial class ContentLoader
 
                 foreach (string address in addresses)
                 {
-                    if (!SafetyLint.IsSyntheticAddress(address))
+                    if (!SafetyLint.IsReservedIpv4Address(address))
                     {
                         diagnostics.Add(Diagnostic.Error(ContentDiagnosticCodes.AddressNotSynthetic, $"The blueprint address {address} is outside the private and documentation ranges.", new DiagnosticLocation(File: id)));
                     }

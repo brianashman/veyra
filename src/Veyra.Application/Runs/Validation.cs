@@ -69,6 +69,7 @@ public sealed class ValidationCollector : ISimulationOutput
     private readonly Dictionary<string, long> _failedByIp = new(StringComparer.Ordinal);
     private readonly List<string> _schemaProblems = [];
     private readonly List<string> _safetyProblems = [];
+    private readonly ArtifactSafetyScanner _artifactScan = new();
     private readonly HashSet<string> _firewallSources = new(StringComparer.Ordinal);
     private readonly HashSet<string> _logonIds = new(StringComparer.Ordinal);
     private long _nonMonotonic;
@@ -161,10 +162,19 @@ public sealed class ValidationCollector : ISimulationOutput
                 CheckAddress(z.OrigHost);
                 CheckAddress(z.RespHost);
                 CheckDomain(z.Query);
+                _artifactScan.Observe(z.OrigHost, record.Id);
+                _artifactScan.Observe(z.RespHost, record.Id);
+                _artifactScan.Observe(z.Query, record.Id);
+                foreach (string answer in z.Answers)
+                {
+                    _artifactScan.Observe(answer, record.Id);
+                }
                 break;
             case FirewallLogRecord f:
                 CheckAddress(f.SourceIp);
                 CheckAddress(f.DestinationIp);
+                _artifactScan.Observe(f.SourceIp, record.Id);
+                _artifactScan.Observe(f.DestinationIp, record.Id);
                 if (f.Action == "pass" && f.DestinationPort == 3389)
                 {
                     _firewallSources.Add(f.SourceIp);
@@ -202,6 +212,8 @@ public sealed class ValidationCollector : ISimulationOutput
             {
                 Problem(_safetyProblems, ref _safetyViolations, "password-like field with a value in " + record.Id);
             }
+
+            _artifactScan.Observe(pair.Value, record.Id);
 
             if (pair.Key is "IpAddress" or "SourceIp" or "DestinationIp" or "SourceAddress")
             {
@@ -355,6 +367,7 @@ public sealed class ValidationCollector : ISimulationOutput
         Check("SAF-01", "Addresses stay within private and documentation ranges", "error", _safetyViolations == 0, _safetyViolations, string.Join("; ", _safetyProblems)),
         Check("SAF-02", "Names stay within synthetic namespaces or platform-intrinsic endpoints", "error", _safetyViolations == 0, _safetyViolations, string.Empty),
         Check("SAF-03", "No credential material is recorded", "error", _safetyViolations == 0, _safetyViolations, string.Empty),
+        Check("SAF-04", "Generated artifacts pass the safety lint (VY1501 to VY1517)", "error", _artifactScan.Violations == 0, _artifactScan.Violations, string.Join("; ", _artifactScan.Diagnostics.Select(d => d.Code + " " + d.Message + " in " + d.Location?.File))),
     ]);
 
     private static string? Fact(RunSummary summary, string key)

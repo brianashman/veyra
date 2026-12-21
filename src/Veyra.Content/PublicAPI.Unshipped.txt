@@ -243,6 +243,17 @@ Veyra.Content.Reading.ZipContentSourceOpenResult.IsSuccess.get -> bool
 Veyra.Content.Reading.ZipContentSourceOpenResult.Source.get -> Veyra.Content.Reading.ZipContentSource?
 Veyra.Content.Reading.ZipContentSourceOpenResult.Source.init -> void
 Veyra.Content.Reading.ZipContentSourceOpenResult.ZipContentSourceOpenResult(Veyra.Content.Reading.ZipContentSource? Source, System.Collections.Generic.IReadOnlyList<Veyra.Core.Validation.Diagnostic!>! Diagnostics) -> void
+Veyra.Content.Safety.LintStage
+Veyra.Content.Safety.LintStage.Artifact = 1 -> Veyra.Content.Safety.LintStage
+Veyra.Content.Safety.LintStage.Pack = 0 -> Veyra.Content.Safety.LintStage
+Veyra.Content.Safety.SafetyCodes
+Veyra.Content.Safety.SafetyLint
+Veyra.Content.Safety.SafetyLists
+Veyra.Content.Safety.SafetyLists.AllowedDomains.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Content.Safety.SafetyLists.DeniedBrands.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Content.Safety.SafetyLists.DeniedCloudAccounts.get -> System.Collections.Immutable.ImmutableHashSet<string!>!
+Veyra.Content.Safety.SafetyLists.DeniedTools.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Content.Safety.SafetyLists.TestCardNumbers.get -> System.Collections.Immutable.ImmutableHashSet<string!>!
 Veyra.Content.Schema.JsonSchemaDefinition
 Veyra.Content.Schema.JsonSchemaDefinition.<Clone>$() -> Veyra.Content.Schema.JsonSchemaDefinition!
 Veyra.Content.Schema.JsonSchemaDefinition.ApiVersion.get -> string!
@@ -320,7 +331,7 @@ Veyra.Content.Yaml.YamlValue.YamlValue(Veyra.Content.Yaml.YamlPosition Position)
 Veyra.Content.Yaml.YamlValue.YamlValue(Veyra.Content.Yaml.YamlValue! original) -> void
 abstract Veyra.Content.Yaml.YamlValue.<Clone>$() -> Veyra.Content.Yaml.YamlValue!
 const Veyra.Content.ContentDiagnosticCodes.ActivityParameterInvalid = "VY1202" -> string!
-const Veyra.Content.ContentDiagnosticCodes.AddressNotSynthetic = "VY1500" -> string!
+const Veyra.Content.ContentDiagnosticCodes.AddressNotSynthetic = "VY1501" -> string!
 const Veyra.Content.ContentDiagnosticCodes.ArchiveCompressionRatioExceeded = "VY1010" -> string!
 const Veyra.Content.ContentDiagnosticCodes.ArchiveDuplicateEntry = "VY1012" -> string!
 const Veyra.Content.ContentDiagnosticCodes.ArchiveEntryLimitExceeded = "VY1008" -> string!
@@ -338,7 +349,7 @@ const Veyra.Content.ContentDiagnosticCodes.ExpectationSourceImpossible = "VY1240
 const Veyra.Content.ContentDiagnosticCodes.FileSizeLimitExceeded = "VY1013" -> string!
 const Veyra.Content.ContentDiagnosticCodes.LineEndingCrForbidden = "VY1405" -> string!
 const Veyra.Content.ContentDiagnosticCodes.ManifestInvalid = "VY1400" -> string!
-const Veyra.Content.ContentDiagnosticCodes.NameNotSynthetic = "VY1501" -> string!
+const Veyra.Content.ContentDiagnosticCodes.NameNotSynthetic = "VY1502" -> string!
 const Veyra.Content.ContentDiagnosticCodes.NoBenignTwin = "VY1260" -> string!
 const Veyra.Content.ContentDiagnosticCodes.PathAbsolute = "VY1005" -> string!
 const Veyra.Content.ContentDiagnosticCodes.PathDeviceName = "VY1006" -> string!
@@ -381,6 +392,24 @@ const Veyra.Content.ContentLimits.DefaultMaxYamlNodes = 1000000 -> int
 const Veyra.Content.Locking.ContentLock.ExpectedApiVersion = "veyra/v1" -> string!
 const Veyra.Content.Locking.ContentLock.ExpectedFormat = "veyra.content-lock/1" -> string!
 const Veyra.Content.Locking.PackDigestCalculator.Sha256Prefix = "sha256:" -> string!
+const Veyra.Content.Safety.SafetyCodes.ActiveDocument = "VY1514" -> string!
+const Veyra.Content.Safety.SafetyCodes.Brand = "VY1509" -> string!
+const Veyra.Content.Safety.SafetyCodes.CloudAccount = "VY1515" -> string!
+const Veyra.Content.Safety.SafetyCodes.Domain = "VY1502" -> string!
+const Veyra.Content.Safety.SafetyCodes.Email = "VY1503" -> string!
+const Veyra.Content.Safety.SafetyCodes.ExecutableMagic = "VY1505" -> string!
+const Veyra.Content.Safety.SafetyCodes.GovernmentId = "VY1516" -> string!
+const Veyra.Content.Safety.SafetyCodes.OffensiveScript = "VY1513" -> string!
+const Veyra.Content.Safety.SafetyCodes.Onion = "VY1512" -> string!
+const Veyra.Content.Safety.SafetyCodes.PaymentCard = "VY1517" -> string!
+const Veyra.Content.Safety.SafetyCodes.Phone = "VY1504" -> string!
+const Veyra.Content.Safety.SafetyCodes.PrivateKey = "VY1507" -> string!
+const Veyra.Content.Safety.SafetyCodes.PublicAddress = "VY1501" -> string!
+const Veyra.Content.Safety.SafetyCodes.RealTool = "VY1508" -> string!
+const Veyra.Content.Safety.SafetyCodes.Secret = "VY1506" -> string!
+const Veyra.Content.Safety.SafetyCodes.Url = "VY1510" -> string!
+const Veyra.Content.Safety.SafetyCodes.Wallet = "VY1511" -> string!
+const Veyra.Content.Safety.SafetyLists.PolicyPath = "catalogs/safety/lists.yaml" -> string!
 const Veyra.Content.Schema.JsonSchemaExporter.DefaultApiVersion = "veyra/v1" -> string!
 const Veyra.Content.Schema.JsonSchemaExporter.Draft202012Uri = "https://json-schema.org/draft/2020-12/schema" -> string!
 override Veyra.Content.Catalog.ContentCatalog.Equals(object? obj) -> bool
@@ -502,6 +531,13 @@ static Veyra.Content.Reading.ContentTextValidator.TryReadBoundedBytes(System.IO.
 static Veyra.Content.Reading.ZipContentSource.Open(System.IO.Stream! archiveStream, string! displayName, Veyra.Content.ContentLimits? limits = null, bool leaveOpen = false) -> Veyra.Content.Reading.ZipContentSourceOpenResult!
 static Veyra.Content.Reading.ZipContentSourceOpenResult.operator !=(Veyra.Content.Reading.ZipContentSourceOpenResult? left, Veyra.Content.Reading.ZipContentSourceOpenResult? right) -> bool
 static Veyra.Content.Reading.ZipContentSourceOpenResult.operator ==(Veyra.Content.Reading.ZipContentSourceOpenResult? left, Veyra.Content.Reading.ZipContentSourceOpenResult? right) -> bool
+static Veyra.Content.Safety.SafetyLint.HostAllowed(string! host, Veyra.Content.Safety.SafetyLists! lists) -> bool
+static Veyra.Content.Safety.SafetyLint.IsReservedIpv4Address(string! address) -> bool
+static Veyra.Content.Safety.SafetyLint.Scan(string! text, Veyra.Content.Safety.LintStage stage, Veyra.Core.Validation.DiagnosticLocation location, Veyra.Content.Safety.SafetyLists! lists, bool brandRules) -> System.Collections.Generic.IReadOnlyList<Veyra.Core.Validation.Diagnostic!>!
+static Veyra.Content.Safety.SafetyLint.Scan(string! text, Veyra.Content.Safety.LintStage stage, Veyra.Core.Validation.DiagnosticLocation location, bool brandRules) -> System.Collections.Generic.IReadOnlyList<Veyra.Core.Validation.Diagnostic!>!
+static Veyra.Content.Safety.SafetyLists.BuiltIn.get -> Veyra.Content.Safety.SafetyLists!
+static Veyra.Content.Safety.SafetyLists.Create(System.Collections.Generic.IEnumerable<string!>! domains, System.Collections.Generic.IEnumerable<string!>! tools, System.Collections.Generic.IEnumerable<string!>! brands, System.Collections.Generic.IEnumerable<string!>! cloudAccounts, System.Collections.Generic.IEnumerable<string!>! testCards) -> Veyra.Content.Safety.SafetyLists!
+static Veyra.Content.Safety.SafetyLists.IsBuiltInPolicyFile(string! relativePath, string! text) -> bool
 static Veyra.Content.Schema.JsonSchemaDefinition.operator !=(Veyra.Content.Schema.JsonSchemaDefinition? left, Veyra.Content.Schema.JsonSchemaDefinition? right) -> bool
 static Veyra.Content.Schema.JsonSchemaDefinition.operator ==(Veyra.Content.Schema.JsonSchemaDefinition? left, Veyra.Content.Schema.JsonSchemaDefinition? right) -> bool
 static Veyra.Content.Schema.JsonSchemaExporter.ExportEnvelope(Veyra.Content.Schema.JsonSchemaDefinition! definition) -> string!
