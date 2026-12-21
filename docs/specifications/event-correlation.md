@@ -178,7 +178,7 @@ A `LogonSession` links:
 ```
 DC:   4768 (TGT) ─┐            4769 (service ticket, LogonGuid G)
                   │                │
-Host: 4648? ──► 4624 (TargetLogonId L, LogonGuid G, LinkedLogonId L′ if split token)
+Host: 4648? ──► 4624 (TargetLogonId L, LogonGuid G, TargetLinkedLogonId L′ if split token)
                   ├─ 4672 (SubjectLogonId L, when privileged)
                   ├─ 4688 / Sysmon 1 (LogonId L / SubjectLogonId L) for every process in the session
                   ├─ 4800/4801 lock and unlock, 4778/4779 RDP reconnect and disconnect
@@ -186,7 +186,7 @@ Host: 4648? ──► 4624 (TargetLogonId L, LogonGuid G, LinkedLogonId L′ if 
 ```
 
 - A split token (UAC, administrator) produces two 4624 events with the same timestamp
-  second and mutual `LinkedLogonId`s. Elevated processes carry the elevated LUID.
+  second and mutual `TargetLinkedLogonId`s. Elevated processes carry the elevated LUID.
 - Network logons (type 3) for SMB, LDAP, and RPC are short-lived. Their 4634 may come
   seconds to minutes later, or when the SMB session idles out.
 - A Kerberos client requests a service ticket for a given SPN at most once per ticket
@@ -348,7 +348,7 @@ mandatory. Diagnostics use VY5000–VY5999 (the code equals 5000 + the COR numbe
 | COR-011 | SIDs are well formed. Well-known SIDs and RIDs are used correctly (`S-1-5-18`, `-500`, `-512`, `S-1-5-32-544`, and so on) | Error | 1 |
 | COR-012 | A LUID referenced by a record exists on that host and boot, and the record falls inside the session's lifetime. Logoff records come last | Error | 1 |
 | COR-013 | Kerberos logons: the 4624 `LogonGuid` equals the 4769 `LogonGuid` of the service ticket used. NTLM and local logons have the all-zero GUID | Error | 1 |
-| COR-014 | Split-token logons produce paired 4624 records with mutual `LinkedLogonId`s. Elevated processes use the elevated LUID | Error | 1 |
+| COR-014 | Split-token logons produce paired 4624 records with mutual `TargetLinkedLogonId`s. Elevated processes use the elevated LUID | Error | 1 |
 | COR-015 | Logon failures carry the status and sub-status of the actual failure branch. Lockout state matches the directory's policy and counters | Error | 1 |
 | COR-016 | A service ticket for a given SPN is requested at most once per ticket lifetime per logon session, unless the cache was purged or the ticket expired | Warning | 1 |
 | COR-020 | Every process start has a parent that was alive at the child's start, or a baseline process with a historical start time. Parent fields equal the parent's own identity | Error | 1 |
