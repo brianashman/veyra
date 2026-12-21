@@ -38,6 +38,20 @@ See the [synthetic data policy](docs/specifications/synthetic-data-policy.md).
 Do not execute generated scripts or open generated documents with macro-capable software.
 Veyra itself never does.
 
+## Why Veyra exists
+
+Veyra started for two reasons: to build a practical cybersecurity tool the owner intends to use for learning and experimentation, and to get better at directing AI coding agents, including requirements definition, planning and prompt engineering. It is also an experiment in how far AI-assisted engineering can take a complex project under human direction.
+
+## How Veyra is built
+
+Veyra is developed with AI coding agents (Claude Code, and Google Antigravity for some work) under human direction.
+
+- **AI agents** wrote nearly all of the implementation: code, tests, debugging, and most of the documentation.
+- **The project owner** sets the goals, requirements and priorities, directs the agents, checks their results, and makes the project decisions.
+- **Verification:** the repository has an automated test suite and continuous integration on Windows, Linux and macOS. The generated telemetry has **not** yet had an expert realism review; see `PROGRESS.md` for what has and has not been verified.
+
+Commits made by agents carry a `Co-Authored-By` trailer. Please review the code as you would any other project's: passing tests do not prove correctness, and reports of anything that looks wrong are welcome.
+
 ## Documentation
 
 Start with the [documentation index](docs/README.md) and the
