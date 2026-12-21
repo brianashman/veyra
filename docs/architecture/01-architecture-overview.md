@@ -218,8 +218,8 @@ sequenceDiagram
     S->>K: DC01/Security 4768, 4769 (LogonGuid G, IpAddress ::ffff:10.20.4.31)
     S->>K: WS-0142/Security 4624 type 2 (TargetLogonId 0x2A7F31C, LogonGuid G)
     S->>K: WS-0142/Sysmon 1 userinit.exe and explorer.exe (LogonId 0x2A7F31C)
-    E->>H: (+00:00:04.2) MapDrive(\\FS01\Finance) by explorer.exe
-    H-->>E: observations: NetworkLogon on FS01, ShareAccess, FlowOpened (445/tcp)
+    E->>H: (+00:00:04.2) ShareAccess(\\FS01\Finance) by explorer.exe (drive mapping)
+    H-->>E: observations: NetworkFlowOpened (445/tcp), LogonSessionStarted (type 3 on FS01), ShareAccessed
     S->>K: FS01/Security 4624 type 3 + 5140, WS-0142/Sysmon 3 (explorer.exe → 10.20.1.12:445)
 ```
 
