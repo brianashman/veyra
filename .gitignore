@@ -1,0 +1,62 @@
+# ---------------------------------------------------------------------------
+# Veyra .gitignore
+# Generated lab artifacts are NEVER committed. Content-pack *sources* are.
+# ---------------------------------------------------------------------------
+
+# Build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+*.binlog
+*.dmp
+
+# IDE and editor state
+.vs/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.DotSettings.user
+.vscode/*
+!.vscode/extensions.json
+
+# Test and benchmark output
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+coverage*.json
+coverage*.xml
+BenchmarkDotNet.Artifacts/
+
+# Verify snapshot testing: commit *.verified.*, never *.received.*
+*.received.*
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+
+# Veyra runtime data and generated lab artifacts (see docs/specifications/synthetic-data-policy.md)
+/runs/
+/veyra-data/
+/.veyra/
+*.veyrarun
+*.veyrapack
+workbench.db
+workbench.db-*
+
+# Local secrets and machine-specific settings
+.env
+*.local.json
+*.pfx
+*.p12
+*.snk
+
+# Operating-system files
+Thumbs.db
+ehthumbs.db
+desktop.ini
+.DS_Store
