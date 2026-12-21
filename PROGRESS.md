@@ -8,8 +8,8 @@ Every documented Phase 1 capability has an implementation and tests, **except** 
 happened and its thresholds are met, (b) the throughput deviation of P1-6 is accepted in writing by the owner or fixed, and (c) the open VR items are verified (P1-9) or named sources are
 accepted as preview. None of these three can be done by the implementation.
 
-`dotnet build Veyra.slnx -c Release`: 0 warnings, 0 errors. `dotnet test --project tests/Veyra.Tests -c Release`: **421 tests** (the earlier 417 plus 4 CLI tests; CI evidence below was taken at 417).
-CI run 50905173697 on commit b9a1fdb: all 6 jobs green (build and test, and Native AOT smoke, on win-x64, linux-x64 and osx-arm64). Pinned golden digests matched in the JIT tests on all three OS and in the AOT binary on all three OS.
+`dotnet build Veyra.slnx -c Release`: 0 warnings, 0 errors. `dotnet test --project tests/Veyra.Tests -c Release`: **421 tests** (417 plus the CLI precedence, markup, exit-code and cancellation tests).
+CI run 50907240358 on commit a358d72 (421 tests): all 6 jobs green; the previous run 50905173697 on b9a1fdb (417 tests) was green too (build and test, and Native AOT smoke, on win-x64, linux-x64 and osx-arm64). Pinned golden digests matched in the JIT tests on all three OS and in the AOT binary on all three OS.
 
 ## What changed in this milestone (content system)
 
