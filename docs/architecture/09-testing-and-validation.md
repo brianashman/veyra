@@ -50,7 +50,9 @@ by at least one automated check below, except the expert-review part of QA-1.
 
 - **One test project**, `tests/Veyra.Tests` (an executable, xunit.v3 on Microsoft.Testing.Platform),
   with folders mirroring the source projects plus cross-cutting folders: `Architecture/`,
-  `Determinism/`, `Realism/`, `Safety/`, `Aot/`.
+  `Determinism/`, `Realism/`, `Safety/`, `Aot/`, `Fuzz/`, and `TestInfrastructure/` (the snapshot
+  helper and generators). Folder owners are listed in
+  [agent ownership §2.1](10-agent-ownership.md#21-folder-conventions-inside-shared-projects).
 - **Traits** classify tests: `Category` = `Unit`, `Property`, `Invariant`, `Snapshot`,
   `Determinism`, `Realism`, `Safety`, `Cli`, `Gui`, `Aot`, `Fuzz`, and `Speed` = `Fast` or `Slow`.
   CI selects by trait.
