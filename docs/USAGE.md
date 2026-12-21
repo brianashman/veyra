@@ -1,0 +1,82 @@
+# Using Veyra (current CLI)
+
+Veyra generates **synthetic** Windows, DNS and firewall logs for training. Only what exists today is described. Planned (not implemented): GUI, workbench, challenge mode, replay, compare,
+Linux/cloud sources, user content packs (`content install`, `--content` for runs). Those commands do not exist.
+
+## 1. Prerequisites and build
+- .NET SDK 10.0.405 (pinned in `global.json`), Git. For the Native AOT binary on Windows: Visual Studio C++ build tools.
+```powershell
+git clone https://github.com/brianashman/veyra.git; cd veyra
+git checkout feat/phase-1
+dotnet build Veyra.slnx -c Release
+```
+Run from source: `dotnet run -c Release --project src/Veyra.Cli -- <command>`. Or use the built `src\Veyra.Cli\bin\Release\net10.0\veyra.exe`. Optional AOT build:
+```powershell
+$env:PATH = "C:\Program Files (x86)\Microsoft Visual Studio\Installer;" + $env:PATH
+./eng/scripts/aot-smoke.ps1 -Rid win-x64     # writes artifacts\aot\win-x64\veyra.exe
+```
+Examples below assume `veyra` is that executable: `Set-Alias veyra .\artifacts\aot\win-x64\veyra.exe`.
+
+## 2. Commands
+`veyra --help` and `veyra <command> --help` list everything. Top level: `generate` (alias `gen`), `export`, `bundle`, `validate`, `runs` (list, show, verify, regenerate, delete, reindex, tag),
+`scenario` (list, show, test), `blueprint` (list, show), `content` (list, show, validate, explain, pack, schema export), `settings` (list, get, set), `doctor`, `completion`, `version`.
+Global options: `--data-dir`, `--output text|json`, `--progress`, `--no-color`, `--no-input`, `--yes`, `-q`, `-v`, `--log-level`. With `--output json` stdout holds one JSON document.
+Exit codes: 0 ok, 2 usage, 3 validation failed, 4 not found, 5 refused by a safety rule.
+
+## 3. Pick a scenario
+```powershell
+veyra blueprint list
+veyra scenario list
+veyra scenario show rdp-password-spray
+veyra scenario show rdp-password-spray --instructor   # shows the answer
+```
+Scenarios: `rdp-password-spray` (malicious), `stale-mobile-lockouts` (benign twin), `admin-discovery-troubleshooting` (benign false positive).
+
+## 4. Generate and reproduce
+```powershell
+veyra generate -s rdp-password-spray --seed 42 --employees 25 --days 7
+veyra generate -s rdp-password-spray --seed 42 --days 7 --posture windows-default -p nights=3
+veyra generate -s admin-discovery-troubleshooting --seed 7 --bundle learner --bundle instructor
+veyra generate -s rdp-password-spray --dry-run
+```
+Options: `--employees` 8-60, `--days` 1-30 (default 7; the spray needs about 6), `--warm-up-days`, `--start`, `--seed`, `--posture`, `-p name=value`, `--export profile:format`, `--bundle`, `--name`, `--allow-projected-versions`.
+The same seed and options give identical output. Check:
+```powershell
+veyra runs regenerate last       # re-simulates from spec.json and compares digests
+veyra scenario test rdp-password-spray   # runs the scenario's test matrix
+```
+
+## 5. Export
+Formats: evtx-xml, winlog-jsonl, csv-flat, syslog-file, zeek-tsv, zeek-json, vcd-jsonl. Profiles: native, enriched, instructor.
+```powershell
+veyra export last --profile enriched --format winlog-jsonl --format zeek-json --out .\enriched
+veyra bundle last --kind learner
+```
+
+## 6. Inspect the output
+```powershell
+veyra runs list; veyra runs show last
+veyra validate last; veyra runs verify last
+```
+Run folder (under the data directory, default `%LOCALAPPDATA%\Veyra\runs\`): `run.json`, `spec.json`, `content.lock.json`, `learner\briefing.md`, `learner\questions.json`, `instructor\answer-key.json`,
+`instructor\timeline.md`, `telemetry\canonical\`, `exports\<profile>\<format>\`, `validation\*.json`. Open exports with any text tool, e.g. `Get-Content exports\native\syslog-file\*\filter.log -TotalCount 5`.
+
+## 7. Validate content packs
+```powershell
+veyra content validate                 # built-in pack
+veyra content validate .\my-pack       # folder or .veyrapack
+veyra content explain VY1220
+veyra content pack .\my-pack --out my-pack.veyrapack
+veyra content schema export --out schemas
+```
+Runs always use the built-in `veyra.core` pack.
+
+## 8. Troubleshooting
+- `VY3105` scenario does not fit the window: use `--days 7` or more.
+- `VY3104` posture cannot observe a required expectation: use `baseline-recommended` or `verbose-lab`.
+- `VY2101` window past the catalog horizon: choose an earlier `--start` or `--allow-projected-versions`.
+- `VY3102` bad `-p` parameter: see `veyra scenario show <id>`.
+- `VY2020` `--content` cannot be used with `generate`.
+- AOT build fails with `vswhere.exe` not recognized: add the Installer folder to PATH (section 1).
+- Run not found: `veyra runs reindex`. Exit 3: read the diagnostics; `veyra content explain <code>` explains codes.
+More: `docs/user-guide/phase-1.md`, `PROGRESS.md`.
