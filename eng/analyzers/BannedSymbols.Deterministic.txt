@@ -1,0 +1,49 @@
+P:System.DateTime.Now;Use the simulation clock (SimInstant), never the wall clock
+P:System.DateTime.UtcNow;Use the simulation clock (SimInstant), never the wall clock
+P:System.DateTime.Today;Use the simulation clock (SimInstant), never the wall clock
+P:System.DateTimeOffset.Now;Use the simulation clock (SimInstant), never the wall clock
+P:System.DateTimeOffset.UtcNow;Use the simulation clock (SimInstant), never the wall clock
+P:System.Environment.TickCount;Output must not depend on wall-clock time
+P:System.Environment.TickCount64;Output must not depend on wall-clock time
+P:System.Environment.MachineName;Output must not depend on the generating machine
+P:System.Environment.UserName;Output must not depend on the generating machine
+P:System.Environment.ProcessorCount;Output must not depend on hardware; concurrency is configured by Veyra.Application
+P:System.Environment.CurrentDirectory;IO-free project; paths are virtual and relative
+M:System.Environment.GetEnvironmentVariable(System.String);Configuration arrives through explicit options
+M:System.Environment.GetEnvironmentVariables;Configuration arrives through explicit options
+M:System.Environment.GetFolderPath(System.Environment.SpecialFolder);IO-free project; Veyra.Infrastructure owns paths
+T:System.Random;Use Veyra.Core.Randomness.DeterministicRandom
+T:System.Security.Cryptography.RandomNumberGenerator;Use Veyra.Core.Randomness.DeterministicRandom
+M:System.Guid.NewGuid;Use DeterministicRandom.NextGuidV4 or a derived stable identifier
+T:System.TimeZoneInfo;Use Veyra.Core.Time zone rules; operating-system time-zone data differs between machines
+P:System.Globalization.CultureInfo.CurrentCulture;Format and parse with CultureInfo.InvariantCulture
+P:System.Globalization.CultureInfo.CurrentUICulture;Format and parse with CultureInfo.InvariantCulture
+M:System.String.GetHashCode;String hash codes are randomized per process; never persist or order by them
+M:System.Math.Log(System.Double);Use DeterministicMath.Log; System.Math results can differ across platforms
+M:System.Math.Log(System.Double,System.Double);Use DeterministicMath.Log; System.Math results can differ across platforms
+M:System.Math.Log10(System.Double);Use DeterministicMath; System.Math results can differ across platforms
+M:System.Math.Log2(System.Double);Use DeterministicMath; System.Math results can differ across platforms
+M:System.Math.Exp(System.Double);Use DeterministicMath.Exp; System.Math results can differ across platforms
+M:System.Math.Pow(System.Double,System.Double);Use DeterministicMath.Pow; System.Math results can differ across platforms
+M:System.Math.Sin(System.Double);Use DeterministicMath.Sin; System.Math results can differ across platforms
+M:System.Math.Cos(System.Double);Use DeterministicMath.Cos; System.Math results can differ across platforms
+M:System.Math.Tan(System.Double);Use DeterministicMath; System.Math results can differ across platforms
+M:System.Math.Atan(System.Double);Use DeterministicMath; System.Math results can differ across platforms
+M:System.Math.Atan2(System.Double,System.Double);Use DeterministicMath; System.Math results can differ across platforms
+M:System.Math.Cbrt(System.Double);Use DeterministicMath; System.Math results can differ across platforms
+M:System.Double.Log(System.Double);Use DeterministicMath.Log; results can differ across platforms
+M:System.Double.Exp(System.Double);Use DeterministicMath.Exp; results can differ across platforms
+M:System.Double.Pow(System.Double,System.Double);Use DeterministicMath.Pow; results can differ across platforms
+M:System.Double.Sin(System.Double);Use DeterministicMath.Sin; results can differ across platforms
+M:System.Double.Cos(System.Double);Use DeterministicMath.Cos; results can differ across platforms
+T:System.MathF;Use double precision with DeterministicMath
+T:System.IO.File;IO-free project; use the stream abstractions supplied by Veyra.Infrastructure
+T:System.IO.Directory;IO-free project; use the stream abstractions supplied by Veyra.Infrastructure
+T:System.IO.FileInfo;IO-free project; use the stream abstractions supplied by Veyra.Infrastructure
+T:System.IO.DirectoryInfo;IO-free project; use the stream abstractions supplied by Veyra.Infrastructure
+T:System.IO.FileStream;IO-free project; use the stream abstractions supplied by Veyra.Infrastructure
+T:System.IO.DriveInfo;IO-free project; use the stream abstractions supplied by Veyra.Infrastructure
+T:System.IO.FileSystemWatcher;IO-free project; use the stream abstractions supplied by Veyra.Infrastructure
+M:System.IO.Path.GetTempPath;IO-free project; Veyra.Infrastructure owns paths
+M:System.IO.Path.GetTempFileName;IO-free project; Veyra.Infrastructure owns paths
+M:System.IO.Path.GetFullPath(System.String);IO-free project; paths are virtual and relative

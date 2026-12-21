@@ -1,0 +1,26 @@
+T:System.Console;Veyra.Core performs no console IO; report through progress and diagnostics ports
+T:System.Net.Http.HttpClient;Veyra.Core performs no network access
+T:System.Net.Sockets.Socket;Veyra.Core performs no network access
+T:System.Net.Sockets.TcpClient;Veyra.Core performs no network access
+T:System.Net.Sockets.UdpClient;Veyra.Core performs no network access
+T:System.Net.Dns;Veyra.Core performs no network access; DNS is simulated
+T:System.Diagnostics.Process;Veyra.Core never starts or inspects real processes; processes are simulated
+T:System.Diagnostics.Stopwatch;Veyra.Core must not measure wall-clock time
+T:System.Threading.Thread;Veyra.Core is single-threaded; concurrency is orchestrated by Veyra.Application
+T:System.Threading.ThreadPool;Veyra.Core is single-threaded; concurrency is orchestrated by Veyra.Application
+T:System.Threading.Tasks.Parallel;Veyra.Core is single-threaded; concurrency is orchestrated by Veyra.Application
+M:System.Threading.Tasks.Task.Run(System.Action);Veyra.Core is single-threaded; concurrency is orchestrated by Veyra.Application
+M:System.Threading.Tasks.Task.Run(System.Func{System.Threading.Tasks.Task});Veyra.Core is single-threaded; concurrency is orchestrated by Veyra.Application
+M:System.Threading.Tasks.Task.Run``1(System.Func{``0});Veyra.Core is single-threaded; concurrency is orchestrated by Veyra.Application
+M:System.Threading.Tasks.Task.Run``1(System.Func{System.Threading.Tasks.Task{``0}});Veyra.Core is single-threaded; concurrency is orchestrated by Veyra.Application
+M:System.Activator.CreateInstance(System.Type);No reflection-based activation or registration in Veyra.Core
+M:System.Activator.CreateInstance(System.Type,System.Object[]);No reflection-based activation or registration in Veyra.Core
+M:System.Type.GetType(System.String);No reflection-based activation or registration in Veyra.Core
+M:System.Reflection.Assembly.GetTypes;No reflection-based activation or registration in Veyra.Core
+M:System.Reflection.Assembly.GetExportedTypes;No reflection-based activation or registration in Veyra.Core
+M:System.Reflection.Assembly.Load(System.String);No dynamic assembly loading in Veyra.Core
+M:System.Reflection.Assembly.LoadFrom(System.String);No dynamic assembly loading in Veyra.Core
+M:System.Reflection.Assembly.GetManifestResourceStream(System.String);Veyra.Core has no embedded content; content arrives through Veyra.Content
+T:System.Reflection.Emit.DynamicMethod;No runtime code generation in Veyra.Core
+T:System.Reflection.Emit.AssemblyBuilder;No runtime code generation in Veyra.Core
+M:System.Environment.Exit(System.Int32);Veyra.Core never terminates the process; return diagnostics instead
