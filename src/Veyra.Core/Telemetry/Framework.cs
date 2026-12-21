@@ -78,12 +78,14 @@ internal sealed class TelemetryRouter : IObservationSink
     private readonly HashSet<uint> _activeIds = [];
     private readonly ISimulationOutput _output;
     private readonly SimInstant _windowStart;
+    private readonly SimInstant _windowEnd;
     private SimInstant _nextDue = SimInstant.MaxValue;
 
-    public TelemetryRouter(ISimulationOutput output, SimInstant windowStart)
+    public TelemetryRouter(ISimulationOutput output, SimInstant windowStart, SimInstant windowEnd)
     {
         _output = output;
         _windowStart = windowStart;
+        _windowEnd = windowEnd;
     }
 
     public SinkInfo AddSink(SinkInfo sink)
@@ -196,7 +198,7 @@ internal sealed class TelemetryRouter : IObservationSink
     private void Emit(SinkInfo sink, SequencedRecord<PendingRecord> r)
     {
         ObservationEnvelope cause = r.Record.Cause;
-        if (cause.Time < _windowStart)
+        if (cause.Time < _windowStart || cause.Time >= _windowEnd)
         {
             return;
         }

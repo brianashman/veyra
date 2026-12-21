@@ -227,6 +227,51 @@ Veyra.Core.Randomness.RandomStreamKey.Equals(Veyra.Core.Randomness.RandomStreamK
 Veyra.Core.Randomness.RandomStreamKey.RandomStreamKey() -> void
 Veyra.Core.Randomness.RandomStreamKey.ToByteArray() -> byte[]!
 Veyra.Core.Randomness.RandomStreamKey.ToHexString() -> string!
+Veyra.Core.Scenarios.RunGenerator
+Veyra.Core.Scenarios.RunSpecification
+Veyra.Core.Scenarios.RunSpecification.<Clone>$() -> Veyra.Core.Scenarios.RunSpecification!
+Veyra.Core.Scenarios.RunSpecification.Days.get -> int
+Veyra.Core.Scenarios.RunSpecification.Days.init -> void
+Veyra.Core.Scenarios.RunSpecification.Deconstruct(out ulong Seed, out string! ScenarioId, out Veyra.Core.Primitives.SimInstant WindowStart, out int Days, out int Employees, out int WarmUpDays) -> void
+Veyra.Core.Scenarios.RunSpecification.Employees.get -> int
+Veyra.Core.Scenarios.RunSpecification.Employees.init -> void
+Veyra.Core.Scenarios.RunSpecification.Equals(Veyra.Core.Scenarios.RunSpecification? other) -> bool
+Veyra.Core.Scenarios.RunSpecification.RunSpecification(ulong Seed, string! ScenarioId, Veyra.Core.Primitives.SimInstant WindowStart, int Days = 3, int Employees = 25, int WarmUpDays = 3) -> void
+Veyra.Core.Scenarios.RunSpecification.ScenarioId.get -> string!
+Veyra.Core.Scenarios.RunSpecification.ScenarioId.init -> void
+Veyra.Core.Scenarios.RunSpecification.Seed.get -> ulong
+Veyra.Core.Scenarios.RunSpecification.Seed.init -> void
+Veyra.Core.Scenarios.RunSpecification.WarmUpDays.get -> int
+Veyra.Core.Scenarios.RunSpecification.WarmUpDays.init -> void
+Veyra.Core.Scenarios.RunSpecification.WindowStart.get -> Veyra.Core.Primitives.SimInstant
+Veyra.Core.Scenarios.RunSpecification.WindowStart.init -> void
+Veyra.Core.Scenarios.RunSummary
+Veyra.Core.Scenarios.RunSummary.<Clone>$() -> Veyra.Core.Scenarios.RunSummary!
+Veyra.Core.Scenarios.RunSummary.Deconstruct(out Veyra.Core.Scenarios.RunSpecification! Specification, out Veyra.Core.Primitives.SimInstant WindowEnd, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Facts, out string! Organization, out string! DnsDomain, out long EngineItems) -> void
+Veyra.Core.Scenarios.RunSummary.DnsDomain.get -> string!
+Veyra.Core.Scenarios.RunSummary.DnsDomain.init -> void
+Veyra.Core.Scenarios.RunSummary.EngineItems.get -> long
+Veyra.Core.Scenarios.RunSummary.EngineItems.init -> void
+Veyra.Core.Scenarios.RunSummary.Equals(Veyra.Core.Scenarios.RunSummary? other) -> bool
+Veyra.Core.Scenarios.RunSummary.Facts.get -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!>
+Veyra.Core.Scenarios.RunSummary.Facts.init -> void
+Veyra.Core.Scenarios.RunSummary.Organization.get -> string!
+Veyra.Core.Scenarios.RunSummary.Organization.init -> void
+Veyra.Core.Scenarios.RunSummary.RunSummary(Veyra.Core.Scenarios.RunSpecification! Specification, Veyra.Core.Primitives.SimInstant WindowEnd, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Facts, string! Organization, string! DnsDomain, long EngineItems) -> void
+Veyra.Core.Scenarios.RunSummary.Specification.get -> Veyra.Core.Scenarios.RunSpecification!
+Veyra.Core.Scenarios.RunSummary.Specification.init -> void
+Veyra.Core.Scenarios.RunSummary.WindowEnd.get -> Veyra.Core.Primitives.SimInstant
+Veyra.Core.Scenarios.RunSummary.WindowEnd.init -> void
+Veyra.Core.Scenarios.ScenarioFact
+Veyra.Core.Scenarios.ScenarioFact.<Clone>$() -> Veyra.Core.Scenarios.ScenarioFact!
+Veyra.Core.Scenarios.ScenarioFact.Deconstruct(out string! Key, out string! Value) -> void
+Veyra.Core.Scenarios.ScenarioFact.Equals(Veyra.Core.Scenarios.ScenarioFact? other) -> bool
+Veyra.Core.Scenarios.ScenarioFact.Key.get -> string!
+Veyra.Core.Scenarios.ScenarioFact.Key.init -> void
+Veyra.Core.Scenarios.ScenarioFact.ScenarioFact(string! Key, string! Value) -> void
+Veyra.Core.Scenarios.ScenarioFact.Value.get -> string!
+Veyra.Core.Scenarios.ScenarioFact.Value.init -> void
+Veyra.Core.Scenarios.ScenarioIds
 Veyra.Core.Simulation.CausalLabel
 Veyra.Core.Simulation.CausalLabel.Benign = 0 -> Veyra.Core.Simulation.CausalLabel
 Veyra.Core.Simulation.CausalLabel.BenignSuspicious = 1 -> Veyra.Core.Simulation.CausalLabel
@@ -539,6 +584,10 @@ abstract Veyra.Core.Telemetry.TelemetryRecord.<Clone>$() -> Veyra.Core.Telemetry
 const Veyra.Core.Primitives.RecordId.MaxSequenceValue = 1099511627775 -> long
 const Veyra.Core.Primitives.RecordId.MaxSinkValue = 16777215 -> uint
 const Veyra.Core.Randomness.RandomStreamKey.ByteLength = 32 -> int
+const Veyra.Core.Scenarios.RunSpecification.BlueprintId = "small-business" -> string!
+const Veyra.Core.Scenarios.ScenarioIds.AdminDiscovery = "admin-discovery-troubleshooting" -> string!
+const Veyra.Core.Scenarios.ScenarioIds.RdpPasswordSpray = "rdp-password-spray" -> string!
+const Veyra.Core.Scenarios.ScenarioIds.StaleMobileLockouts = "stale-mobile-lockouts" -> string!
 const Veyra.Core.Telemetry.SourceIds.DnsZeek = "dns.zeek" -> string!
 const Veyra.Core.Telemetry.SourceIds.FirewallPfSense = "firewall.pfsense" -> string!
 const Veyra.Core.Telemetry.SourceIds.WindowsSecurity = "windows.security" -> string!
@@ -596,6 +645,15 @@ override Veyra.Core.Primitives.WorldChangeId.ToString() -> string!
 override Veyra.Core.Randomness.RandomStreamKey.Equals(object? obj) -> bool
 override Veyra.Core.Randomness.RandomStreamKey.GetHashCode() -> int
 override Veyra.Core.Randomness.RandomStreamKey.ToString() -> string!
+override Veyra.Core.Scenarios.RunSpecification.Equals(object? obj) -> bool
+override Veyra.Core.Scenarios.RunSpecification.GetHashCode() -> int
+override Veyra.Core.Scenarios.RunSpecification.ToString() -> string!
+override Veyra.Core.Scenarios.RunSummary.Equals(object? obj) -> bool
+override Veyra.Core.Scenarios.RunSummary.GetHashCode() -> int
+override Veyra.Core.Scenarios.RunSummary.ToString() -> string!
+override Veyra.Core.Scenarios.ScenarioFact.Equals(object? obj) -> bool
+override Veyra.Core.Scenarios.ScenarioFact.GetHashCode() -> int
+override Veyra.Core.Scenarios.ScenarioFact.ToString() -> string!
 override Veyra.Core.Simulation.ScheduleKey.GetHashCode() -> int
 override Veyra.Core.Simulation.SequencedRecord<TRecord>.GetHashCode() -> int
 override Veyra.Core.Telemetry.EventProvider.Equals(object? obj) -> bool
@@ -882,6 +940,14 @@ static Veyra.Core.Randomness.RandomStreamKey.operator !=(Veyra.Core.Randomness.R
 static Veyra.Core.Randomness.RandomStreamKey.operator /(Veyra.Core.Randomness.RandomStreamKey parent, long ordinal) -> Veyra.Core.Randomness.RandomStreamKey
 static Veyra.Core.Randomness.RandomStreamKey.operator /(Veyra.Core.Randomness.RandomStreamKey parent, string! segment) -> Veyra.Core.Randomness.RandomStreamKey
 static Veyra.Core.Randomness.RandomStreamKey.operator ==(Veyra.Core.Randomness.RandomStreamKey left, Veyra.Core.Randomness.RandomStreamKey right) -> bool
+static Veyra.Core.Scenarios.RunGenerator.Generate(Veyra.Core.Scenarios.RunSpecification! specification, Veyra.Core.Telemetry.ISimulationOutput! output, System.Threading.CancellationToken cancellation = default(System.Threading.CancellationToken)) -> Veyra.Core.Scenarios.RunSummary!
+static Veyra.Core.Scenarios.RunSpecification.operator !=(Veyra.Core.Scenarios.RunSpecification? left, Veyra.Core.Scenarios.RunSpecification? right) -> bool
+static Veyra.Core.Scenarios.RunSpecification.operator ==(Veyra.Core.Scenarios.RunSpecification? left, Veyra.Core.Scenarios.RunSpecification? right) -> bool
+static Veyra.Core.Scenarios.RunSummary.operator !=(Veyra.Core.Scenarios.RunSummary? left, Veyra.Core.Scenarios.RunSummary? right) -> bool
+static Veyra.Core.Scenarios.RunSummary.operator ==(Veyra.Core.Scenarios.RunSummary? left, Veyra.Core.Scenarios.RunSummary? right) -> bool
+static Veyra.Core.Scenarios.ScenarioFact.operator !=(Veyra.Core.Scenarios.ScenarioFact? left, Veyra.Core.Scenarios.ScenarioFact? right) -> bool
+static Veyra.Core.Scenarios.ScenarioFact.operator ==(Veyra.Core.Scenarios.ScenarioFact? left, Veyra.Core.Scenarios.ScenarioFact? right) -> bool
+static Veyra.Core.Scenarios.ScenarioIds.All.get -> System.Collections.Immutable.ImmutableArray<string!>
 static Veyra.Core.Simulation.ScheduleKey.operator !=(Veyra.Core.Simulation.ScheduleKey left, Veyra.Core.Simulation.ScheduleKey right) -> bool
 static Veyra.Core.Simulation.ScheduleKey.operator <(Veyra.Core.Simulation.ScheduleKey left, Veyra.Core.Simulation.ScheduleKey right) -> bool
 static Veyra.Core.Simulation.ScheduleKey.operator <=(Veyra.Core.Simulation.ScheduleKey left, Veyra.Core.Simulation.ScheduleKey right) -> bool

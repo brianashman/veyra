@@ -36,6 +36,7 @@ internal static class ImageCatalog
         void Add(string key, string path, string description, string product, string company, string version, string original)
             => map[key] = new ImageDefinition(key, path, version, description, product, company, original);
 
+        Add("winlogon", "C:\\Windows\\System32\\winlogon.exe", "Windows Logon Application", Os, Microsoft, "10.0.22621.1 (WinBuild.160101.0800)", "WINLOGON.EXE");
         Add("userinit", "C:\\Windows\\System32\\userinit.exe", "Userinit Logon Application", Os, Microsoft, "10.0.22621.1 (WinBuild.160101.0800)", "USERINIT.EXE");
         Add("explorer", "C:\\Windows\\explorer.exe", "Windows Explorer", Os, Microsoft, "10.0.22621.3880 (WinBuild.160101.0800)", "EXPLORER.EXE");
         Add("svchost", "C:\\Windows\\System32\\svchost.exe", "Host Process for Windows Services", Os, Microsoft, "10.0.22621.1 (WinBuild.160101.0800)", "svchost.exe");
@@ -47,6 +48,7 @@ internal static class ImageCatalog
         Add("net", "C:\\Windows\\System32\\net.exe", "Net Command", Os, Microsoft, "10.0.22621.1 (WinBuild.160101.0800)", "net.exe");
         Add("net1", "C:\\Windows\\System32\\net1.exe", "Net Command", Os, Microsoft, "10.0.22621.1 (WinBuild.160101.0800)", "net1.exe");
         Add("nslookup", "C:\\Windows\\System32\\nslookup.exe", "nslookup", Os, Microsoft, "10.0.22621.1 (WinBuild.160101.0800)", "nslookup.exe");
+        Add("systeminfo", "C:\\Windows\\System32\\systeminfo.exe", "System Information", Os, Microsoft, "10.0.22621.1 (WinBuild.160101.0800)", "sysinfo.exe");
         Add("ping", "C:\\Windows\\System32\\PING.EXE", "TCP/IP Ping Command", Os, Microsoft, "10.0.22621.1 (WinBuild.160101.0800)", "ping.exe");
         Add("taskmgr", "C:\\Windows\\System32\\Taskmgr.exe", "Task Manager", Os, Microsoft, "10.0.22621.1 (WinBuild.160101.0800)", "Taskmgr.exe");
         Add("mmc", "C:\\Windows\\System32\\mmc.exe", "Microsoft Management Console", Os, Microsoft, "10.0.22621.1 (WinBuild.160101.0800)", "MMC.EXE");
