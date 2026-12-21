@@ -45,8 +45,13 @@ fi
 BINARY_BYTES="$(wc -c < "${BINARY_PATH}" | tr -d ' ')"
 
 for ((i = 1; i <= WARMUP_RUNS; i++)); do
-  "${BINARY_PATH}" >/dev/null
+  "${BINARY_PATH}" version >/dev/null
 done
+
+SMOKE_DATA="${OUTPUT_DIR}/smoke-data"
+"${BINARY_PATH}" --data-dir "${SMOKE_DATA}" generate -s rdp-password-spray --days 1 --employees 8 --warm-up-days 0 --seed 1 --bundle learner >/dev/null
+"${BINARY_PATH}" --data-dir "${SMOKE_DATA}" validate last >/dev/null
+rm -rf "${SMOKE_DATA}"
 
 SAMPLES_FILE="$(mktemp)"
 trap 'rm -f "${SAMPLES_FILE}"' EXIT
@@ -54,11 +59,11 @@ trap 'rm -f "${SAMPLES_FILE}"' EXIT
 for ((i = 1; i <= MEASURE_RUNS; i++)); do
   START_NS="$(date +%s%N 2>/dev/null || true)"
   if [[ -n "${START_NS}" && "${START_NS}" =~ ^[0-9]+$ ]]; then
-    "${BINARY_PATH}" >/dev/null
+    "${BINARY_PATH}" version >/dev/null
     END_NS="$(date +%s%N)"
     ELAPSED_MS="$(awk -v s="${START_NS}" -v e="${END_NS}" 'BEGIN { printf "%.2f", (e - s) / 1000000.0 }')"
   else
-    "${BINARY_PATH}" >/dev/null
+    "${BINARY_PATH}" version >/dev/null
     ELAPSED_MS="n/a"
   fi
   echo "${ELAPSED_MS}" >> "${SAMPLES_FILE}"
@@ -80,7 +85,7 @@ binary: ${EXE_NAME}
 binary_bytes: ${BINARY_BYTES}
 cold_start_median_ms: ${MEDIAN_MS}
 samples: ${MEASURE_RUNS}
-phase0_smoke: passed (process exit 0; Phase 1 CLI subcommands not implemented yet)
+phase1_smoke: passed (version, generate, validate)
 EOF
 
 cat "${SUMMARY_PATH}"

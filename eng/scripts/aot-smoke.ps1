@@ -80,16 +80,27 @@ if ($null -eq $nativeSizeBytes) {
 }
 
 for ($i = 0; $i -lt $WarmupRuns; $i++) {
-    & $binaryPath | Out-Null
+    & $binaryPath version | Out-Null
     if ($LASTEXITCODE -ne 0) {
         throw "Smoke warmup run $($i + 1) exited with code $LASTEXITCODE."
     }
 }
 
+$smokeData = Join-Path $outputDir "smoke-data"
+& $binaryPath --data-dir $smokeData generate -s rdp-password-spray --days 1 --employees 8 --warm-up-days 0 --seed 1 --bundle learner | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    throw "Phase 1 smoke: generate exited with code $LASTEXITCODE."
+}
+& $binaryPath --data-dir $smokeData validate last | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    throw "Phase 1 smoke: validate exited with code $LASTEXITCODE."
+}
+Remove-Item -Path $smokeData -Recurse -Force
+
 $samplesMs = [System.Collections.Generic.List[double]]::new($MeasureRuns)
 for ($i = 0; $i -lt $MeasureRuns; $i++) {
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
-    & $binaryPath | Out-Null
+    & $binaryPath version | Out-Null
     $sw.Stop()
     if ($LASTEXITCODE -ne 0) {
         throw "Smoke timed run $($i + 1) exited with code $LASTEXITCODE."
@@ -115,7 +126,7 @@ $summaryLines = @(
     "native_libs_bytes: $nativeSizeBytes",
     "cold_start_median_ms: $([Math]::Round($medianMs, 2))",
     "samples: $MeasureRuns",
-    "phase0_smoke: passed (process exit 0; Phase 1 CLI subcommands not implemented yet)"
+    "phase1_smoke: passed (version, generate, validate)"
 )
 
 $summaryPath = Join-Path $outputDir 'summary.txt'
