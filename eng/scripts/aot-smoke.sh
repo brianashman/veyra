@@ -53,6 +53,18 @@ SMOKE_DATA="${OUTPUT_DIR}/smoke-data"
 "${BINARY_PATH}" --data-dir "${SMOKE_DATA}" validate last >/dev/null
 rm -rf "${SMOKE_DATA}"
 
+# Determinism (QA-2): the Native AOT binary must reproduce the pinned canonical digests.
+while read -r SCENARIO SEED EMPLOYEES DAYS WARMUP EXPECTED; do
+  [[ -z "${SCENARIO}" || "${SCENARIO}" == \#* ]] && continue
+  DET_DATA="${OUTPUT_DIR}/determinism-data"
+  ACTUAL="$("${BINARY_PATH}" --data-dir "${DET_DATA}" --output json --progress none generate -s "${SCENARIO}" --seed "${SEED}" --employees "${EMPLOYEES}" --days "${DAYS}" --warm-up-days "${WARMUP}" --export native:evtx-xml | grep '"canonicalDigest"' | sed -E 's/.*"(sha256:[0-9a-f]+)".*/\1/')"
+  if [[ "${ACTUAL}" != "${EXPECTED}" ]]; then
+    echo "Determinism check failed for ${SCENARIO}: expected ${EXPECTED} but got ${ACTUAL}." >&2
+    exit 1
+  fi
+  rm -rf "${DET_DATA}"
+done < "${REPO_ROOT}/eng/determinism/golden-digests.txt"
+
 SAMPLES_FILE="$(mktemp)"
 trap 'rm -f "${SAMPLES_FILE}"' EXIT
 
@@ -85,7 +97,7 @@ binary: ${EXE_NAME}
 binary_bytes: ${BINARY_BYTES}
 cold_start_median_ms: ${MEDIAN_MS}
 samples: ${MEASURE_RUNS}
-phase1_smoke: passed (version, generate, validate)
+phase1_smoke: passed (version, generate, validate, golden digests)
 EOF
 
 cat "${SUMMARY_PATH}"

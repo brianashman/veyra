@@ -65,6 +65,7 @@ internal static class Text
                 case '>': builder.Append("&gt;"); break;
                 case '"': builder.Append("&quot;"); break;
                 case '\'': builder.Append("&apos;"); break;
+                case '\r': builder.Append("&#13;"); break;
                 default: builder.Append(c); break;
             }
         }

@@ -97,6 +97,19 @@ if ($LASTEXITCODE -ne 0) {
 }
 Remove-Item -Path $smokeData -Recurse -Force
 
+# Determinism (QA-2): the Native AOT binary must reproduce the pinned canonical digests.
+$goldenFile = Join-Path $repoRoot "eng/determinism/golden-digests.txt"
+foreach ($line in Get-Content $goldenFile) {
+    if ($line.Length -eq 0 -or $line.StartsWith("#")) { continue }
+    $p = $line.Split(" ")
+    $detData = Join-Path $outputDir "determinism-data"
+    $json = & $binaryPath --data-dir $detData --output json --progress none generate -s $p[0] --seed $p[1] --employees $p[2] --days $p[3] --warm-up-days $p[4] --export native:evtx-xml | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or $json.data.canonicalDigest -ne $p[5]) {
+        throw "Determinism check failed for $($p[0]): expected $($p[5]) but got $($json.data.canonicalDigest)."
+    }
+    Remove-Item -Path $detData -Recurse -Force
+}
+
 $samplesMs = [System.Collections.Generic.List[double]]::new($MeasureRuns)
 for ($i = 0; $i -lt $MeasureRuns; $i++) {
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -126,7 +139,7 @@ $summaryLines = @(
     "native_libs_bytes: $nativeSizeBytes",
     "cold_start_median_ms: $([Math]::Round($medianMs, 2))",
     "samples: $MeasureRuns",
-    "phase1_smoke: passed (version, generate, validate)"
+    "phase1_smoke: passed (version, generate, validate, golden digests)"
 )
 
 $summaryPath = Join-Path $outputDir 'summary.txt'

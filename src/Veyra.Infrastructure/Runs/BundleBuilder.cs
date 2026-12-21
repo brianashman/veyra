@@ -139,7 +139,7 @@ public static class BundleBuilder
                 }
             }
 
-            if (!allowVeyraFields && (text.Contains("veyra.record_id", StringComparison.Ordinal) || text.Contains("veyra.sink", StringComparison.Ordinal)))
+            if (!allowVeyraFields && (text.Contains("veyra.record_id", StringComparison.Ordinal) || text.Contains("veyra.sink", StringComparison.Ordinal) || text.Contains("\"veyra\":{", StringComparison.Ordinal)))
             {
                 findings.Add("veyra.* field in " + entry.FullName);
             }

@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -231,7 +232,7 @@ internal sealed class CsvFlatWriter : IFormatWriter
     public CsvFlatWriter(Stream stream)
     {
         _stream = stream;
-        _writer = new SepWriterOptions(Sep.New(',')) { WriteHeader = true, DisableColCountCheck = true }.To(stream);
+        _writer = new SepWriterOptions(Sep.New(',')) { WriteHeader = true, DisableColCountCheck = true, Escape = true }.To(new CrDroppingStream(stream));
     }
 
     public void Write(in FormatRecord record)
@@ -297,5 +298,65 @@ internal sealed class CsvFlatWriter : IFormatWriter
         }
 
         return Text.Utf8.GetString(buffer.WrittenSpan);
+    }
+}
+
+/// <summary>
+/// Drops carriage returns so CSV output has LF line endings on every OS (Sep writes the platform newline). Field values never
+/// contain raw CR: payloads are JSON-escaped and all other columns are single-line.
+/// </summary>
+internal sealed class CrDroppingStream : Stream
+{
+    private readonly Stream _inner;
+
+    public CrDroppingStream(Stream inner) => _inner = inner;
+
+    public override bool CanRead => false;
+
+    public override bool CanSeek => false;
+
+    public override bool CanWrite => true;
+
+    public override long Length => throw new NotSupportedException();
+
+    public override long Position
+    {
+        get => throw new NotSupportedException();
+        set => throw new NotSupportedException();
+    }
+
+    public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
+
+    public override void Write(ReadOnlySpan<byte> buffer)
+    {
+        int start = 0;
+        for (int i = 0; i < buffer.Length; i++)
+        {
+            if (buffer[i] == (byte)'\r')
+            {
+                _inner.Write(buffer[start..i]);
+                start = i + 1;
+            }
+        }
+
+        _inner.Write(buffer[start..]);
+    }
+
+    public override void Flush() => _inner.Flush();
+
+    public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+    public override void SetLength(long value) => throw new NotSupportedException();
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _inner.Dispose();
+        }
+
+        base.Dispose(disposing);
     }
 }
