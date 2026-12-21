@@ -94,7 +94,9 @@ Pass conditions:
 
 1. zero IL2xxx and IL3xxx warnings with `TrimmerSingleWarn=false`;
 2. the smoke program passes on each runtime identifier;
-3. binary size and cold-start time are recorded (baseline, no hard limit in Phase 0).
+3. binary size and cold-start time are recorded as a baseline. Phase 0 sets no limit. The product
+   target of at most 60 ms cold start ([architecture §9.8](01-architecture-overview.md#98-performance-and-memory-targets))
+   becomes a gate at the end of Phase 1 ([acceptance criteria P1-8](../roadmap/acceptance-criteria.md#42-phase-1-minimal-realistic-product)).
 
 **Continuous checks after Phase 0:**
 
