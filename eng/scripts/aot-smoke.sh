@@ -18,14 +18,16 @@ rm -rf "${OUTPUT_DIR}"
 mkdir -p "${OUTPUT_DIR}"
 
 SDK_VERSION="$(dotnet --version)"
+echo "Restoring in locked mode: ${PROJECT_PATH}"
+dotnet restore "${REPO_ROOT}/${PROJECT_PATH}" --locked-mode
+
 echo "Publishing Native AOT binary: ${PROJECT_PATH} (${RID}, ${CONFIGURATION})"
 dotnet publish "${REPO_ROOT}/${PROJECT_PATH}" \
   -c "${CONFIGURATION}" \
   -r "${RID}" \
+  --no-restore \
   -p:PublishAot=true \
   -p:TrimmerSingleWarn=false \
-  -p:RestorePackagesWithLockFile=false \
-  -p:RestoreLockedMode=false \
   -o "${OUTPUT_DIR}"
 
 if [[ "${RID}" == win-* ]]; then

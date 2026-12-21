@@ -38,15 +38,21 @@ if (Test-Path $outputDir) {
 New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
 
 $sdkVersion = (dotnet --version).Trim()
+$restoreArgs = @('restore', $resolvedProject, '--locked-mode')
+Write-Host "Restoring in locked mode: dotnet $($restoreArgs -join ' ')"
+& dotnet @restoreArgs
+if ($LASTEXITCODE -ne 0) {
+    throw "Locked restore failed with exit code $LASTEXITCODE."
+}
+
 $publishArgs = @(
     'publish',
     $resolvedProject,
     '-c', $Configuration,
     '-r', $Rid,
+    '--no-restore',
     '-p:PublishAot=true',
     '-p:TrimmerSingleWarn=false',
-    '-p:RestorePackagesWithLockFile=false',
-    '-p:RestoreLockedMode=false',
     '-o', $outputDir
 )
 
