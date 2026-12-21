@@ -84,7 +84,7 @@ Versions live only in [Directory.Packages.props](../../Directory.Packages.props)
 | Veyra.Infrastructure | Microsoft.Data.Sqlite, Microsoft.Extensions.Logging, Microsoft.Extensions.DependencyInjection, Serilog, Serilog.Sinks.File, Serilog.Extensions.Logging | PublicApiAnalyzers |
 | Veyra.Cli | System.CommandLine, Spectre.Console | – |
 | Veyra.Gui | Avalonia, Avalonia.Desktop, Avalonia.Fonts.Inter, Avalonia.Controls.DataGrid, Semi.Avalonia, Semi.Avalonia.DataGrid, Irihi.Ursa, Irihi.Ursa.Themes.Semi, CommunityToolkit.Mvvm, Dock.Avalonia, Dock.Avalonia.Themes.Fluent, Dock.Model.Mvvm, Avalonia.AvaloniaEdit, AvaloniaEdit.TextMate, ScottPlot.Avalonia | – |
-| Veyra.Tests | xunit.v3, Verify.XunitV3, AwesomeAssertions, Avalonia.Headless, NodaTime (oracle only) | – |
+| Veyra.Tests | xunit.v3, AwesomeAssertions, Avalonia.Headless, NodaTime (oracle only). Snapshot helper is in-house (owner decision OD-DEP-1) | – |
 | Veyra.Benchmarks | BenchmarkDotNet | – |
 
 The GUI packages are introduced in the phases that need them ([roadmap](../roadmap/roadmap.md)).

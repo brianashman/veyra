@@ -53,6 +53,8 @@
   </ItemGroup>
 
   <ItemGroup Label="Desktop GUI (Veyra.Gui, JIT; ADR-0015, ADR-0016, ADR-0017)">
+    <!-- Avalonia 12 depends on Avalonia.BuildServices (build-time telemetry): opt out with
+         AVALONIA_TELEMETRY_OPTOUT=1 (dependency evaluation section 7, policy TEL-1). -->
     <PackageVersion Include="Avalonia" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
@@ -71,14 +73,16 @@
   </ItemGroup>
 
   <ItemGroup Label="Tests and benchmarks (ADR-0018)">
-    <!-- Apache-2.0. xunit.v3 4.x runs on Microsoft.Testing.Platform v2 (global.json selects MTP). -->
+    <!-- Apache-2.0. xunit.v3 4.x runs on Microsoft.Testing.Platform v2 (global.json selects MTP).
+         Brings Microsoft.Testing.Extensions.Telemetry: opt out with TESTINGPLATFORM_TELEMETRY_OPTOUT=1
+         (dependency evaluation section 7, policy TEL-1). -->
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
-    <!-- MIT. Requires xunit.v3.extensibility.core >= 4.0.4. -->
-    <PackageVersion Include="Verify.XunitV3" Version="33.9.4" />
+    <!-- Verify.XunitV3 is intentionally absent: the Verify binaries carry an Open Source Maintenance
+         Fee EULA. Owner decision OD-DEP-1; the default is an in-house snapshot helper. -->
     <!-- Apache-2.0, no dependencies. Chosen over FluentAssertions 8.x (Xceed commercial license). -->
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
-    <!-- MIT. Used through HeadlessUnitTestSession; Avalonia.Headless.XUnit is NOT used because it
-         constrains xunit.v3.extensibility.core to [3.2.2, 4.0.0), which conflicts with Verify.XunitV3. -->
+    <!-- MIT. Used through HeadlessUnitTestSession; Avalonia.Headless.XUnit 12.2.2 is NOT used because it
+         constrains xunit.v3.extensibility.core to [3.2.2, 4.0.0), while xunit.v3 4.0.4 requires 4.0.4. -->
     <PackageVersion Include="Avalonia.Headless" Version="12.2.2" />
     <!-- Apache-2.0. Test-only oracle for Veyra's embedded time-zone rules; never referenced by product code. -->
     <PackageVersion Include="NodaTime" Version="3.3.7" />

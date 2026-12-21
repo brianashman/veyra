@@ -289,7 +289,7 @@ public interface ICanonicalDatasetWriter : IAsyncDisposable
 
 | ID | Test |
 |---|---|
-| EX-AT-01 | Golden snapshot tests per format and source family (Verify) |
+| EX-AT-01 | Golden snapshot tests per format and source family ([testing §4.4](../architecture/09-testing-and-validation.md#44-snapshot-and-golden-tests)) |
 | EX-AT-02 | Values identical across formats: for each golden record, every format's parsed values equal the canonical values |
 | EX-AT-03 | Canonical digests are identical on Windows, Linux, and macOS for the same determinism key |
 | EX-AT-04 | Learner bundle scanner finds no instructor files, labels, or `veyra.*` fields (unless the `enriched` profile was chosen explicitly) |

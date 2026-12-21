@@ -185,7 +185,7 @@ to differ from documentation. Windows event versions and field templates are exa
 2. **internal-consistency rules**, for example "4624 logon type 3 has `ProcessId` `0x0`
    and `ProcessName` `-`", or "4625 `Status` and `SubStatus` combinations are drawn from the
    documented table";
-3. **golden samples**: Verify snapshot tests of serialized records for each event kind and
+3. **golden samples**: snapshot tests of serialized records for each event kind and
    version ([testing](../architecture/09-testing-and-validation.md));
 4. **distribution checks**: per-source volume and mix targets (for example events per user
    per day, logon-type mix, DNS queries per host per hour) declared in the sensor profile
