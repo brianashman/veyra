@@ -13,6 +13,8 @@ export formats in three profiles, learner/instructor bundles, six validation rep
   (includes architecture/layering tests, determinism, pipeline, CLI-process, safety-scan tests).
 - Native AOT: `eng/scripts/aot-smoke.ps1 -Rid win-x64` publishes with **zero IL/AOT warnings**, 7.4 MB binary, **cold start
   median 14.9 ms** (`veyra version`, 20 runs; budget 60 ms), and the smoke now also runs `generate` + `validate` under AOT.
+- CI run 50881520065 on commit af64f5f: all 6 jobs green (build+test and AOT smoke on win-x64, linux-x64, osx-arm64). AOT cold start median
+  (version, 20 runs): win 17.9 ms, linux 9.7 ms, osx-arm64 19.6 ms; smoke runs generate + validate under AOT on all three.
 - Determinism: the same spec produces the same canonical digest in two runs, and the AOT binary and the JIT build produce the same
   digest (seed 7, 15 employees, 2 days). Different seeds differ.
 - Memory (P1-6/QA-3): 30 days, 60 employees (the Phase 1 maximum), 3 export formats: 233k records, 4.6 s, **peak working set about
@@ -25,7 +27,7 @@ export formats in three profiles, learner/instructor bundles, six validation rep
 
 ### Not verified / cannot be verified here (do not read these as passed)
 - QA-2/P1-5 determinism matrix across Windows, Linux, macOS and JIT/AOT: only win-x64 JIT vs AOT was compared. Needs CI.
-- AOT publish and cold start on linux-x64 and osx-arm64: not run. The new smoke steps in `aot-smoke.sh` are untested (`bash -n` only).
+- Cross-OS canonical digest equality (EX-AT-03): not compared; CI only ran the test suite and the AOT smoke per OS.
 - QA-1/P1-4 expert realism review: human review has not happened. Windows event templates, provider GUIDs, keyword masks, task numbers and
   Sysmon field layouts were written from memory of public documentation without a reference system (the VR items in
   `docs/specifications/telemetry-sources.md` remain open). Treat realism as unreviewed.
