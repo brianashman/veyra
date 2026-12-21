@@ -324,9 +324,11 @@ Veyra.Core.Scenarios.ResolvedAnswer.Value.init -> void
 Veyra.Core.Scenarios.RunGenerator
 Veyra.Core.Scenarios.RunSpecification
 Veyra.Core.Scenarios.RunSpecification.<Clone>$() -> Veyra.Core.Scenarios.RunSpecification!
+Veyra.Core.Scenarios.RunSpecification.AllowProjectedVersions.get -> bool
+Veyra.Core.Scenarios.RunSpecification.AllowProjectedVersions.init -> void
 Veyra.Core.Scenarios.RunSpecification.Days.get -> int
 Veyra.Core.Scenarios.RunSpecification.Days.init -> void
-Veyra.Core.Scenarios.RunSpecification.Deconstruct(out ulong Seed, out string! ScenarioId, out Veyra.Core.Primitives.SimInstant WindowStart, out int Days, out int Employees, out int WarmUpDays, out string? PostureId, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Parameters) -> void
+Veyra.Core.Scenarios.RunSpecification.Deconstruct(out ulong Seed, out string! ScenarioId, out Veyra.Core.Primitives.SimInstant WindowStart, out int Days, out int Employees, out int WarmUpDays, out string? PostureId, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Parameters, out bool AllowProjectedVersions) -> void
 Veyra.Core.Scenarios.RunSpecification.Employees.get -> int
 Veyra.Core.Scenarios.RunSpecification.Employees.init -> void
 Veyra.Core.Scenarios.RunSpecification.Equals(Veyra.Core.Scenarios.RunSpecification? other) -> bool
@@ -334,7 +336,7 @@ Veyra.Core.Scenarios.RunSpecification.Parameters.get -> System.Collections.Immut
 Veyra.Core.Scenarios.RunSpecification.Parameters.init -> void
 Veyra.Core.Scenarios.RunSpecification.PostureId.get -> string?
 Veyra.Core.Scenarios.RunSpecification.PostureId.init -> void
-Veyra.Core.Scenarios.RunSpecification.RunSpecification(ulong Seed, string! ScenarioId, Veyra.Core.Primitives.SimInstant WindowStart, int Days = 3, int Employees = 25, int WarmUpDays = 3, string? PostureId = null, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Parameters = default(System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!>)) -> void
+Veyra.Core.Scenarios.RunSpecification.RunSpecification(ulong Seed, string! ScenarioId, Veyra.Core.Primitives.SimInstant WindowStart, int Days = 3, int Employees = 25, int WarmUpDays = 3, string? PostureId = null, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Parameters = default(System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!>), bool AllowProjectedVersions = false) -> void
 Veyra.Core.Scenarios.RunSpecification.ScenarioId.get -> string!
 Veyra.Core.Scenarios.RunSpecification.ScenarioId.init -> void
 Veyra.Core.Scenarios.RunSpecification.Seed.get -> ulong
@@ -345,7 +347,7 @@ Veyra.Core.Scenarios.RunSpecification.WindowStart.get -> Veyra.Core.Primitives.S
 Veyra.Core.Scenarios.RunSpecification.WindowStart.init -> void
 Veyra.Core.Scenarios.RunSummary
 Veyra.Core.Scenarios.RunSummary.<Clone>$() -> Veyra.Core.Scenarios.RunSummary!
-Veyra.Core.Scenarios.RunSummary.Deconstruct(out Veyra.Core.Scenarios.RunSpecification! Specification, out Veyra.Core.Primitives.SimInstant WindowEnd, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Facts, out string! Organization, out string! DnsDomain, out long EngineItems, out Veyra.Core.Scenarios.ScenarioReport! Scenario) -> void
+Veyra.Core.Scenarios.RunSummary.Deconstruct(out Veyra.Core.Scenarios.RunSpecification! Specification, out Veyra.Core.Primitives.SimInstant WindowEnd, out System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Facts, out string! Organization, out string! DnsDomain, out long EngineItems, out Veyra.Core.Scenarios.ScenarioReport! Scenario, out System.Collections.Immutable.ImmutableArray<string!> ProjectedCatalogs) -> void
 Veyra.Core.Scenarios.RunSummary.DnsDomain.get -> string!
 Veyra.Core.Scenarios.RunSummary.DnsDomain.init -> void
 Veyra.Core.Scenarios.RunSummary.EngineItems.get -> long
@@ -355,7 +357,9 @@ Veyra.Core.Scenarios.RunSummary.Facts.get -> System.Collections.Immutable.Immuta
 Veyra.Core.Scenarios.RunSummary.Facts.init -> void
 Veyra.Core.Scenarios.RunSummary.Organization.get -> string!
 Veyra.Core.Scenarios.RunSummary.Organization.init -> void
-Veyra.Core.Scenarios.RunSummary.RunSummary(Veyra.Core.Scenarios.RunSpecification! Specification, Veyra.Core.Primitives.SimInstant WindowEnd, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Facts, string! Organization, string! DnsDomain, long EngineItems, Veyra.Core.Scenarios.ScenarioReport! Scenario) -> void
+Veyra.Core.Scenarios.RunSummary.ProjectedCatalogs.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Core.Scenarios.RunSummary.ProjectedCatalogs.init -> void
+Veyra.Core.Scenarios.RunSummary.RunSummary(Veyra.Core.Scenarios.RunSpecification! Specification, Veyra.Core.Primitives.SimInstant WindowEnd, System.Collections.Immutable.ImmutableArray<Veyra.Core.Scenarios.ScenarioFact!> Facts, string! Organization, string! DnsDomain, long EngineItems, Veyra.Core.Scenarios.ScenarioReport! Scenario, System.Collections.Immutable.ImmutableArray<string!> ProjectedCatalogs = default(System.Collections.Immutable.ImmutableArray<string!>)) -> void
 Veyra.Core.Scenarios.RunSummary.Scenario.get -> Veyra.Core.Scenarios.ScenarioReport!
 Veyra.Core.Scenarios.RunSummary.Scenario.init -> void
 Veyra.Core.Scenarios.RunSummary.Specification.get -> Veyra.Core.Scenarios.RunSpecification!

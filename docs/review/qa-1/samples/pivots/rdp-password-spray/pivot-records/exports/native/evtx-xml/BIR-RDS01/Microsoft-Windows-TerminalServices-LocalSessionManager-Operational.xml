@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Events>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System><Provider Name="Microsoft-Windows-TerminalServices-LocalSessionManager" Guid="{5D896912-022D-40AA-A3A8-4FA5515C76D7}" /><EventID>21</EventID><Version>0</Version><Level>4</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x1000000000000000</Keywords><TimeCreated SystemTime="2026-03-06T08:38:53.8005991Z" /><EventRecordID>7890</EventRecordID><Correlation /><Execution ProcessID="1268" ThreadID="8368" /><Channel>Microsoft-Windows-TerminalServices-LocalSessionManager/Operational</Channel><Computer>BIR-RDS01.corp.birchwood.internal</Computer><Security UserID="S-1-5-18" /></System><UserData><EventXML xmlns="Event_NS"><User>BIRCHWOOD\talia.lund</User><SessionID>5</SessionID><Address>198.51.100.207</Address></EventXML></UserData></Event>
+</Events>

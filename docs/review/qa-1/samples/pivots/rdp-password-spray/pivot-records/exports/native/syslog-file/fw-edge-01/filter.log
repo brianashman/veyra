@@ -1,0 +1,2 @@
+<134>Mar  3 19:55:27 fw-edge-01.birchwood.internal filterlog[26496]: 77,,,1000000103,igb0,match,pass,in,4,0x0,,119,53739,0,DF,6,tcp,52,198.51.100.85,10.20.1.15,59549,3389,0,S,3148269238,,64240,,mss;nop;wscale;nop;nop;sackOK
+<134>Mar  5 00:55:53 fw-edge-01.birchwood.internal filterlog[26496]: 77,,,1000000103,igb0,match,pass,in,4,0x0,,112,6920,0,DF,6,tcp,52,198.51.100.85,10.20.1.15,52134,3389,0,S,232274300,,64240,,mss;nop;wscale;nop;nop;sackOK

@@ -161,6 +161,17 @@ public static class RunService
         j.WriteEndObject();
         j.WriteNumber("elapsedSeconds", elapsed);
         j.WriteEndObject();
+        if (!summary.ProjectedCatalogs.IsDefaultOrEmpty)
+        {
+            j.WriteStartArray("projectedCatalogs");
+            foreach (string catalog in summary.ProjectedCatalogs)
+            {
+                j.WriteStringValue(catalog);
+            }
+
+            j.WriteEndArray();
+        }
+
         j.WriteStartObject("validation");
         j.WriteNumber("errors", errors);
         j.WriteNumber("warnings", warnings);
@@ -216,6 +227,10 @@ public static class RunService
         j.WriteNumber("warmUpDays", s.WarmUpDays);
         j.WriteEndObject();
         j.WriteString("sensorPosture", s.PostureId);
+        if (s.AllowProjectedVersions)
+        {
+            j.WriteBoolean("allowProjectedVersions", true);
+        }
         j.WriteString("noise", "realistic");
         j.WriteStartArray("exports");
         j.WriteStartObject();

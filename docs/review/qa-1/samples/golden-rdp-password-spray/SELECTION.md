@@ -1,0 +1,6 @@
+- `dns.zeek`: 200 records, 2 kinds
+- `firewall.pfsense`: 196 records, 2 kinds
+- `windows.security`: 165 records, 10 kinds
+- `windows.sysmon`: 162 records, 3 kinds
+- `windows.system`: 4 records, 4 kinds
+- `windows.terminalservices`: 69 records, 6 kinds

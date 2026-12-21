@@ -34,6 +34,7 @@ veyra
     --out : String
     --profile : String = native
   generate (aliases: gen)
+    --allow-projected-versions : Boolean
     --blueprint | -b : String = veyra.core/small-business
     --bundle : String[]
     --days : Int32 = 7

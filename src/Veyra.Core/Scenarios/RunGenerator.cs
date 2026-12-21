@@ -28,7 +28,8 @@ namespace Veyra.Core.Scenarios;
 /// <param name="WarmUpDays">Simulated days before the window, discarded from output (0 to 14).</param>
 /// <param name="PostureId">Sensor posture (<c>veyra.core/baseline-recommended</c>); null selects the blueprint's default.</param>
 /// <param name="Parameters">Scenario parameter overrides (name and value); empty uses the scenario's defaults.</param>
-public sealed record RunSpecification(ulong Seed, string ScenarioId, SimInstant WindowStart, int Days = 3, int Employees = 25, int WarmUpDays = 3, string? PostureId = null, ImmutableArray<ScenarioFact> Parameters = default)
+/// <param name="AllowProjectedVersions">Allows a window that ends more than 90 days after a catalog's curated horizon (VY2101); the run is then labeled as using projected versions.</param>
+public sealed record RunSpecification(ulong Seed, string ScenarioId, SimInstant WindowStart, int Days = 3, int Employees = 25, int WarmUpDays = 3, string? PostureId = null, ImmutableArray<ScenarioFact> Parameters = default, bool AllowProjectedVersions = false)
 {
     /// <summary>The blueprint identifier of Phase 1.</summary>
     public const string BlueprintId = "small-business";
@@ -45,6 +46,7 @@ public sealed record RunSpecification(ulong Seed, string ScenarioId, SimInstant 
 /// <param name="DnsDomain">Active Directory DNS name.</param>
 /// <param name="EngineItems">Number of scheduler items processed.</param>
 /// <param name="Scenario">The scenario report: timeline, expectations, detections, questions and the resolved answer key.</param>
+/// <param name="ProjectedCatalogs">Catalogs whose curated horizon the window passes by more than 90 days (only with <see cref="RunSpecification.AllowProjectedVersions"/>).</param>
 public sealed record RunSummary(
     RunSpecification Specification,
     SimInstant WindowEnd,
@@ -52,7 +54,8 @@ public sealed record RunSummary(
     string Organization,
     string DnsDomain,
     long EngineItems,
-    ScenarioReport Scenario);
+    ScenarioReport Scenario,
+    ImmutableArray<string> ProjectedCatalogs = default);
 
 /// <summary>Generates a run: world, behaviors, scenario, sensors, ordered output.</summary>
 public static class RunGenerator
@@ -110,6 +113,7 @@ public static class RunGenerator
         SimInstant windowEnd = windowStart + TimeSpan.FromDays(specification.Days);
         SimInstant simStart = windowStart - TimeSpan.FromDays(specification.WarmUpDays);
 
+        ImmutableArray<string> projected = CheckHorizons(parts, windowEnd, specification.AllowProjectedVersions);
         WorldModel world = SmallBusinessGenerator.Generate(specification.Seed, specification.Employees, parts, RunSpecification.BlueprintContentId, windowStart);
         EnvironmentBlueprint blueprint = world.Blueprint!;
         string postureId = specification.PostureId ?? blueprint.DefaultPosture;
@@ -165,7 +169,36 @@ public static class RunGenerator
 
         engine.Run(windowEnd, cancellation);
         ScenarioReport report = evaluator.BuildReport(definition, plan, world, postureId, posture, parts, windowStart, windowEnd);
-        return new RunSummary(specification, windowEnd, report.Facts, world.OrganizationName, world.DnsDomain, engine.ProcessedItems, report);
+        return new RunSummary(specification, windowEnd, report.Facts, world.OrganizationName, world.DnsDomain, engine.ProcessedItems, report, projected);
+    }
+
+    /// <summary>CT-4: a window that ends more than 90 days after a catalog's horizon needs <c>AllowProjectedVersions</c> (VY2101).</summary>
+    private static ImmutableArray<string> CheckHorizons(ContentModelParts parts, SimInstant windowEnd, bool allowProjected)
+    {
+        EnvironmentBlueprint blueprint = parts.Blueprints[RunSpecification.BlueprintContentId];
+        var end = DateOnly.FromDateTime(windowEnd.ToDateTimeUtc());
+        ImmutableArray<string>.Builder past = ImmutableArray.CreateBuilder<string>();
+        List<string> catalogs = [blueprint.WorkstationOsCatalog];
+        foreach (HostBlueprint server in blueprint.Servers)
+        {
+            catalogs.Add(server.OsCatalog);
+        }
+
+        foreach (string id in catalogs.Distinct())
+        {
+            OsBuildCatalog catalog = parts.OsCatalogs[id];
+            if (end > catalog.Horizon.AddDays(90))
+            {
+                if (!allowProjected)
+                {
+                    throw new ScenarioPlanningException("VY2101", $"The window ends on {end:yyyy-MM-dd}, more than 90 days after the curated horizon {catalog.Horizon:yyyy-MM-dd} of catalog {id}. Use a window that ends sooner, or allow projected versions (--allow-projected-versions); hosts then keep the newest curated builds.");
+                }
+
+                past.Add(id);
+            }
+        }
+
+        return past.ToImmutable();
     }
 
     private static void WireSensors(TelemetryRouter router, WorldModel world, WindowsRuntime runtime, SensorPosture posture, ContentModelParts parts, PlatformProfile platform, RandomStreamKey root, SimInstant simStart)

@@ -33,12 +33,13 @@ internal static class RunCommands
         var export = new Option<string[]>("--export") { Description = "Export as profile:format, for example native:evtx-xml (repeatable)" };
         var bundle = new Option<string[]>("--bundle") { Description = "Bundle to build after validation: learner or instructor (repeatable)" };
         var name = new Option<string>("--name") { Description = "Run name" };
+        var allowProjected = new Option<bool>("--allow-projected-versions") { Description = "Allow a window that ends more than 90 days after a catalog's curated horizon (VY2101)" };
         var param = new Option<string[]>("--param", "-p") { Description = "Scenario parameter as name=value, for example nights=3 (repeatable)" };
         var posture = new Option<string>("--posture") { Description = "Sensor posture (default: the blueprint's; see `veyra content list`)" };
         var dryRun = new Option<bool>("--dry-run") { Description = "Plan only: resolve inputs and print estimates" };
         var command = new Command("generate", "Plan and run a generation");
         command.Aliases.Add("gen");
-        foreach (Option o in new Option[] { blueprint, scenario, employees, days, warmUp, start, seed, export, bundle, name, posture, param, dryRun })
+        foreach (Option o in new Option[] { blueprint, scenario, employees, days, warmUp, start, seed, export, bundle, name, posture, param, allowProjected, dryRun })
         {
             command.Options.Add(o);
         }
@@ -125,7 +126,7 @@ internal static class RunCommands
                 parameters.Add(new ScenarioFact(paramName[(paramName.LastIndexOf('.') + 1)..], item[(eq + 1)..]));
             }
 
-            var spec = new RunSpecification(seedValue, scenarioId, windowStart, dayCount, employeeCount, warmUpDays, PostureOf(result.GetValue(posture)), parameters.ToImmutable());
+            var spec = new RunSpecification(seedValue, scenarioId, windowStart, dayCount, employeeCount, warmUpDays, PostureOf(result.GetValue(posture)), parameters.ToImmutable(), result.GetValue(allowProjected));
             string runName = result.GetValue(name) is { Length: > 0 } n ? n : BuiltInContent.Catalog.Scenarios.First(s => s.Name == scenarioId).Title;
             var request = new GenerateRequest(spec, runName, profile, [.. formats], NewRunId(), DateTimeOffset.UtcNow, Version.Text);
             (string specDigest, string key) = RunService.Keys(request);
@@ -168,7 +169,7 @@ internal static class RunCommands
             catch (ScenarioPlanningException ex)
             {
                 DeletePartial(ctx, request);
-                return ctx.Fail(Cmd, ex.Code == "VY3102" ? ExitCodes.Usage : ExitCodes.ValidationFailed, ex.Code, ex.Message[(ex.Code.Length + 2)..]);
+                return ctx.Fail(Cmd, ex.Code is "VY3102" or "VY2101" ? ExitCodes.Usage : ExitCodes.ValidationFailed, ex.Code, ex.Message[(ex.Code.Length + 2)..]);
             }
             finally
             {
@@ -835,7 +836,8 @@ internal static class SpecReader
             root.GetProperty("blueprint").GetProperty("parameters").GetProperty("employees").GetInt32(),
             window.GetProperty("warmUpDays").GetInt32(),
             root.TryGetProperty("sensorPosture", out JsonElement posture) ? posture.GetString() : null,
-            ReadParameters(root.GetProperty("scenarios")[0]));
+            ReadParameters(root.GetProperty("scenarios")[0]),
+            root.TryGetProperty("allowProjectedVersions", out JsonElement projected) && projected.GetBoolean());
     }
 }
 

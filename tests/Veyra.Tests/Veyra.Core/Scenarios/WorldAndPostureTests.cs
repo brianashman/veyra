@@ -24,7 +24,7 @@ public sealed class WorldAndPostureTests
     private static RecordingOutput Run(string scenario, string posture, int employees = 12, int days = 7, SimInstant? start = null, ulong seed = 3)
     {
         var output = new RecordingOutput();
-        RunGenerator.Generate(new RunSpecification(seed, scenario, start ?? _start, days, employees, 1, posture), BuiltInContent.Model, output);
+        RunGenerator.Generate(new RunSpecification(seed, scenario, start ?? _start, days, employees, 1, posture, AllowProjectedVersions: true), BuiltInContent.Model, output);
         return output;
     }
 

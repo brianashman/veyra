@@ -24,9 +24,14 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        if (args.Length >= 3 && args[0] == "review-package" && args[1] == "--out")
+        {
+            return ReviewPackage.Run(Path.GetFullPath(args[2]));
+        }
+
         if (args.Length == 0 || args[0] != "scale")
         {
-            Console.Error.WriteLine("usage: scale [--employees N] [--days N] [--scenario ID] [--seed N] [--formats evtx-xml,zeek-tsv,syslog-file] [--keep]");
+            Console.Error.WriteLine("usage: review-package --out DIR | scale [--employees N] [--days N] [--scenario ID] [--seed N] [--formats evtx-xml,zeek-tsv,syslog-file] [--keep]");
             return 2;
         }
 
