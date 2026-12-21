@@ -47,6 +47,9 @@ public sealed record RunSummary(
 /// <summary>Generates a run: world, behaviors, scenario, sensors, ordered output.</summary>
 public static class RunGenerator
 {
+    /// <summary>Gets the time zone of the generated organization.</summary>
+    public static Veyra.Core.Time.TimeZoneRules HeadquartersTimeZone => SmallBusinessGenerator.HeadquartersTimeZone;
+
     /// <summary>Runs the specification and writes records in final per-sink order to <paramref name="output"/>.</summary>
     /// <param name="specification">What to generate.</param>
     /// <param name="output">Receives sinks and records.</param>

@@ -16,6 +16,8 @@ namespace Veyra.Core.Environment;
 /// </summary>
 internal static class SmallBusinessGenerator
 {
+    public static readonly TimeZoneRules HeadquartersTimeZone = TimeZoneRules.FromPosix(new TimeZoneId("America/Chicago"), "CST6CDT,M3.2.0,M11.1.0");
+
     private static readonly string[] _firstNames =
     [
         "Maria", "James", "Priya", "Daniel", "Aisha", "Thomas", "Elena", "Marcus", "Sofia", "Kevin",
@@ -160,7 +162,7 @@ internal static class SmallBusinessGenerator
             $"corp.{slug}.internal",
             $"{slug}.example",
             domainSid,
-            TimeZoneRules.FromPosix(new TimeZoneId("America/Chicago"), "CST6CDT,M3.2.0,M11.1.0"),
+            HeadquartersTimeZone,
             string.Create(CultureInfo.InvariantCulture, $"203.0.113.{random.NextInt32(20, 200)}"),
             [.. hosts],
             [.. finalAccounts],

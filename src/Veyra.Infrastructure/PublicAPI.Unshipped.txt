@@ -1,1 +1,60 @@
 #nullable enable
+Veyra.Infrastructure.Runs.BundleBuilder
+Veyra.Infrastructure.Runs.BundleKind
+Veyra.Infrastructure.Runs.BundleKind.Instructor = 1 -> Veyra.Infrastructure.Runs.BundleKind
+Veyra.Infrastructure.Runs.BundleKind.Learner = 0 -> Veyra.Infrastructure.Runs.BundleKind
+Veyra.Infrastructure.Runs.DirectoryOutputStore
+Veyra.Infrastructure.Runs.DirectoryOutputStore.Create(string! relativePath) -> System.IO.Stream!
+Veyra.Infrastructure.Runs.DirectoryOutputStore.DirectoryOutputStore(string! root) -> void
+Veyra.Infrastructure.Runs.DirectoryRunLocation
+Veyra.Infrastructure.Runs.DirectoryRunLocation.DirectoryRunLocation(string! runsRoot) -> void
+Veyra.Infrastructure.Runs.DirectoryRunLocation.Open(string! folderName) -> Veyra.Exporters.IOutputStore!
+Veyra.Infrastructure.Runs.RunCatalog
+Veyra.Infrastructure.Runs.RunCatalog.Dispose() -> void
+Veyra.Infrastructure.Runs.RunCatalog.Find(string! idOrFolder) -> Veyra.Infrastructure.Runs.RunEntry?
+Veyra.Infrastructure.Runs.RunCatalog.List() -> System.Collections.Immutable.ImmutableArray<Veyra.Infrastructure.Runs.RunEntry!>
+Veyra.Infrastructure.Runs.RunCatalog.Reindex(string! runsRoot) -> int
+Veyra.Infrastructure.Runs.RunCatalog.Remove(string! runId) -> bool
+Veyra.Infrastructure.Runs.RunCatalog.Upsert(Veyra.Infrastructure.Runs.RunEntry! entry) -> void
+Veyra.Infrastructure.Runs.RunEntry
+Veyra.Infrastructure.Runs.RunEntry.<Clone>$() -> Veyra.Infrastructure.Runs.RunEntry!
+Veyra.Infrastructure.Runs.RunEntry.CanonicalDigest.get -> string!
+Veyra.Infrastructure.Runs.RunEntry.CanonicalDigest.init -> void
+Veyra.Infrastructure.Runs.RunEntry.CreatedAt.get -> string!
+Veyra.Infrastructure.Runs.RunEntry.CreatedAt.init -> void
+Veyra.Infrastructure.Runs.RunEntry.Days.get -> int
+Veyra.Infrastructure.Runs.RunEntry.Days.init -> void
+Veyra.Infrastructure.Runs.RunEntry.Deconstruct(out string! RunId, out string! Folder, out string! Name, out string! Scenario, out long Seed, out string! CreatedAt, out int Days, out int Employees, out long Records, out string! CanonicalDigest, out string! DeterminismKey, out int Errors, out int Warnings) -> void
+Veyra.Infrastructure.Runs.RunEntry.DeterminismKey.get -> string!
+Veyra.Infrastructure.Runs.RunEntry.DeterminismKey.init -> void
+Veyra.Infrastructure.Runs.RunEntry.Employees.get -> int
+Veyra.Infrastructure.Runs.RunEntry.Employees.init -> void
+Veyra.Infrastructure.Runs.RunEntry.Equals(Veyra.Infrastructure.Runs.RunEntry? other) -> bool
+Veyra.Infrastructure.Runs.RunEntry.Errors.get -> int
+Veyra.Infrastructure.Runs.RunEntry.Errors.init -> void
+Veyra.Infrastructure.Runs.RunEntry.Folder.get -> string!
+Veyra.Infrastructure.Runs.RunEntry.Folder.init -> void
+Veyra.Infrastructure.Runs.RunEntry.Name.get -> string!
+Veyra.Infrastructure.Runs.RunEntry.Name.init -> void
+Veyra.Infrastructure.Runs.RunEntry.Records.get -> long
+Veyra.Infrastructure.Runs.RunEntry.Records.init -> void
+Veyra.Infrastructure.Runs.RunEntry.RunEntry(string! RunId, string! Folder, string! Name, string! Scenario, long Seed, string! CreatedAt, int Days, int Employees, long Records, string! CanonicalDigest, string! DeterminismKey, int Errors, int Warnings) -> void
+Veyra.Infrastructure.Runs.RunEntry.RunId.get -> string!
+Veyra.Infrastructure.Runs.RunEntry.RunId.init -> void
+Veyra.Infrastructure.Runs.RunEntry.Scenario.get -> string!
+Veyra.Infrastructure.Runs.RunEntry.Scenario.init -> void
+Veyra.Infrastructure.Runs.RunEntry.Seed.get -> long
+Veyra.Infrastructure.Runs.RunEntry.Seed.init -> void
+Veyra.Infrastructure.Runs.RunEntry.Warnings.get -> int
+Veyra.Infrastructure.Runs.RunEntry.Warnings.init -> void
+Veyra.Infrastructure.Runs.RunFolder
+override Veyra.Infrastructure.Runs.RunEntry.Equals(object? obj) -> bool
+override Veyra.Infrastructure.Runs.RunEntry.GetHashCode() -> int
+override Veyra.Infrastructure.Runs.RunEntry.ToString() -> string!
+static Veyra.Infrastructure.Runs.BundleBuilder.Build(string! runDirectory, string! zipPath, Veyra.Infrastructure.Runs.BundleKind kind) -> int
+static Veyra.Infrastructure.Runs.BundleBuilder.ScanLearnerBundle(string! zipPath, bool allowVeyraFields) -> System.Collections.Immutable.ImmutableArray<string!>
+static Veyra.Infrastructure.Runs.RunCatalog.Open(string! path) -> Veyra.Infrastructure.Runs.RunCatalog!
+static Veyra.Infrastructure.Runs.RunEntry.operator !=(Veyra.Infrastructure.Runs.RunEntry? left, Veyra.Infrastructure.Runs.RunEntry? right) -> bool
+static Veyra.Infrastructure.Runs.RunEntry.operator ==(Veyra.Infrastructure.Runs.RunEntry? left, Veyra.Infrastructure.Runs.RunEntry? right) -> bool
+static Veyra.Infrastructure.Runs.RunFolder.Read(string! runDirectory) -> Veyra.Infrastructure.Runs.RunEntry!
+static Veyra.Infrastructure.Runs.RunFolder.Verify(string! runDirectory) -> System.Collections.Immutable.ImmutableArray<string!>

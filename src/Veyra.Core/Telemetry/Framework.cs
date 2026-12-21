@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Collections.Generic;
 using Veyra.Core.Primitives;
 using Veyra.Core.Randomness;
@@ -111,8 +112,15 @@ internal sealed class TelemetryRouter : IObservationSink
 
     public void Accept(in ObservationEnvelope observation)
     {
-        foreach (HostId host in observation.Payload.LocalHosts)
+        ImmutableArray<HostId> hosts = observation.Payload.LocalHosts;
+        for (int index = 0; index < hosts.Length; index++)
         {
+            HostId host = hosts[index];
+            if (index > 0 && hosts.IndexOf(host) < index)
+            {
+                continue;
+            }
+
             if (_hostSensors.TryGetValue(host.Value, out List<(ISensor Sensor, SensorContext Context)>? list))
             {
                 foreach ((ISensor sensor, SensorContext context) in list)

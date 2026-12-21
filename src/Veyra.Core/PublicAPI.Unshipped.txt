@@ -941,6 +941,7 @@ static Veyra.Core.Randomness.RandomStreamKey.operator /(Veyra.Core.Randomness.Ra
 static Veyra.Core.Randomness.RandomStreamKey.operator /(Veyra.Core.Randomness.RandomStreamKey parent, string! segment) -> Veyra.Core.Randomness.RandomStreamKey
 static Veyra.Core.Randomness.RandomStreamKey.operator ==(Veyra.Core.Randomness.RandomStreamKey left, Veyra.Core.Randomness.RandomStreamKey right) -> bool
 static Veyra.Core.Scenarios.RunGenerator.Generate(Veyra.Core.Scenarios.RunSpecification! specification, Veyra.Core.Telemetry.ISimulationOutput! output, System.Threading.CancellationToken cancellation = default(System.Threading.CancellationToken)) -> Veyra.Core.Scenarios.RunSummary!
+static Veyra.Core.Scenarios.RunGenerator.HeadquartersTimeZone.get -> Veyra.Core.Time.TimeZoneRules!
 static Veyra.Core.Scenarios.RunSpecification.operator !=(Veyra.Core.Scenarios.RunSpecification? left, Veyra.Core.Scenarios.RunSpecification? right) -> bool
 static Veyra.Core.Scenarios.RunSpecification.operator ==(Veyra.Core.Scenarios.RunSpecification? left, Veyra.Core.Scenarios.RunSpecification? right) -> bool
 static Veyra.Core.Scenarios.RunSummary.operator !=(Veyra.Core.Scenarios.RunSummary? left, Veyra.Core.Scenarios.RunSummary? right) -> bool

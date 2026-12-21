@@ -112,7 +112,7 @@ internal sealed class WindowsSecuritySensor : WindowsChannelSensor, ISensor
         }
         else if (a.DomainController == _hostId && !a.CountsAsNetworkLogon && a.AuthenticationPackage == "Kerberos" && _policy.KerberosAuthentication && a.AccountSid is not null)
         {
-            string ip = "::ffff:" + a.SourceAddress;
+            string ip = "::ffff:" + (a.SourceAddress == "-" ? _world.GetHost(a.TargetHost).IpAddress : a.SourceAddress);
             if (a.Outcome == LogonOutcome.Success)
             {
                 Emit(observation, context, 4768, 0, 14339, AuditSuccess, Fields(

@@ -1,1 +1,146 @@
 #nullable enable
+Veyra.Application.Runs.CheckResult
+Veyra.Application.Runs.CheckResult.<Clone>$() -> Veyra.Application.Runs.CheckResult!
+Veyra.Application.Runs.CheckResult.CheckResult(string! Id, string! Description, string! Severity, bool Passed, long Count, string! Detail) -> void
+Veyra.Application.Runs.CheckResult.Count.get -> long
+Veyra.Application.Runs.CheckResult.Count.init -> void
+Veyra.Application.Runs.CheckResult.Deconstruct(out string! Id, out string! Description, out string! Severity, out bool Passed, out long Count, out string! Detail) -> void
+Veyra.Application.Runs.CheckResult.Description.get -> string!
+Veyra.Application.Runs.CheckResult.Description.init -> void
+Veyra.Application.Runs.CheckResult.Detail.get -> string!
+Veyra.Application.Runs.CheckResult.Detail.init -> void
+Veyra.Application.Runs.CheckResult.Equals(Veyra.Application.Runs.CheckResult? other) -> bool
+Veyra.Application.Runs.CheckResult.Id.get -> string!
+Veyra.Application.Runs.CheckResult.Id.init -> void
+Veyra.Application.Runs.CheckResult.Passed.get -> bool
+Veyra.Application.Runs.CheckResult.Passed.init -> void
+Veyra.Application.Runs.CheckResult.Severity.get -> string!
+Veyra.Application.Runs.CheckResult.Severity.init -> void
+Veyra.Application.Runs.GenerateRequest
+Veyra.Application.Runs.GenerateRequest.<Clone>$() -> Veyra.Application.Runs.GenerateRequest!
+Veyra.Application.Runs.GenerateRequest.CreatedAt.get -> System.DateTimeOffset
+Veyra.Application.Runs.GenerateRequest.CreatedAt.init -> void
+Veyra.Application.Runs.GenerateRequest.Deconstruct(out Veyra.Core.Scenarios.RunSpecification! Specification, out string! Name, out string! Profile, out System.Collections.Immutable.ImmutableArray<string!> Formats, out string! RunId, out System.DateTimeOffset CreatedAt, out string! VeyraVersion) -> void
+Veyra.Application.Runs.GenerateRequest.Equals(Veyra.Application.Runs.GenerateRequest? other) -> bool
+Veyra.Application.Runs.GenerateRequest.Formats.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Application.Runs.GenerateRequest.Formats.init -> void
+Veyra.Application.Runs.GenerateRequest.GenerateRequest(Veyra.Core.Scenarios.RunSpecification! Specification, string! Name, string! Profile, System.Collections.Immutable.ImmutableArray<string!> Formats, string! RunId, System.DateTimeOffset CreatedAt, string! VeyraVersion) -> void
+Veyra.Application.Runs.GenerateRequest.Name.get -> string!
+Veyra.Application.Runs.GenerateRequest.Name.init -> void
+Veyra.Application.Runs.GenerateRequest.Profile.get -> string!
+Veyra.Application.Runs.GenerateRequest.Profile.init -> void
+Veyra.Application.Runs.GenerateRequest.RunId.get -> string!
+Veyra.Application.Runs.GenerateRequest.RunId.init -> void
+Veyra.Application.Runs.GenerateRequest.Specification.get -> Veyra.Core.Scenarios.RunSpecification!
+Veyra.Application.Runs.GenerateRequest.Specification.init -> void
+Veyra.Application.Runs.GenerateRequest.VeyraVersion.get -> string!
+Veyra.Application.Runs.GenerateRequest.VeyraVersion.init -> void
+Veyra.Application.Runs.GeneratedRun
+Veyra.Application.Runs.GeneratedRun.<Clone>$() -> Veyra.Application.Runs.GeneratedRun!
+Veyra.Application.Runs.GeneratedRun.Canonical.get -> Veyra.Exporters.CanonicalManifest!
+Veyra.Application.Runs.GeneratedRun.Canonical.init -> void
+Veyra.Application.Runs.GeneratedRun.Deconstruct(out string! RunId, out string! FolderName, out Veyra.Core.Scenarios.RunSummary! Summary, out Veyra.Exporters.CanonicalManifest! Canonical, out System.Collections.Immutable.ImmutableArray<Veyra.Application.Runs.ValidationReport!> Reports, out string! SpecDigest, out string! DeterminismKey, out double ElapsedSeconds) -> void
+Veyra.Application.Runs.GeneratedRun.DeterminismKey.get -> string!
+Veyra.Application.Runs.GeneratedRun.DeterminismKey.init -> void
+Veyra.Application.Runs.GeneratedRun.ElapsedSeconds.get -> double
+Veyra.Application.Runs.GeneratedRun.ElapsedSeconds.init -> void
+Veyra.Application.Runs.GeneratedRun.Equals(Veyra.Application.Runs.GeneratedRun? other) -> bool
+Veyra.Application.Runs.GeneratedRun.FolderName.get -> string!
+Veyra.Application.Runs.GeneratedRun.FolderName.init -> void
+Veyra.Application.Runs.GeneratedRun.GeneratedRun(string! RunId, string! FolderName, Veyra.Core.Scenarios.RunSummary! Summary, Veyra.Exporters.CanonicalManifest! Canonical, System.Collections.Immutable.ImmutableArray<Veyra.Application.Runs.ValidationReport!> Reports, string! SpecDigest, string! DeterminismKey, double ElapsedSeconds) -> void
+Veyra.Application.Runs.GeneratedRun.Reports.get -> System.Collections.Immutable.ImmutableArray<Veyra.Application.Runs.ValidationReport!>
+Veyra.Application.Runs.GeneratedRun.Reports.init -> void
+Veyra.Application.Runs.GeneratedRun.RunId.get -> string!
+Veyra.Application.Runs.GeneratedRun.RunId.init -> void
+Veyra.Application.Runs.GeneratedRun.SpecDigest.get -> string!
+Veyra.Application.Runs.GeneratedRun.SpecDigest.init -> void
+Veyra.Application.Runs.GeneratedRun.Summary.get -> Veyra.Core.Scenarios.RunSummary!
+Veyra.Application.Runs.GeneratedRun.Summary.init -> void
+Veyra.Application.Runs.IRunLocation
+Veyra.Application.Runs.IRunLocation.Open(string! folderName) -> Veyra.Exporters.IOutputStore!
+Veyra.Application.Runs.QuestionItem
+Veyra.Application.Runs.QuestionItem.<Clone>$() -> Veyra.Application.Runs.QuestionItem!
+Veyra.Application.Runs.QuestionItem.Answer.get -> string!
+Veyra.Application.Runs.QuestionItem.Answer.init -> void
+Veyra.Application.Runs.QuestionItem.Deconstruct(out string! Id, out string! Text, out string! Answer, out System.Collections.Immutable.ImmutableArray<string!> EvidenceSteps) -> void
+Veyra.Application.Runs.QuestionItem.Equals(Veyra.Application.Runs.QuestionItem? other) -> bool
+Veyra.Application.Runs.QuestionItem.EvidenceSteps.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Application.Runs.QuestionItem.EvidenceSteps.init -> void
+Veyra.Application.Runs.QuestionItem.Id.get -> string!
+Veyra.Application.Runs.QuestionItem.Id.init -> void
+Veyra.Application.Runs.QuestionItem.QuestionItem(string! Id, string! Text, string! Answer, System.Collections.Immutable.ImmutableArray<string!> EvidenceSteps) -> void
+Veyra.Application.Runs.QuestionItem.Text.get -> string!
+Veyra.Application.Runs.QuestionItem.Text.init -> void
+Veyra.Application.Runs.RunService
+Veyra.Application.Runs.ScenarioContent
+Veyra.Application.Runs.StepEvidence
+Veyra.Application.Runs.StepEvidence.<Clone>$() -> Veyra.Application.Runs.StepEvidence!
+Veyra.Application.Runs.StepEvidence.Count.get -> long
+Veyra.Application.Runs.StepEvidence.Count.init -> void
+Veyra.Application.Runs.StepEvidence.Deconstruct(out string! StepId, out string! FirstRecord, out string! LastRecord, out long Count) -> void
+Veyra.Application.Runs.StepEvidence.Equals(Veyra.Application.Runs.StepEvidence? other) -> bool
+Veyra.Application.Runs.StepEvidence.FirstRecord.get -> string!
+Veyra.Application.Runs.StepEvidence.FirstRecord.init -> void
+Veyra.Application.Runs.StepEvidence.LastRecord.get -> string!
+Veyra.Application.Runs.StepEvidence.LastRecord.init -> void
+Veyra.Application.Runs.StepEvidence.StepEvidence(string! StepId, string! FirstRecord, string! LastRecord, long Count) -> void
+Veyra.Application.Runs.StepEvidence.StepId.get -> string!
+Veyra.Application.Runs.StepEvidence.StepId.init -> void
+Veyra.Application.Runs.ValidationCollector
+Veyra.Application.Runs.ValidationCollector.BuildReports(Veyra.Core.Scenarios.RunSummary! summary) -> System.Collections.Immutable.ImmutableArray<Veyra.Application.Runs.ValidationReport!>
+Veyra.Application.Runs.ValidationCollector.Complete() -> void
+Veyra.Application.Runs.ValidationCollector.DeclareSink(Veyra.Core.Telemetry.SinkInfo! sink) -> void
+Veyra.Application.Runs.ValidationCollector.Evidence.get -> System.Collections.Immutable.ImmutableArray<Veyra.Application.Runs.StepEvidence!>
+Veyra.Application.Runs.ValidationCollector.RecordsPerSource.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
+Veyra.Application.Runs.ValidationCollector.ValidationCollector(Veyra.Core.Telemetry.ISimulationOutput! inner) -> void
+Veyra.Application.Runs.ValidationCollector.Write(Veyra.Core.Telemetry.SinkInfo! sink, Veyra.Core.Simulation.SequencedRecord<Veyra.Core.Telemetry.TelemetryRecord!> record, Veyra.Core.Telemetry.ProvenanceEntry! provenance) -> void
+Veyra.Application.Runs.ValidationReport
+Veyra.Application.Runs.ValidationReport.<Clone>$() -> Veyra.Application.Runs.ValidationReport!
+Veyra.Application.Runs.ValidationReport.Checks.get -> System.Collections.Immutable.ImmutableArray<Veyra.Application.Runs.CheckResult!>
+Veyra.Application.Runs.ValidationReport.Checks.init -> void
+Veyra.Application.Runs.ValidationReport.Deconstruct(out string! Name, out System.Collections.Immutable.ImmutableArray<Veyra.Application.Runs.CheckResult!> Checks) -> void
+Veyra.Application.Runs.ValidationReport.Equals(Veyra.Application.Runs.ValidationReport? other) -> bool
+Veyra.Application.Runs.ValidationReport.Errors.get -> int
+Veyra.Application.Runs.ValidationReport.Name.get -> string!
+Veyra.Application.Runs.ValidationReport.Name.init -> void
+Veyra.Application.Runs.ValidationReport.ValidationReport(string! Name, System.Collections.Immutable.ImmutableArray<Veyra.Application.Runs.CheckResult!> Checks) -> void
+Veyra.Application.Runs.ValidationReport.Warnings.get -> int
+const Veyra.Application.Runs.RunService.GeneratorEpoch = 1 -> int
+override Veyra.Application.Runs.CheckResult.Equals(object? obj) -> bool
+override Veyra.Application.Runs.CheckResult.GetHashCode() -> int
+override Veyra.Application.Runs.CheckResult.ToString() -> string!
+override Veyra.Application.Runs.GenerateRequest.Equals(object? obj) -> bool
+override Veyra.Application.Runs.GenerateRequest.GetHashCode() -> int
+override Veyra.Application.Runs.GenerateRequest.ToString() -> string!
+override Veyra.Application.Runs.GeneratedRun.Equals(object? obj) -> bool
+override Veyra.Application.Runs.GeneratedRun.GetHashCode() -> int
+override Veyra.Application.Runs.GeneratedRun.ToString() -> string!
+override Veyra.Application.Runs.QuestionItem.Equals(object? obj) -> bool
+override Veyra.Application.Runs.QuestionItem.GetHashCode() -> int
+override Veyra.Application.Runs.QuestionItem.ToString() -> string!
+override Veyra.Application.Runs.StepEvidence.Equals(object? obj) -> bool
+override Veyra.Application.Runs.StepEvidence.GetHashCode() -> int
+override Veyra.Application.Runs.StepEvidence.ToString() -> string!
+override Veyra.Application.Runs.ValidationReport.Equals(object? obj) -> bool
+override Veyra.Application.Runs.ValidationReport.GetHashCode() -> int
+override Veyra.Application.Runs.ValidationReport.ToString() -> string!
+static Veyra.Application.Runs.CheckResult.operator !=(Veyra.Application.Runs.CheckResult? left, Veyra.Application.Runs.CheckResult? right) -> bool
+static Veyra.Application.Runs.CheckResult.operator ==(Veyra.Application.Runs.CheckResult? left, Veyra.Application.Runs.CheckResult? right) -> bool
+static Veyra.Application.Runs.GenerateRequest.operator !=(Veyra.Application.Runs.GenerateRequest? left, Veyra.Application.Runs.GenerateRequest? right) -> bool
+static Veyra.Application.Runs.GenerateRequest.operator ==(Veyra.Application.Runs.GenerateRequest? left, Veyra.Application.Runs.GenerateRequest? right) -> bool
+static Veyra.Application.Runs.GeneratedRun.operator !=(Veyra.Application.Runs.GeneratedRun? left, Veyra.Application.Runs.GeneratedRun? right) -> bool
+static Veyra.Application.Runs.GeneratedRun.operator ==(Veyra.Application.Runs.GeneratedRun? left, Veyra.Application.Runs.GeneratedRun? right) -> bool
+static Veyra.Application.Runs.QuestionItem.operator !=(Veyra.Application.Runs.QuestionItem? left, Veyra.Application.Runs.QuestionItem? right) -> bool
+static Veyra.Application.Runs.QuestionItem.operator ==(Veyra.Application.Runs.QuestionItem? left, Veyra.Application.Runs.QuestionItem? right) -> bool
+static Veyra.Application.Runs.RunService.FolderName(Veyra.Application.Runs.GenerateRequest! request) -> string!
+static Veyra.Application.Runs.RunService.Generate(Veyra.Application.Runs.GenerateRequest! request, Veyra.Application.Runs.IRunLocation! location, System.Threading.CancellationToken cancellation = default(System.Threading.CancellationToken)) -> Veyra.Application.Runs.GeneratedRun!
+static Veyra.Application.Runs.RunService.Keys(Veyra.Application.Runs.GenerateRequest! request) -> (string! SpecDigest, string! DeterminismKey)
+static Veyra.Application.Runs.ScenarioContent.Briefing(Veyra.Core.Scenarios.RunSummary! summary, string! timeZoneName) -> string!
+static Veyra.Application.Runs.ScenarioContent.Misconfigurations(string! scenarioId) -> System.Collections.Immutable.ImmutableArray<(string! Id, string! Description)>
+static Veyra.Application.Runs.ScenarioContent.Questions(Veyra.Core.Scenarios.RunSummary! summary) -> System.Collections.Immutable.ImmutableArray<Veyra.Application.Runs.QuestionItem!>
+static Veyra.Application.Runs.ScenarioContent.Summary(string! scenarioId) -> string!
+static Veyra.Application.Runs.ScenarioContent.Title(string! scenarioId) -> string!
+static Veyra.Application.Runs.StepEvidence.operator !=(Veyra.Application.Runs.StepEvidence? left, Veyra.Application.Runs.StepEvidence? right) -> bool
+static Veyra.Application.Runs.StepEvidence.operator ==(Veyra.Application.Runs.StepEvidence? left, Veyra.Application.Runs.StepEvidence? right) -> bool
+static Veyra.Application.Runs.ValidationReport.operator !=(Veyra.Application.Runs.ValidationReport? left, Veyra.Application.Runs.ValidationReport? right) -> bool
+static Veyra.Application.Runs.ValidationReport.operator ==(Veyra.Application.Runs.ValidationReport? left, Veyra.Application.Runs.ValidationReport? right) -> bool
