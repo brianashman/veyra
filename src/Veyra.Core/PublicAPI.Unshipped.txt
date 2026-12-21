@@ -227,6 +227,40 @@ Veyra.Core.Randomness.RandomStreamKey.Equals(Veyra.Core.Randomness.RandomStreamK
 Veyra.Core.Randomness.RandomStreamKey.RandomStreamKey() -> void
 Veyra.Core.Randomness.RandomStreamKey.ToByteArray() -> byte[]!
 Veyra.Core.Randomness.RandomStreamKey.ToHexString() -> string!
+Veyra.Core.Simulation.ScheduleKey
+Veyra.Core.Simulation.ScheduleKey.CompareTo(Veyra.Core.Simulation.ScheduleKey other) -> int
+Veyra.Core.Simulation.ScheduleKey.Deconstruct(out Veyra.Core.Primitives.SimInstant Time, out long Sequence) -> void
+Veyra.Core.Simulation.ScheduleKey.Equals(Veyra.Core.Simulation.ScheduleKey other) -> bool
+Veyra.Core.Simulation.ScheduleKey.ScheduleKey() -> void
+Veyra.Core.Simulation.ScheduleKey.ScheduleKey(Veyra.Core.Primitives.SimInstant Time, long Sequence) -> void
+Veyra.Core.Simulation.ScheduleKey.Sequence.get -> long
+Veyra.Core.Simulation.ScheduleKey.Sequence.init -> void
+Veyra.Core.Simulation.ScheduleKey.Time.get -> Veyra.Core.Primitives.SimInstant
+Veyra.Core.Simulation.ScheduleKey.Time.init -> void
+Veyra.Core.Simulation.Scheduler<TItem>
+Veyra.Core.Simulation.Scheduler<TItem>.Count.get -> int
+Veyra.Core.Simulation.Scheduler<TItem>.NextTime.get -> Veyra.Core.Primitives.SimInstant?
+Veyra.Core.Simulation.Scheduler<TItem>.Schedule(Veyra.Core.Primitives.SimInstant time, TItem item) -> Veyra.Core.Simulation.ScheduleKey
+Veyra.Core.Simulation.Scheduler<TItem>.Scheduler() -> void
+Veyra.Core.Simulation.Scheduler<TItem>.TryDequeue(out Veyra.Core.Simulation.ScheduleKey key, out TItem item) -> bool
+Veyra.Core.Simulation.SequencedRecord<TRecord>
+Veyra.Core.Simulation.SequencedRecord<TRecord>.Deconstruct(out Veyra.Core.Primitives.RecordId Id, out Veyra.Core.Primitives.SimInstant WriteTime, out TRecord Record) -> void
+Veyra.Core.Simulation.SequencedRecord<TRecord>.Equals(Veyra.Core.Simulation.SequencedRecord<TRecord> other) -> bool
+Veyra.Core.Simulation.SequencedRecord<TRecord>.Id.get -> Veyra.Core.Primitives.RecordId
+Veyra.Core.Simulation.SequencedRecord<TRecord>.Id.init -> void
+Veyra.Core.Simulation.SequencedRecord<TRecord>.Record.get -> TRecord
+Veyra.Core.Simulation.SequencedRecord<TRecord>.Record.init -> void
+Veyra.Core.Simulation.SequencedRecord<TRecord>.SequencedRecord() -> void
+Veyra.Core.Simulation.SequencedRecord<TRecord>.SequencedRecord(Veyra.Core.Primitives.RecordId Id, Veyra.Core.Primitives.SimInstant WriteTime, TRecord Record) -> void
+Veyra.Core.Simulation.SequencedRecord<TRecord>.WriteTime.get -> Veyra.Core.Primitives.SimInstant
+Veyra.Core.Simulation.SequencedRecord<TRecord>.WriteTime.init -> void
+Veyra.Core.Simulation.SinkBuffer<TRecord>
+Veyra.Core.Simulation.SinkBuffer<TRecord>.AdvanceWatermark(Veyra.Core.Primitives.SimInstant now, System.Action<Veyra.Core.Simulation.SequencedRecord<TRecord>>! emit) -> void
+Veyra.Core.Simulation.SinkBuffer<TRecord>.FlushAll(System.Action<Veyra.Core.Simulation.SequencedRecord<TRecord>>! emit) -> void
+Veyra.Core.Simulation.SinkBuffer<TRecord>.NextSequence.get -> long
+Veyra.Core.Simulation.SinkBuffer<TRecord>.Pending.get -> int
+Veyra.Core.Simulation.SinkBuffer<TRecord>.SinkBuffer(Veyra.Core.Primitives.SinkId sink, long initialSequence = 0) -> void
+Veyra.Core.Simulation.SinkBuffer<TRecord>.Write(Veyra.Core.Primitives.SimInstant writeTime, TRecord record) -> void
 Veyra.Core.Time.LocalTimeResolution
 Veyra.Core.Time.LocalTimeResolution.Both = 3 -> Veyra.Core.Time.LocalTimeResolution
 Veyra.Core.Time.LocalTimeResolution.Earlier = 1 -> Veyra.Core.Time.LocalTimeResolution
@@ -363,6 +397,8 @@ override Veyra.Core.Primitives.WorldChangeId.ToString() -> string!
 override Veyra.Core.Randomness.RandomStreamKey.Equals(object? obj) -> bool
 override Veyra.Core.Randomness.RandomStreamKey.GetHashCode() -> int
 override Veyra.Core.Randomness.RandomStreamKey.ToString() -> string!
+override Veyra.Core.Simulation.ScheduleKey.GetHashCode() -> int
+override Veyra.Core.Simulation.SequencedRecord<TRecord>.GetHashCode() -> int
 override Veyra.Core.Time.TimeZoneId.GetHashCode() -> int
 override Veyra.Core.Time.TimeZoneId.ToString() -> string!
 override Veyra.Core.Time.TimeZoneRuleSegment.GetHashCode() -> int
@@ -620,6 +656,14 @@ static Veyra.Core.Randomness.RandomStreamKey.operator !=(Veyra.Core.Randomness.R
 static Veyra.Core.Randomness.RandomStreamKey.operator /(Veyra.Core.Randomness.RandomStreamKey parent, long ordinal) -> Veyra.Core.Randomness.RandomStreamKey
 static Veyra.Core.Randomness.RandomStreamKey.operator /(Veyra.Core.Randomness.RandomStreamKey parent, string! segment) -> Veyra.Core.Randomness.RandomStreamKey
 static Veyra.Core.Randomness.RandomStreamKey.operator ==(Veyra.Core.Randomness.RandomStreamKey left, Veyra.Core.Randomness.RandomStreamKey right) -> bool
+static Veyra.Core.Simulation.ScheduleKey.operator !=(Veyra.Core.Simulation.ScheduleKey left, Veyra.Core.Simulation.ScheduleKey right) -> bool
+static Veyra.Core.Simulation.ScheduleKey.operator <(Veyra.Core.Simulation.ScheduleKey left, Veyra.Core.Simulation.ScheduleKey right) -> bool
+static Veyra.Core.Simulation.ScheduleKey.operator <=(Veyra.Core.Simulation.ScheduleKey left, Veyra.Core.Simulation.ScheduleKey right) -> bool
+static Veyra.Core.Simulation.ScheduleKey.operator ==(Veyra.Core.Simulation.ScheduleKey left, Veyra.Core.Simulation.ScheduleKey right) -> bool
+static Veyra.Core.Simulation.ScheduleKey.operator >(Veyra.Core.Simulation.ScheduleKey left, Veyra.Core.Simulation.ScheduleKey right) -> bool
+static Veyra.Core.Simulation.ScheduleKey.operator >=(Veyra.Core.Simulation.ScheduleKey left, Veyra.Core.Simulation.ScheduleKey right) -> bool
+static Veyra.Core.Simulation.SequencedRecord<TRecord>.operator !=(Veyra.Core.Simulation.SequencedRecord<TRecord> left, Veyra.Core.Simulation.SequencedRecord<TRecord> right) -> bool
+static Veyra.Core.Simulation.SequencedRecord<TRecord>.operator ==(Veyra.Core.Simulation.SequencedRecord<TRecord> left, Veyra.Core.Simulation.SequencedRecord<TRecord> right) -> bool
 static Veyra.Core.Time.TimeZoneId.Utc.get -> Veyra.Core.Time.TimeZoneId
 static Veyra.Core.Time.TimeZoneId.operator !=(Veyra.Core.Time.TimeZoneId left, Veyra.Core.Time.TimeZoneId right) -> bool
 static Veyra.Core.Time.TimeZoneId.operator <(Veyra.Core.Time.TimeZoneId left, Veyra.Core.Time.TimeZoneId right) -> bool
@@ -664,6 +708,10 @@ static Veyra.Core.Validation.DiagnosticLocation.operator ==(Veyra.Core.Validatio
 ~override Veyra.Core.Primitives.SubnetId.Equals(object obj) -> bool
 ~override Veyra.Core.Primitives.TenantId.Equals(object obj) -> bool
 ~override Veyra.Core.Primitives.WorldChangeId.Equals(object obj) -> bool
+~override Veyra.Core.Simulation.ScheduleKey.Equals(object obj) -> bool
+~override Veyra.Core.Simulation.ScheduleKey.ToString() -> string
+~override Veyra.Core.Simulation.SequencedRecord<TRecord>.Equals(object obj) -> bool
+~override Veyra.Core.Simulation.SequencedRecord<TRecord>.ToString() -> string
 ~override Veyra.Core.Time.TimeZoneId.Equals(object obj) -> bool
 ~override Veyra.Core.Time.TimeZoneRuleSegment.Equals(object obj) -> bool
 ~override Veyra.Core.Time.TimeZoneRuleSegment.ToString() -> string
