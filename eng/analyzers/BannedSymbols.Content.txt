@@ -1,0 +1,4 @@
+T:YamlDotNet.Serialization.Deserializer;Use YamlDotNet.Core.Parser event stream only (A-8); reflection deserialization is incompatible with Native AOT
+T:YamlDotNet.Serialization.DeserializerBuilder;Use YamlDotNet.Core.Parser event stream only (A-8); reflection deserialization is incompatible with Native AOT
+T:YamlDotNet.Serialization.Serializer;Use YamlDotNet.Core.Parser event stream only (A-8); reflection serialization is incompatible with Native AOT
+T:YamlDotNet.Serialization.SerializerBuilder;Use YamlDotNet.Core.Parser event stream only (A-8); reflection serialization is incompatible with Native AOT

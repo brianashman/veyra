@@ -1,0 +1,106 @@
+# Generated from docs/architecture/10-agent-ownership.md section 3.
+# Placeholder GitHub team handles (@veyra/ag-XX) should be mapped to real teams
+# once the repository is hosted on GitHub.
+# Last matching pattern wins in GitHub CODEOWNERS.
+
+# Build, platform, CI, and policy (AG-01)
+/Directory.*.props @veyra/ag-01 @veyra/owner
+/Directory.Packages.props @veyra/ag-01
+/global.json @veyra/ag-01 @veyra/owner
+/.editorconfig @veyra/ag-01 @veyra/owner
+/eng/ @veyra/ag-01 @veyra/owner
+/.github/workflows/ @veyra/ag-01 @veyra/owner
+
+# Veyra.Core foundations (AG-02; required reviewer: AG-04)
+/src/Veyra.Core/Primitives/ @veyra/ag-02 @veyra/ag-04
+/src/Veyra.Core/Time/ @veyra/ag-02 @veyra/ag-04
+/src/Veyra.Core/Randomness/ @veyra/ag-02 @veyra/ag-04
+/src/Veyra.Core/Text/ @veyra/ag-02 @veyra/ag-04
+/src/Veyra.Core/Validation/ @veyra/ag-02 @veyra/ag-04
+
+# Veyra.Core world and environment (AG-03; required reviewer: AG-04)
+/src/Veyra.Core/World/ @veyra/ag-03 @veyra/ag-04
+/src/Veyra.Core/Environment/ @veyra/ag-03 @veyra/ag-04
+
+# Veyra.Core simulation, behaviors, observations, correlation, frameworks (AG-04)
+/src/Veyra.Core/Simulation/ @veyra/ag-04
+/src/Veyra.Core/Behaviors/ @veyra/ag-04
+/src/Veyra.Core/Observations/ @veyra/ag-04
+/src/Veyra.Core/Correlation/ @veyra/ag-04 @veyra/ag-19
+/src/Veyra.Core/Telemetry/ @veyra/ag-04 @veyra/ag-11 @veyra/ag-18
+/src/Veyra.Core/Evidence/ @veyra/ag-04 @veyra/ag-11 @veyra/ag-18
+
+# Veyra.Core Windows/AD and Endpoint (AG-05; required reviewer: AG-19)
+/src/Veyra.Core/Platforms/Windows/ @veyra/ag-05 @veyra/ag-19
+/src/Veyra.Core/Telemetry/Windows/ @veyra/ag-05 @veyra/ag-19
+/src/Veyra.Core/Telemetry/Endpoint/ @veyra/ag-05 @veyra/ag-19
+
+# Veyra.Core Network, Linux, Web, Mail (AG-06; required reviewers: AG-19, AG-05 for IIS/MS mail)
+/src/Veyra.Core/Platforms/Network/ @veyra/ag-06 @veyra/ag-19
+/src/Veyra.Core/Platforms/Linux/ @veyra/ag-06 @veyra/ag-19
+/src/Veyra.Core/Platforms/Web/ @veyra/ag-06 @veyra/ag-19 @veyra/ag-05
+/src/Veyra.Core/Platforms/Mail/ @veyra/ag-06 @veyra/ag-19 @veyra/ag-05
+/src/Veyra.Core/Telemetry/Network/ @veyra/ag-06 @veyra/ag-19
+/src/Veyra.Core/Telemetry/Linux/ @veyra/ag-06 @veyra/ag-19
+/src/Veyra.Core/Telemetry/Web/ @veyra/ag-06 @veyra/ag-19 @veyra/ag-05
+/src/Veyra.Core/Telemetry/Mail/ @veyra/ag-06 @veyra/ag-19 @veyra/ag-05
+
+# Veyra.Core Cloud (AG-07; required reviewer: AG-19)
+/src/Veyra.Core/Platforms/Cloud/ @veyra/ag-07 @veyra/ag-19
+/src/Veyra.Core/Telemetry/Cloud/ @veyra/ag-07 @veyra/ag-19
+
+# Veyra.Core Scenarios (AG-08; required reviewer: AG-19)
+/src/Veyra.Core/Scenarios/ @veyra/ag-08 @veyra/ag-19
+
+# Concrete evidence stores and renderers (AG-18; required reviewer: AG-19)
+/src/Veyra.Core/Evidence/*/ @veyra/ag-18 @veyra/ag-19
+
+# Definitions and Content system (AG-09; required reviewer: AG-19 for lint and limits)
+/src/Veyra.Core/Definitions/ @veyra/ag-09
+/src/Veyra.Content/ @veyra/ag-09 @veyra/ag-19
+/schemas/ @veyra/ag-09 @veyra/ag-19
+
+# Built-in content pack (AG-10; required reviewer: AG-19 for scenarios/activities/assets)
+/content/packs/veyra.core/ @veyra/ag-10 @veyra/ag-19
+
+# Exporters (AG-11)
+/src/Veyra.Exporters/ @veyra/ag-11
+
+# Application services (AG-12, with feature folders owned by AG-09, AG-16, AG-17)
+/src/Veyra.Application/ @veyra/ag-12 @veyra/ag-14 @veyra/ag-15
+/src/Veyra.Application/Content/ @veyra/ag-09
+/src/Veyra.Application/Workbench/ @veyra/ag-16
+/src/Veyra.Application/Learn/ @veyra/ag-16
+/src/Veyra.Application/Replay/ @veyra/ag-17
+
+# Infrastructure (AG-13; required reviewer: AG-12)
+/src/Veyra.Infrastructure/ @veyra/ag-13 @veyra/ag-12
+
+# Replay (AG-17; required reviewer: AG-19 for safety guards)
+/src/Veyra.Replay/ @veyra/ag-17 @veyra/ag-19
+
+# CLI (AG-14; required reviewers: AG-16 for workbench/challenge, AG-17 for replay)
+/src/Veyra.Cli/ @veyra/ag-14 @veyra/ag-16 @veyra/ag-17
+
+# GUI (AG-15 shell/design system, AG-16 workbench/learn, AG-17 replay reviewer)
+/src/Veyra.Gui/ @veyra/ag-15
+/src/Veyra.Gui/Features/Replay/ @veyra/ag-15 @veyra/ag-17
+/src/Veyra.Gui/Features/Workbench/ @veyra/ag-16 @veyra/ag-15
+/src/Veyra.Gui/Features/Learn/ @veyra/ag-16 @veyra/ag-15
+
+# Tests and benchmarks
+/tests/Veyra.Tests/Architecture/ @veyra/ag-01
+/tests/Veyra.Tests/Aot/ @veyra/ag-01
+/tests/Veyra.Tests/TestInfrastructure/ @veyra/ag-19
+/tests/Veyra.Tests/Realism/ @veyra/ag-19
+/tests/Veyra.Tests/Safety/ @veyra/ag-19
+/tests/Veyra.Tests/Fuzz/ @veyra/ag-19
+/tests/Veyra.Tests/Determinism/ @veyra/ag-02 @veyra/ag-19
+/tests/fixtures/ @veyra/ag-19
+/benchmarks/ @veyra/ag-19
+
+# Documentation
+/docs/architecture/ @veyra/ag-01 @veyra/ag-19
+/docs/specifications/ @veyra/ag-01 @veyra/ag-19
+/docs/adr/ @veyra/owner
+/docs/roadmap/ @veyra/owner @veyra/ag-01 @veyra/ag-19

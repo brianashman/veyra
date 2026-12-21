@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Veyra.Core/Veyra.Core.csproj" />
+    <ProjectReference Include="../Veyra.Content/Veyra.Content.csproj" />
+    <ProjectReference Include="../Veyra.Exporters/Veyra.Exporters.csproj" />
+    <ProjectReference Include="../Veyra.Replay/Veyra.Replay.csproj" />
+    <ProjectReference Include="../Veyra.Application/Veyra.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="Serilog.Extensions.Logging" />
+  </ItemGroup>
+</Project>

@@ -100,6 +100,10 @@
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)eng/analyzers/BannedSymbols.CoreIsolation.txt" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Veyra.Content'" Label="Content AOT guard (A-8)">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)eng/analyzers/BannedSymbols.Content.txt" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(VeyraTracksPublicApi)' == 'true'" Label="Public API tracking (build-time analyzer only)">
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
     <AdditionalFiles Include="PublicAPI.Shipped.txt" Condition="Exists('PublicAPI.Shipped.txt')" />

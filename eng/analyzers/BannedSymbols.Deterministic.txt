@@ -47,3 +47,4 @@ T:System.IO.FileSystemWatcher;IO-free project; use the stream abstractions suppl
 M:System.IO.Path.GetTempPath;IO-free project; Veyra.Infrastructure owns paths
 M:System.IO.Path.GetTempFileName;IO-free project; Veyra.Infrastructure owns paths
 M:System.IO.Path.GetFullPath(System.String);IO-free project; paths are virtual and relative
+F:System.Text.RegularExpressions.RegexOptions.Compiled;Use [GeneratedRegex]; RegexOptions.Compiled cannot generate code under Native AOT and falls back to the interpreter

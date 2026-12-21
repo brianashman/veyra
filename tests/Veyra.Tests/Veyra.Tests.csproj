@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Veyra.Core/Veyra.Core.csproj" />
+    <ProjectReference Include="../../src/Veyra.Content/Veyra.Content.csproj" />
+    <ProjectReference Include="../../src/Veyra.Exporters/Veyra.Exporters.csproj" />
+    <ProjectReference Include="../../src/Veyra.Replay/Veyra.Replay.csproj" />
+    <ProjectReference Include="../../src/Veyra.Application/Veyra.Application.csproj" />
+    <ProjectReference Include="../../src/Veyra.Infrastructure/Veyra.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/Veyra.Cli/Veyra.Cli.csproj" />
+    <ProjectReference Include="../../src/Veyra.Gui/Veyra.Gui.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="Avalonia.Headless" />
+    <PackageReference Include="NodaTime" />
+  </ItemGroup>
+</Project>

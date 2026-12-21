@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Veyra.Core/Veyra.Core.csproj" />
+    <ProjectReference Include="../../src/Veyra.Content/Veyra.Content.csproj" />
+    <ProjectReference Include="../../src/Veyra.Exporters/Veyra.Exporters.csproj" />
+    <ProjectReference Include="../../src/Veyra.Application/Veyra.Application.csproj" />
+    <ProjectReference Include="../../src/Veyra.Infrastructure/Veyra.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Veyra.Application/Veyra.Application.csproj" />
+    <Project Path="src/Veyra.Cli/Veyra.Cli.csproj" />
+    <Project Path="src/Veyra.Content/Veyra.Content.csproj" />
+    <Project Path="src/Veyra.Core/Veyra.Core.csproj" />
+    <Project Path="src/Veyra.Exporters/Veyra.Exporters.csproj" />
+    <Project Path="src/Veyra.Gui/Veyra.Gui.csproj" />
+    <Project Path="src/Veyra.Infrastructure/Veyra.Infrastructure.csproj" />
+    <Project Path="src/Veyra.Replay/Veyra.Replay.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Veyra.Tests/Veyra.Tests.csproj" />
+  </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Veyra.Benchmarks/Veyra.Benchmarks.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,87 @@
+# Veyra nightly verification workflow.
+# Policy TEL-1: telemetry opt-out variables are set at workflow level.
+# Policy TEL-3: runner egress should allow only the NuGet feed during restore and
+# deny outbound network access during build, test, and smoke runs.
+
+name: Nightly
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CI: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  matrix:
+    name: Determinism & AOT matrix (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: macos-latest
+            rid: osx-arm64
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK from global.json
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Install Linux Native AOT prerequisites
+        if: matrix.rid == 'linux-x64'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang zlib1g-dev
+
+      - name: Restore solution (locked mode)
+        run: dotnet restore Veyra.slnx --locked-mode
+
+      - name: Build solution (Release)
+        run: dotnet build Veyra.slnx --no-restore -c Release
+
+      - name: Run determinism matrix (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./eng/scripts/determinism-matrix.ps1 -Rid ${{ matrix.rid }} -Configuration Release
+
+      - name: Run determinism matrix (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: ./eng/scripts/determinism-matrix.sh "${{ matrix.rid }}" Release
+
+      - name: Run AOT publish and smoke check (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./eng/scripts/aot-smoke.ps1 -Rid ${{ matrix.rid }}
+
+      - name: Run AOT publish and smoke check (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: ./eng/scripts/aot-smoke.sh "${{ matrix.rid }}"
+
+      - name: Run fuzz tests
+        run: dotnet test --project tests/Veyra.Tests/Veyra.Tests.csproj --no-build -c Release -- --filter-trait "Category=Fuzz"
+
+      - name: Upload nightly artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-${{ matrix.rid }}
+          path: |
+            artifacts/aot/${{ matrix.rid }}/summary.txt
+            artifacts/determinism/${{ matrix.rid }}.json
+          if-no-files-found: ignore
