@@ -1,0 +1,22 @@
+apiVersion: veyra/v1
+kind: Dataset
+metadata:
+  id: veyra.core/job-titles.small-business
+  description: Job titles of a small professional-services business.
+spec:
+  file: job-titles.small-business.tsv
+  columns:
+    - name: value
+      type: string
+    - name: weight
+      type: double
+  weightColumn: weight
+  provenance:
+    source: Authored for Veyra. Fictional values written by the content team.
+    license: TBD-by-owner
+    retrieved: 2026-12-21
+    transformation: Weights are rank-based (1000 / (rank + 6)) and illustrative, not statistics.
+    reviewer: pending
+  limits:
+    rows:
+      max: 1000

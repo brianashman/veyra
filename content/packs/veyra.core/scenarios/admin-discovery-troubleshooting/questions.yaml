@@ -1,0 +1,28 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/admin-discovery-troubleshooting/questions
+spec:
+  scenario: veyra.core/admin-discovery-troubleshooting
+  questions:
+    - id: Q1
+      text: "Which account ran the discovery commands?"
+      answer: "{administrator_account}"
+      evidence:
+        - troubleshooting-commands
+    - id: Q2
+      text: "From which host did the account connect to the remote desktop server?"
+      answer: "{source_host}"
+      evidence:
+        - admin-remote-session
+    - id: Q3
+      text: "Is this activity malicious? Justify your answer using the source host, the account and the time."
+      answer: "{root_cause}"
+      evidence:
+        - admin-remote-session
+        - troubleshooting-commands
+    - id: Q4
+      text: "Which commands were run?"
+      answer: "ipconfig, nslookup, nltest, whoami, net, ping, systeminfo"
+      evidence:
+        - troubleshooting-commands

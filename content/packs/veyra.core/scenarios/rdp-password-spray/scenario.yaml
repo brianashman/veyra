@@ -1,0 +1,15 @@
+apiVersion: veyra/v1
+kind: Scenario
+metadata:
+  id: veyra.core/rdp-password-spray
+  title: Exposed RDP password spray
+spec:
+  summary: An adversary sprays a few common password patterns across many accounts through a Remote Desktop gateway exposed to the Internet and logs on with one weak account.
+  family: password-spraying
+  difficulty: 2
+  implementation: builtin
+  blueprint: veyra.core/small-business
+  misconfigurations:
+    - exposed-rdp
+    - weak-password-pattern
+    - no-source-restriction

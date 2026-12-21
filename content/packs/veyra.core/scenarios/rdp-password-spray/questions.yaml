@@ -1,0 +1,42 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/rdp-password-spray/questions
+spec:
+  scenario: veyra.core/rdp-password-spray
+  questions:
+    - id: Q1
+      text: "Which external IP address generated the repeated failed logons against many different accounts?"
+      answer: "{source_address}"
+      evidence:
+        - password-guess
+    - id: Q2
+      text: "Which host did the failed logons target?"
+      answer: "{target_host}"
+      evidence:
+        - password-guess
+    - id: Q3
+      text: "Which account was compromised by the spray?"
+      answer: "{compromised_account}"
+      evidence:
+        - credential-success
+    - id: Q4
+      text: "At what time (UTC) did the first successful logon from the attacking address occur?"
+      answer: "{first_success}"
+      evidence:
+        - credential-success
+    - id: Q5
+      text: "From which external address did the operator later connect with the compromised account?"
+      answer: "{operator_address}"
+      evidence:
+        - interactive-login
+    - id: Q6
+      text: "Which MITRE ATT&CK sub-technique does the failed-logon pattern match?"
+      answer: "{technique}"
+      evidence:
+        - password-guess
+    - id: Q7
+      text: "Which commands did the operator run after logging on?"
+      answer: "whoami, hostname, ipconfig /all, net user"
+      evidence:
+        - discovery

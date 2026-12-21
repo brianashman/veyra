@@ -9,7 +9,7 @@
   </ItemGroup>
 
   <ItemGroup Condition="Exists('../../content/packs/veyra.core')">
-    <EmbeddedResource Include="../../content/packs/veyra.core/**">
+    <EmbeddedResource Include="../../content/packs/veyra.core/**" WithCulture="false">
       <LogicalName>$([System.String]::Copy('%(RecursiveDir)%(Filename)%(Extension)').Replace('\', '/'))</LogicalName>
     </EmbeddedResource>
   </ItemGroup>

@@ -9,7 +9,6 @@ using Spectre.Console;
 using Veyra.Application.Runs;
 using Veyra.Core.Primitives;
 using Veyra.Core.Scenarios;
-using Veyra.Exporters;
 using Veyra.Infrastructure.Runs;
 
 namespace Veyra.Cli.Commands;
@@ -166,7 +165,7 @@ internal static class InfoCommands
 
             var spec = new RunSpecification(1, scenarioId, SimInstant.FromUtc(2026, 3, 2, 6, 0, 0), 3, 12, 1);
             var collector = new ValidationCollector(new NullOutput());
-            RunSummary summary = RunGenerator.Generate(spec, collector);
+            RunSummary summary = RunGenerator.Generate(spec, BuiltInContent.Datasets, collector);
             int errors = collector.BuildReports(summary).Sum(r => r.Errors);
             return ctx.Ok(
                 "scenario test",
@@ -181,72 +180,6 @@ internal static class InfoCommands
         command.Subcommands.Add(list);
         command.Subcommands.Add(show);
         command.Subcommands.Add(test);
-        return command;
-    }
-
-    public static Command Content(GlobalOptions globals)
-    {
-        var command = new Command("content", "Content packs");
-        var list = new Command("list", "List content");
-        list.SetAction(result =>
-        {
-            CliContext ctx = globals.Context(result);
-            return ctx.Ok(
-                "content list",
-                j =>
-                {
-                    j.WriteStartArray("packs");
-                    j.WriteStartObject();
-                    j.WriteString("id", "veyra.core");
-                    j.WriteString("version", "1.0.0-phase1");
-                    j.WriteString("source", "builtin");
-                    j.WriteStartArray("scenarios");
-                    foreach (string id in ScenarioIds.All)
-                    {
-                        j.WriteStringValue(id);
-                    }
-
-                    j.WriteEndArray();
-                    j.WriteStartArray("sources");
-                    foreach (string source in _sources)
-                    {
-                        j.WriteStringValue(source);
-                    }
-
-                    j.WriteEndArray();
-                    j.WriteStartArray("formats");
-                    foreach (string format in ExportFormatIds.All)
-                    {
-                        j.WriteStringValue(format);
-                    }
-
-                    j.WriteEndArray();
-                    j.WriteEndObject();
-                    j.WriteEndArray();
-                },
-                () =>
-                {
-                    ctx.Console.WriteLine("veyra.core 1.0.0-phase1 (builtin; data tables are compiled into the library in Phase 1)");
-                    ctx.Console.WriteLine("  scenarios: " + string.Join(", ", ScenarioIds.All));
-                    ctx.Console.WriteLine("  sources:   " + string.Join(", ", _sources));
-                    ctx.Console.WriteLine("  formats:   " + string.Join(", ", ExportFormatIds.All));
-                });
-        });
-        var validate = new Command("validate", "Validate packs or a folder (Phase 1: the built-in pack only)");
-        var path = new Argument<string?>("path") { Arity = ArgumentArity.ZeroOrOne };
-        validate.Arguments.Add(path);
-        validate.SetAction(result =>
-        {
-            CliContext ctx = globals.Context(result);
-            if (result.GetValue(path) is { Length: > 0 } p)
-            {
-                return ctx.Fail("content validate", ExitCodes.Usage, "VY2011", "Loading external content packs is not part of Phase 1: " + p, "Only the built-in veyra.core pack is available.");
-            }
-
-            return ctx.Ok("content validate", j => j.WriteBoolean("valid", true), () => ctx.Console.MarkupLine("[green]✔[/] veyra.core (builtin) is valid"));
-        });
-        command.Subcommands.Add(list);
-        command.Subcommands.Add(validate);
         return command;
     }
 
@@ -349,7 +282,7 @@ internal static class InfoCommands
 
             var spec = new RunSpecification(1, ScenarioIds.RdpPasswordSpray, SimInstant.FromUtc(2026, 3, 2, 6, 0, 0), 1, 8, 0);
             var collector = new ValidationCollector(new NullOutput());
-            RunSummary summary = RunGenerator.Generate(spec, collector);
+            RunSummary summary = RunGenerator.Generate(spec, BuiltInContent.Datasets, collector);
             checks.Add(("generator self-test", collector.BuildReports(summary).Sum(r => r.Errors) == 0, "one-day run validated"));
             checks.Add(("terminal", true, Console.IsOutputRedirected ? "redirected" : "interactive"));
             bool allOk = checks.All(c => c.Ok);

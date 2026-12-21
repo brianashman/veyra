@@ -1,0 +1,22 @@
+apiVersion: veyra/v1
+kind: Dataset
+metadata:
+  id: veyra.core/spray-account-names
+  description: Generic account names an adversary guesses that do not exist in the organization.
+spec:
+  file: spray-account-names.tsv
+  columns:
+    - name: value
+      type: string
+    - name: weight
+      type: double
+  weightColumn: weight
+  provenance:
+    source: Authored for Veyra. Fictional values written by the content team.
+    license: TBD-by-owner
+    retrieved: 2026-12-21
+    transformation: Weights are rank-based (1000 / (rank + 6)) and illustrative, not statistics.
+    reviewer: pending
+  limits:
+    rows:
+      max: 1000

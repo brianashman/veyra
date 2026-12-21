@@ -1,4 +1,9 @@
 #nullable enable
+Veyra.Infrastructure.FolderContentSource
+Veyra.Infrastructure.FolderContentSource.DisplayName.get -> string!
+Veyra.Infrastructure.FolderContentSource.FolderContentSource(string! root) -> void
+Veyra.Infrastructure.FolderContentSource.ListFiles() -> System.Collections.Generic.IReadOnlyList<Veyra.Content.ContentFileInfo!>!
+Veyra.Infrastructure.FolderContentSource.OpenRead(string! relativePath) -> System.IO.Stream!
 Veyra.Infrastructure.Runs.BundleBuilder
 Veyra.Infrastructure.Runs.BundleKind
 Veyra.Infrastructure.Runs.BundleKind.Instructor = 1 -> Veyra.Infrastructure.Runs.BundleKind

@@ -1,0 +1,18 @@
+apiVersion: veyra/v1
+kind: ContentPack
+metadata:
+  id: veyra.core
+  version: 0.1.0
+  title: Veyra core content
+  description: Built-in datasets, catalogs and scenario descriptions for the small-business blueprint.
+  authors:
+    - Veyra content team
+  license: TBD-by-owner
+spec:
+  requires:
+    apiVersion: veyra/v1
+  dependencies: []
+  overrides: []
+  attributions: []
+  locales:
+    - en-US

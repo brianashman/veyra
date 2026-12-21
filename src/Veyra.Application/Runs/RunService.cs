@@ -9,6 +9,8 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Threading;
+using Veyra.Content.Catalog;
+using Veyra.Content.Locking;
 using Veyra.Core.Scenarios;
 using Veyra.Exporters;
 
@@ -50,8 +52,6 @@ public static class RunService
     /// <summary>The generator epoch recorded in manifests; part of the determinism key.</summary>
     public const int GeneratorEpoch = 1;
 
-    private const string ContentLockText = "veyra.core builtin phase-1 (data tables compiled into Veyra.Core)";
-
     private static readonly JsonWriterOptions _json = new() { Indented = true, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>Computes the digest of the normalized specification and the determinism key without generating anything.</summary>
@@ -61,7 +61,7 @@ public static class RunService
     {
         ArgumentNullException.ThrowIfNull(request);
         string spec = Digest(SpecJson(request));
-        string lockDigest = Digest(ContentLockJson());
+        string lockDigest = Digest(ContentLockJson(request));
         string key = "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"{GeneratorEpoch}|{lockDigest}|{spec}"))));
         return (spec, key);
     }
@@ -94,12 +94,12 @@ public static class RunService
         var options = new ExportOptions(request.Profile, request.Formats, RunGenerator.HeadquartersTimeZone, spec.WindowStart, spec.WindowStart + TimeSpan.FromDays(spec.Days), WriteProvenance: true);
         var writer = new RunOutputWriter(store, options);
         var collector = new ValidationCollector(writer);
-        RunSummary summary = RunGenerator.Generate(spec, collector, cancellation);
+        RunSummary summary = RunGenerator.Generate(spec, BuiltInContent.Datasets, collector, cancellation);
         CanonicalManifest canonical = writer.Manifest;
         ImmutableArray<ValidationReport> reports = collector.BuildReports(summary);
 
         WriteBytes(store, "spec.json", SpecJson(request));
-        WriteBytes(store, "content.lock.json", ContentLockJson());
+        WriteBytes(store, "content.lock.json", ContentLockJson(request));
         WriteBytes(store, "SYNTHETIC-DATA-NOTICE.txt", Encoding.UTF8.GetBytes(Notice()));
         foreach (ValidationReport report in reports)
         {
@@ -171,7 +171,7 @@ public static class RunService
         j.WriteString("scenario", request.Specification.ScenarioId);
         j.WriteStartObject("digests");
         j.WriteString("spec", specDigest);
-        j.WriteString("contentLock", Digest(ContentLockJson()));
+        j.WriteString("contentLock", Digest(ContentLockJson(request)));
         j.WriteString("canonical", "sha256:" + canonical.CanonicalDigest);
         j.WriteEndObject();
         j.WriteString("determinismKey", key);
@@ -247,20 +247,16 @@ public static class RunService
         j.WriteEndObject();
     });
 
-    private static byte[] ContentLockJson() => Build(j =>
+    private static byte[] ContentLockJson(GenerateRequest request)
     {
-        j.WriteStartObject();
-        j.WriteString("format", "veyra.content-lock/1");
-        j.WriteStartArray("packs");
-        j.WriteStartObject();
-        j.WriteString("id", "veyra.core");
-        j.WriteString("version", "1.0.0-phase1");
-        j.WriteString("source", "builtin");
-        j.WriteString("description", ContentLockText);
-        j.WriteEndObject();
-        j.WriteEndArray();
-        j.WriteEndObject();
-    });
+        ContentCatalog catalog = BuiltInContent.Catalog;
+        var contentLock = new ContentLock(
+            ContentLock.ExpectedFormat,
+            ContentLock.ExpectedApiVersion,
+            [new ContentLockPack(catalog.PackId, catalog.Version, catalog.Digest, catalog.Source)],
+            new ContentLockItems("veyra.core/" + RunSpecification.BlueprintId, ["veyra.core/" + request.Specification.ScenarioId], "builtin/mixed-by-role"));
+        return contentLock.ToUtf8JsonBytes();
+    }
 
     private static byte[] ReportJson(ValidationReport report) => Build(j =>
     {

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using Veyra.Core.Platforms.Network;
 using Veyra.Core.Platforms.Windows;
 using Veyra.Core.Primitives;
@@ -79,11 +80,11 @@ internal static class BackgroundBehaviors
 
         int browses = random.NextInt32(25, 70);
         TimeSpan span = logoff - logon - TimeSpan.FromMinutes(20);
-        int destinations = world.Internet.Length - 4;
+        ImmutableArray<ExternalDestination> destinations = world.BrowseDestinations;
         for (int i = 0; i < browses; i++)
         {
             SimInstant at = logon + TimeSpan.FromMinutes(3) + TimeSpan.FromTicks((long)(span.Ticks * random.NextDouble()));
-            string name = world.Internet[random.NextInt32(0, destinations)].DomainName;
+            string name = destinations[random.NextInt32(0, destinations.Length)].DomainName;
             Schedule(planning, at, planFrom, new SessionCommandAction(workstation, account.SamAccountName, SessionCommand.Browse, name, "chrome", null), cause);
         }
 

@@ -86,4 +86,28 @@ public static class ContentDiagnosticCodes
 
     /// <summary>Carriage return byte (0x0D) is forbidden in content text files (content-packs.md §2).</summary>
     public const string LineEndingCrForbidden = "VY1405";
+
+    /// <summary>A required field is missing, has the wrong type or an invalid value.</summary>
+    public const string SchemaViolation = "VY1100";
+
+    /// <summary>An unknown content kind or API version.</summary>
+    public const string UnknownKind = "VY1101";
+
+    /// <summary>A reference to a file or content ID that does not exist.</summary>
+    public const string ReferenceNotFound = "VY1102";
+
+    /// <summary>The pack manifest is invalid (identifier, version).</summary>
+    public const string ManifestInvalid = "VY1400";
+
+    /// <summary>A dataset lacks required provenance (DS-1).</summary>
+    public const string DatasetProvenanceMissing = "VY1420";
+
+    /// <summary>A dataset file does not match its declared columns or contains invalid cells.</summary>
+    public const string DatasetShapeInvalid = "VY1421";
+
+    /// <summary>Dataset weights are not finite, non-negative and not all zero (DS-6).</summary>
+    public const string DatasetWeightsInvalid = "VY1422";
+
+    /// <summary>A banned placeholder word was found in content (AR-8).</summary>
+    public const string PlaceholderVocabulary = "VY1430";
 }

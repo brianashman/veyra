@@ -1,0 +1,27 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/stale-mobile-lockouts/questions
+spec:
+  scenario: veyra.core/stale-mobile-lockouts
+  questions:
+    - id: Q1
+      text: "Which account was repeatedly locked out?"
+      answer: "{affected_account}"
+      evidence:
+        - stale-credential-retry
+    - id: Q2
+      text: "Which device address is generating the failed authentications?"
+      answer: "{device_address}"
+      evidence:
+        - stale-credential-retry
+    - id: Q3
+      text: "Is this activity malicious? Explain the most likely root cause."
+      answer: "{root_cause}"
+      evidence:
+        - stale-credential-retry
+    - id: Q4
+      text: "Who unlocked the account, and from where did they authenticate?"
+      answer: "the IT administrator account"
+      evidence:
+        - helpdesk-unlock

@@ -1,0 +1,13 @@
+apiVersion: veyra/v1
+kind: Scenario
+metadata:
+  id: veyra.core/stale-mobile-lockouts
+  title: Account lockouts from a stale mobile credential
+spec:
+  summary: A phone keeps authenticating with an old password, repeatedly locking an employee's account. The help desk unlocks it several times. Benign twin of the spray scenario.
+  family: lockouts
+  difficulty: 1
+  implementation: builtin
+  blueprint: veyra.core/small-business
+  misconfigurations:
+    - stale-mobile-credential

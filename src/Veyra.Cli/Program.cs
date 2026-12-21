@@ -41,7 +41,7 @@ internal static class Program
         root.Subcommands.Add(RunCommands.Bundle(globals));
         root.Subcommands.Add(RunCommands.Validate(globals));
         root.Subcommands.Add(RunCommands.Runs(globals));
-        root.Subcommands.Add(InfoCommands.Content(globals));
+        root.Subcommands.Add(ContentCommands.Build(globals));
         root.Subcommands.Add(InfoCommands.Blueprint(globals));
         root.Subcommands.Add(InfoCommands.Scenario(globals));
         root.Subcommands.Add(InfoCommands.Settings(globals));

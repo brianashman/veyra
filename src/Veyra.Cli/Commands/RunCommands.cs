@@ -531,6 +531,19 @@ internal static class RunCommands
                 return ctx.Fail("runs regenerate", ExitCodes.NotFound, "VY4001", "Run not found: " + result.GetValue(run));
             }
 
+            using (FileStream lockStream = File.OpenRead(Path.Combine(found.Value.Directory, "content.lock.json")))
+            {
+                var locked = Veyra.Content.Locking.ContentLock.ReadFrom(lockStream);
+                Veyra.Content.Catalog.ContentCatalog current = BuiltInContent.Catalog;
+                foreach (Veyra.Content.Locking.ContentLockPack pack in locked.Packs)
+                {
+                    if (pack.Id != current.PackId || pack.Digest != current.Digest)
+                    {
+                        return ctx.Fail("runs regenerate", ExitCodes.ValidationFailed, "VY1412", $"The locked content {pack.Id} {pack.Version} ({pack.Digest[..19]}...) is not available; this build has {current.PackId} {current.Version} ({current.Digest[..19]}...).", "Regeneration never falls back to different content.");
+                    }
+                }
+            }
+
             RunSpecification spec = SpecReader.Read(found.Value.Directory);
             var request = new GenerateRequest(spec, found.Value.Entry.Name + " (regenerated)", ExportProfiles.Native, ExportFormatIds.Default, NewRunId(), DateTimeOffset.UtcNow, Version.Text);
             ctx.Step("Regenerating...");

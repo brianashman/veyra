@@ -1,0 +1,2 @@
+Veyra core content: license is to be decided by the repository owner (TBD-by-owner).
+All data in this pack is fictional and was authored for Veyra.

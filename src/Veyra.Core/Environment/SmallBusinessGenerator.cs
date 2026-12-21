@@ -18,49 +18,15 @@ internal static class SmallBusinessGenerator
 {
     public static readonly TimeZoneRules HeadquartersTimeZone = TimeZoneRules.FromPosix(new TimeZoneId("America/Chicago"), "CST6CDT,M3.2.0,M11.1.0");
 
-    private static readonly string[] _firstNames =
-    [
-        "Maria", "James", "Priya", "Daniel", "Aisha", "Thomas", "Elena", "Marcus", "Sofia", "Kevin",
-        "Hannah", "Omar", "Rachel", "Victor", "Grace", "Andre", "Linh", "Patrick", "Naomi", "Samuel",
-        "Isabel", "Derek", "Fatima", "Colin", "Yuki", "Ahmed", "Claire", "Raj", "Beatrice", "Tomas",
-        "Alicia", "Jonas", "Mei", "Brandon", "Amara", "Luis", "Olivia", "Hugo", "Dina", "Felix",
-        "Nadia", "Trevor", "Ingrid", "Caleb", "Rosa", "Dmitri", "Leah", "Anton", "Camille", "Wesley",
-    ];
-
-    private static readonly string[] _lastNames =
-    [
-        "Lopez", "Whitaker", "Raman", "Okafor", "Brennan", "Castillo", "Novak", "Hughes", "Lindqvist", "Tanaka",
-        "Mbeki", "Foster", "Haddad", "Petrov", "Sullivan", "Ibarra", "Nguyen", "Kowalski", "Adeyemi", "Fischer",
-        "Moreau", "Delgado", "Ashworth", "Kaplan", "Reyes", "Sorensen", "Bianchi", "Oyelaran", "Pruitt", "Varga",
-        "Mendoza", "Halloran", "Chaudhry", "Dubois", "Eriksen", "Navarro", "Quigley", "Rosen", "Takahashi", "Underhill",
-    ];
-
-    private static readonly string[] _orgPrefix = ["Harbor", "Cedar", "Summit", "Lakeshore", "Maple", "Granite", "Willow", "Copper", "Juniper", "Alder"];
-
-    private static readonly string[] _orgSuffix = ["Dental Partners", "Accounting Group", "Design Studio", "Engineering Associates", "Insurance Agency", "Veterinary Clinic"];
-
-    private static readonly string[] _departments = ["Operations", "Finance", "Sales", "Design", "Administration", "Support"];
-
-    private static readonly string[] _titles =
-    [
-        "Office Manager", "Accountant", "Account Executive", "Designer", "Coordinator", "Support Specialist", "Analyst", "Associate",
-    ];
-
-    private static readonly string[] _internetNames =
-    [
-        "dailyledger-news.example", "vendorhub.example", "tradeportal.example", "mapworks-city.example", "officesupplies-direct.example",
-        "freightwatch.example", "learnbase.example", "paycycle-online.example", "partsfinder.example", "cityweather.example",
-    ];
-
     /// <summary>Generates a world for <paramref name="seed"/> with <paramref name="employees"/> people.</summary>
-    public static WorldModel Generate(ulong seed, int employees)
+    public static WorldModel Generate(ulong seed, int employees, WorldDatasets data)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(employees, 8);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(employees, 60);
         var random = DeterministicRandom.Open(RandomStreamKey.Root(seed) / "world" / "small-business");
 
-        string prefix = _orgPrefix[random.NextInt32(0, _orgPrefix.Length)];
-        string suffix = _orgSuffix[random.NextInt32(0, _orgSuffix.Length)];
+        string prefix = data.OrganizationPrefixes.Sample(random);
+        string suffix = data.OrganizationSuffixes.Sample(random);
         string name = prefix + " " + suffix;
         string slug = prefix.ToLowerInvariant();
         string netBios = prefix.ToUpperInvariant();
@@ -86,8 +52,8 @@ internal static class SmallBusinessGenerator
             string sam;
             do
             {
-                first = _firstNames[random.NextInt32(0, _firstNames.Length)];
-                last = _lastNames[random.NextInt32(0, _lastNames.Length)];
+                first = data.GivenNames.Sample(random);
+                last = data.Surnames.Sample(random);
                 sam = (first + "." + last).ToLowerInvariant();
             }
             while (!usedSam.Add(sam));
@@ -110,8 +76,8 @@ internal static class SmallBusinessGenerator
                 admin ? "it.admin" : sam,
                 admin ? "IT Administrator" : first + " " + last,
                 domainSid + "-" + nextRid.ToString(CultureInfo.InvariantCulture),
-                admin ? "IT" : _departments[random.NextInt32(0, _departments.Length)],
-                admin ? "IT Administrator" : _titles[random.NextInt32(0, _titles.Length)],
+                admin ? "IT" : data.Departments.Sample(random),
+                admin ? "IT Administrator" : data.JobTitles.Sample(random),
                 admin,
                 workstation,
                 PasswordPattern.Strong,
@@ -138,16 +104,15 @@ internal static class SmallBusinessGenerator
         finalAccounts[staleIndex] = finalAccounts[staleIndex] with { HasStaleMobileDevice = true };
 
         List<ExternalDestination> internet = [];
-        for (int i = 0; i < _internetNames.Length; i++)
+        foreach (string destination in data.InternetDestinations)
         {
-            internet.Add(new ExternalDestination(_internetNames[i], string.Create(CultureInfo.InvariantCulture, $"198.18.{random.NextInt32(0, 255)}.{random.NextInt32(1, 255)}")));
+            internet.Add(new ExternalDestination(destination, string.Create(CultureInfo.InvariantCulture, $"198.18.{random.NextInt32(0, 255)}.{random.NextInt32(1, 255)}"), Browsable: true));
         }
 
         // Platform-intrinsic endpoints (ADR-0022 option A): real names, synthetic addresses.
-        string[] intrinsic = ["time.windows.com", "ctldl.windowsupdate.com", "login.microsoftonline.com", "settings-win.data.microsoft.com"];
-        foreach (string n in intrinsic)
+        foreach (string n in data.PlatformEndpoints)
         {
-            internet.Add(new ExternalDestination(n, string.Create(CultureInfo.InvariantCulture, $"198.18.{random.NextInt32(0, 255)}.{random.NextInt32(1, 255)}")));
+            internet.Add(new ExternalDestination(n, string.Create(CultureInfo.InvariantCulture, $"198.18.{random.NextInt32(0, 255)}.{random.NextInt32(1, 255)}"), Browsable: false));
         }
 
         ImmutableArray<string> adversary =

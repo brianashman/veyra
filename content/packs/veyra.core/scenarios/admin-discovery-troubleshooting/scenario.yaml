@@ -1,0 +1,12 @@
+apiVersion: veyra/v1
+kind: Scenario
+metadata:
+  id: veyra.core/admin-discovery-troubleshooting
+  title: Administrator discovery commands during troubleshooting
+spec:
+  summary: An administrator connects to the remote desktop server and runs network and account discovery commands while troubleshooting. Benign look-alike of post-compromise discovery.
+  family: discovery
+  difficulty: 2
+  implementation: builtin
+  blueprint: veyra.core/small-business
+  misconfigurations:

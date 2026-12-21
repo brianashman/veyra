@@ -52,12 +52,14 @@ public static class RunGenerator
 
     /// <summary>Runs the specification and writes records in final per-sink order to <paramref name="output"/>.</summary>
     /// <param name="specification">What to generate.</param>
+    /// <param name="datasets">Curated tables loaded from content packs.</param>
     /// <param name="output">Receives sinks and records.</param>
     /// <param name="cancellation">Cancellation.</param>
     /// <returns>The run summary.</returns>
-    public static RunSummary Generate(RunSpecification specification, ISimulationOutput output, CancellationToken cancellation = default)
+    public static RunSummary Generate(RunSpecification specification, WorldDatasets datasets, ISimulationOutput output, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(specification);
+        ArgumentNullException.ThrowIfNull(datasets);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentOutOfRangeException.ThrowIfLessThan(specification.Days, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(specification.Days, 30);
@@ -69,7 +71,7 @@ public static class RunGenerator
         }
 
         var root = RandomStreamKey.Root(specification.Seed);
-        WorldModel world = SmallBusinessGenerator.Generate(specification.Seed, specification.Employees);
+        WorldModel world = SmallBusinessGenerator.Generate(specification.Seed, specification.Employees, datasets);
         SimInstant windowStart = specification.WindowStart;
         SimInstant windowEnd = windowStart + TimeSpan.FromDays(specification.Days);
         SimInstant simStart = windowStart - TimeSpan.FromDays(specification.WarmUpDays);
@@ -95,7 +97,7 @@ public static class RunGenerator
         WireSensors(router, world, runtime, root, simStart);
         var engine = new SimulationEngine(registry, router);
 
-        ImmutableArray<ScenarioFact> facts = new ScenarioPlanner(engine, world, root, windowStart, specification.Days).Plan(specification.ScenarioId);
+        ImmutableArray<ScenarioFact> facts = new ScenarioPlanner(engine, world, root, windowStart, specification.Days, datasets).Plan(specification.ScenarioId);
 
         (DateOnly firstDay, _, _) = world.TimeZone.ToLocal(simStart);
         (DateOnly lastDay, _, _) = world.TimeZone.ToLocal(windowEnd);

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Linq;
 using Veyra.Core.Primitives;
 using Veyra.Core.Time;
 
@@ -49,7 +50,7 @@ internal sealed record WorldAccount(
     bool HasStaleMobileDevice);
 
 /// <summary>A synthetic external party (adversary hosting or Internet service).</summary>
-internal sealed record ExternalDestination(string DomainName, string IpAddress);
+internal sealed record ExternalDestination(string DomainName, string IpAddress, bool Browsable);
 
 /// <summary>An immutable generated organization.</summary>
 internal sealed class WorldModel
@@ -106,6 +107,8 @@ internal sealed class WorldModel
     public ImmutableArray<WorldAccount> Accounts { get; }
 
     public ImmutableArray<ExternalDestination> Internet { get; }
+
+    public ImmutableArray<ExternalDestination> BrowseDestinations => [.. Internet.Where(d => d.Browsable)];
 
     /// <summary>Gets synthetic adversary-hosting addresses from documentation ranges.</summary>
     public ImmutableArray<string> AdversaryAddresses { get; }
