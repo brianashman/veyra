@@ -1,0 +1,322 @@
+#nullable enable
+~override Veyra.Content.Yaml.YamlPosition.Equals(object obj) -> bool
+~override Veyra.Content.Yaml.YamlPosition.ToString() -> string
+abstract Veyra.Content.Yaml.YamlValue.<Clone>$() -> Veyra.Content.Yaml.YamlValue!
+const Veyra.Content.ContentDiagnosticCodes.ArchiveCompressionRatioExceeded = "VY1010" -> string!
+const Veyra.Content.ContentDiagnosticCodes.ArchiveDuplicateEntry = "VY1012" -> string!
+const Veyra.Content.ContentDiagnosticCodes.ArchiveEntryLimitExceeded = "VY1008" -> string!
+const Veyra.Content.ContentDiagnosticCodes.ArchiveInvalid = "VY1007" -> string!
+const Veyra.Content.ContentDiagnosticCodes.ArchiveSizeLimitExceeded = "VY1009" -> string!
+const Veyra.Content.ContentDiagnosticCodes.ArchiveSymlinkForbidden = "VY1011" -> string!
+const Veyra.Content.ContentDiagnosticCodes.EncodingBomForbidden = "VY1002" -> string!
+const Veyra.Content.ContentDiagnosticCodes.EncodingInvalidUtf8 = "VY1001" -> string!
+const Veyra.Content.ContentDiagnosticCodes.FileSizeLimitExceeded = "VY1013" -> string!
+const Veyra.Content.ContentDiagnosticCodes.LineEndingCrForbidden = "VY1405" -> string!
+const Veyra.Content.ContentDiagnosticCodes.PathAbsolute = "VY1005" -> string!
+const Veyra.Content.ContentDiagnosticCodes.PathDeviceName = "VY1006" -> string!
+const Veyra.Content.ContentDiagnosticCodes.PathInvalid = "VY1003" -> string!
+const Veyra.Content.ContentDiagnosticCodes.PathTraversal = "VY1004" -> string!
+const Veyra.Content.ContentDiagnosticCodes.YamlAliasForbidden = "VY1024" -> string!
+const Veyra.Content.ContentDiagnosticCodes.YamlAnchorForbidden = "VY1023" -> string!
+const Veyra.Content.ContentDiagnosticCodes.YamlDepthLimitExceeded = "VY1029" -> string!
+const Veyra.Content.ContentDiagnosticCodes.YamlDuplicateKey = "VY1027" -> string!
+const Veyra.Content.ContentDiagnosticCodes.YamlEmptyDocument = "VY1022" -> string!
+const Veyra.Content.ContentDiagnosticCodes.YamlExplicitTagForbidden = "VY1026" -> string!
+const Veyra.Content.ContentDiagnosticCodes.YamlMergeKeyForbidden = "VY1025" -> string!
+const Veyra.Content.ContentDiagnosticCodes.YamlMultipleDocuments = "VY1021" -> string!
+const Veyra.Content.ContentDiagnosticCodes.YamlNodeLimitExceeded = "VY1030" -> string!
+const Veyra.Content.ContentDiagnosticCodes.YamlNonScalarKey = "VY1028" -> string!
+const Veyra.Content.ContentDiagnosticCodes.YamlScalarLengthExceeded = "VY1031" -> string!
+const Veyra.Content.ContentDiagnosticCodes.YamlSyntaxError = "VY1020" -> string!
+const Veyra.Content.ContentDiagnosticCodes.YamlUnexpectedEvent = "VY1032" -> string!
+const Veyra.Content.ContentLimits.DefaultMaxArchiveEntries = 20000 -> int
+const Veyra.Content.ContentLimits.DefaultMaxCompressionRatio = 100 -> int
+const Veyra.Content.ContentLimits.DefaultMaxDatasetFileBytes = 67108864 -> long
+const Veyra.Content.ContentLimits.DefaultMaxPackUncompressedBytes = 536870912 -> long
+const Veyra.Content.ContentLimits.DefaultMaxScalarLengthBytes = 1048576 -> int
+const Veyra.Content.ContentLimits.DefaultMaxYamlDepth = 64 -> int
+const Veyra.Content.ContentLimits.DefaultMaxYamlFileBytes = 4194304 -> long
+const Veyra.Content.ContentLimits.DefaultMaxYamlNodes = 1000000 -> int
+const Veyra.Content.Locking.ContentLock.ExpectedApiVersion = "veyra/v1" -> string!
+const Veyra.Content.Locking.ContentLock.ExpectedFormat = "veyra.content-lock/1" -> string!
+const Veyra.Content.Locking.PackDigestCalculator.Sha256Prefix = "sha256:" -> string!
+const Veyra.Content.Schema.JsonSchemaExporter.DefaultApiVersion = "veyra/v1" -> string!
+const Veyra.Content.Schema.JsonSchemaExporter.Draft202012Uri = "https://json-schema.org/draft/2020-12/schema" -> string!
+override sealed Veyra.Content.Yaml.YamlMapping.Equals(Veyra.Content.Yaml.YamlValue? other) -> bool
+override sealed Veyra.Content.Yaml.YamlScalar.Equals(Veyra.Content.Yaml.YamlValue? other) -> bool
+override sealed Veyra.Content.Yaml.YamlSequence.Equals(Veyra.Content.Yaml.YamlValue? other) -> bool
+override Veyra.Content.ContentFileInfo.Equals(object? obj) -> bool
+override Veyra.Content.ContentFileInfo.GetHashCode() -> int
+override Veyra.Content.ContentFileInfo.ToString() -> string!
+override Veyra.Content.ContentLimits.Equals(object? obj) -> bool
+override Veyra.Content.ContentLimits.GetHashCode() -> int
+override Veyra.Content.ContentLimits.ToString() -> string!
+override Veyra.Content.Locking.ContentFileDigest.Equals(object? obj) -> bool
+override Veyra.Content.Locking.ContentFileDigest.GetHashCode() -> int
+override Veyra.Content.Locking.ContentFileDigest.ToString() -> string!
+override Veyra.Content.Locking.ContentLock.Equals(object? obj) -> bool
+override Veyra.Content.Locking.ContentLock.GetHashCode() -> int
+override Veyra.Content.Locking.ContentLock.ToString() -> string!
+override Veyra.Content.Locking.ContentLockItems.Equals(object? obj) -> bool
+override Veyra.Content.Locking.ContentLockItems.GetHashCode() -> int
+override Veyra.Content.Locking.ContentLockItems.ToString() -> string!
+override Veyra.Content.Locking.ContentLockPack.Equals(object? obj) -> bool
+override Veyra.Content.Locking.ContentLockPack.GetHashCode() -> int
+override Veyra.Content.Locking.ContentLockPack.ToString() -> string!
+override Veyra.Content.Reading.ZipContentSourceOpenResult.Equals(object? obj) -> bool
+override Veyra.Content.Reading.ZipContentSourceOpenResult.GetHashCode() -> int
+override Veyra.Content.Reading.ZipContentSourceOpenResult.ToString() -> string!
+override Veyra.Content.Schema.JsonSchemaDefinition.Equals(object? obj) -> bool
+override Veyra.Content.Schema.JsonSchemaDefinition.GetHashCode() -> int
+override Veyra.Content.Schema.JsonSchemaDefinition.ToString() -> string!
+override Veyra.Content.Yaml.YamlMapping.<Clone>$() -> Veyra.Content.Yaml.YamlMapping!
+override Veyra.Content.Yaml.YamlMapping.Equals(object? obj) -> bool
+override Veyra.Content.Yaml.YamlMapping.GetHashCode() -> int
+override Veyra.Content.Yaml.YamlMapping.ToString() -> string!
+override Veyra.Content.Yaml.YamlMappingEntry.Equals(object? obj) -> bool
+override Veyra.Content.Yaml.YamlMappingEntry.GetHashCode() -> int
+override Veyra.Content.Yaml.YamlMappingEntry.ToString() -> string!
+override Veyra.Content.Yaml.YamlParseResult.Equals(object? obj) -> bool
+override Veyra.Content.Yaml.YamlParseResult.GetHashCode() -> int
+override Veyra.Content.Yaml.YamlParseResult.ToString() -> string!
+override Veyra.Content.Yaml.YamlPosition.GetHashCode() -> int
+override Veyra.Content.Yaml.YamlScalar.<Clone>$() -> Veyra.Content.Yaml.YamlScalar!
+override Veyra.Content.Yaml.YamlScalar.Equals(object? obj) -> bool
+override Veyra.Content.Yaml.YamlScalar.GetHashCode() -> int
+override Veyra.Content.Yaml.YamlScalar.ToString() -> string!
+override Veyra.Content.Yaml.YamlSequence.<Clone>$() -> Veyra.Content.Yaml.YamlSequence!
+override Veyra.Content.Yaml.YamlSequence.Equals(object? obj) -> bool
+override Veyra.Content.Yaml.YamlSequence.GetHashCode() -> int
+override Veyra.Content.Yaml.YamlSequence.ToString() -> string!
+override Veyra.Content.Yaml.YamlValue.Equals(object? obj) -> bool
+override Veyra.Content.Yaml.YamlValue.GetHashCode() -> int
+override Veyra.Content.Yaml.YamlValue.ToString() -> string!
+static Veyra.Content.ContentFileInfo.operator !=(Veyra.Content.ContentFileInfo? left, Veyra.Content.ContentFileInfo? right) -> bool
+static Veyra.Content.ContentFileInfo.operator ==(Veyra.Content.ContentFileInfo? left, Veyra.Content.ContentFileInfo? right) -> bool
+static Veyra.Content.ContentLimits.Default.get -> Veyra.Content.ContentLimits!
+static Veyra.Content.ContentLimits.operator !=(Veyra.Content.ContentLimits? left, Veyra.Content.ContentLimits? right) -> bool
+static Veyra.Content.ContentLimits.operator ==(Veyra.Content.ContentLimits? left, Veyra.Content.ContentLimits? right) -> bool
+static Veyra.Content.Locking.ContentFileDigest.operator !=(Veyra.Content.Locking.ContentFileDigest? left, Veyra.Content.Locking.ContentFileDigest? right) -> bool
+static Veyra.Content.Locking.ContentFileDigest.operator ==(Veyra.Content.Locking.ContentFileDigest? left, Veyra.Content.Locking.ContentFileDigest? right) -> bool
+static Veyra.Content.Locking.ContentLock.FromJsonString(string! json) -> Veyra.Content.Locking.ContentLock!
+static Veyra.Content.Locking.ContentLock.FromUtf8JsonBytes(System.ReadOnlySpan<byte> utf8Json) -> Veyra.Content.Locking.ContentLock!
+static Veyra.Content.Locking.ContentLock.operator !=(Veyra.Content.Locking.ContentLock? left, Veyra.Content.Locking.ContentLock? right) -> bool
+static Veyra.Content.Locking.ContentLock.operator ==(Veyra.Content.Locking.ContentLock? left, Veyra.Content.Locking.ContentLock? right) -> bool
+static Veyra.Content.Locking.ContentLock.ReadFrom(System.IO.Stream! source) -> Veyra.Content.Locking.ContentLock!
+static Veyra.Content.Locking.ContentLockItems.operator !=(Veyra.Content.Locking.ContentLockItems? left, Veyra.Content.Locking.ContentLockItems? right) -> bool
+static Veyra.Content.Locking.ContentLockItems.operator ==(Veyra.Content.Locking.ContentLockItems? left, Veyra.Content.Locking.ContentLockItems? right) -> bool
+static Veyra.Content.Locking.ContentLockPack.operator !=(Veyra.Content.Locking.ContentLockPack? left, Veyra.Content.Locking.ContentLockPack? right) -> bool
+static Veyra.Content.Locking.ContentLockPack.operator ==(Veyra.Content.Locking.ContentLockPack? left, Veyra.Content.Locking.ContentLockPack? right) -> bool
+static Veyra.Content.Locking.PackDigestCalculator.ComputeDigest(System.Collections.Generic.IReadOnlyList<Veyra.Content.Locking.ContentFileDigest!>! fileDigests) -> string!
+static Veyra.Content.Locking.PackDigestCalculator.ComputeDigest(Veyra.Content.IContentSource! source) -> string!
+static Veyra.Content.Locking.PackDigestCalculator.ComputeFileDigest(System.IO.Stream! stream) -> string!
+static Veyra.Content.Locking.PackDigestCalculator.ComputeSha256Bytes(System.IO.Stream! stream) -> byte[]!
+static Veyra.Content.Reading.ContentPathValidator.ValidateDirectoryPath(string? relativePath, System.Collections.Generic.ICollection<Veyra.Core.Validation.Diagnostic!>! diagnostics, string? packId = null) -> bool
+static Veyra.Content.Reading.ContentPathValidator.ValidateFilePath(string? relativePath, System.Collections.Generic.ICollection<Veyra.Core.Validation.Diagnostic!>! diagnostics, string? packId = null) -> bool
+static Veyra.Content.Reading.ContentTextValidator.TryDecodeStrictUtf8Lf(System.ReadOnlySpan<byte> rawBytes, Veyra.Core.Validation.DiagnosticLocation location, System.Collections.Generic.ICollection<Veyra.Core.Validation.Diagnostic!>! diagnostics, out string? text) -> bool
+static Veyra.Content.Reading.ContentTextValidator.TryReadBoundedBytes(System.IO.Stream! stream, long maxBytes, Veyra.Core.Validation.DiagnosticLocation location, out byte[]! bytes, System.Collections.Generic.ICollection<Veyra.Core.Validation.Diagnostic!>! diagnostics) -> bool
+static Veyra.Content.Reading.ZipContentSource.Open(System.IO.Stream! archiveStream, string! displayName, Veyra.Content.ContentLimits? limits = null, bool leaveOpen = false) -> Veyra.Content.Reading.ZipContentSourceOpenResult!
+static Veyra.Content.Reading.ZipContentSourceOpenResult.operator !=(Veyra.Content.Reading.ZipContentSourceOpenResult? left, Veyra.Content.Reading.ZipContentSourceOpenResult? right) -> bool
+static Veyra.Content.Reading.ZipContentSourceOpenResult.operator ==(Veyra.Content.Reading.ZipContentSourceOpenResult? left, Veyra.Content.Reading.ZipContentSourceOpenResult? right) -> bool
+static Veyra.Content.Schema.JsonSchemaDefinition.operator !=(Veyra.Content.Schema.JsonSchemaDefinition? left, Veyra.Content.Schema.JsonSchemaDefinition? right) -> bool
+static Veyra.Content.Schema.JsonSchemaDefinition.operator ==(Veyra.Content.Schema.JsonSchemaDefinition? left, Veyra.Content.Schema.JsonSchemaDefinition? right) -> bool
+static Veyra.Content.Schema.JsonSchemaExporter.ExportEnvelope(Veyra.Content.Schema.JsonSchemaDefinition! definition) -> string!
+static Veyra.Content.Schema.JsonSchemaExporter.WriteEnvelope(System.Text.Json.Utf8JsonWriter! writer, Veyra.Content.Schema.JsonSchemaDefinition! definition) -> void
+static Veyra.Content.Yaml.RestrictedYamlParser.Parse(System.ReadOnlySpan<byte> utf8Bytes, string? file = null, string? packId = null, Veyra.Content.ContentLimits? limits = null) -> Veyra.Content.Yaml.YamlParseResult!
+static Veyra.Content.Yaml.RestrictedYamlParser.ParseStream(System.IO.Stream! stream, string? file = null, string? packId = null, Veyra.Content.ContentLimits? limits = null) -> Veyra.Content.Yaml.YamlParseResult!
+static Veyra.Content.Yaml.RestrictedYamlParser.ParseText(string! yamlText, string? file = null, string? packId = null, Veyra.Content.ContentLimits? limits = null) -> Veyra.Content.Yaml.YamlParseResult!
+static Veyra.Content.Yaml.YamlMapping.operator !=(Veyra.Content.Yaml.YamlMapping? left, Veyra.Content.Yaml.YamlMapping? right) -> bool
+static Veyra.Content.Yaml.YamlMapping.operator ==(Veyra.Content.Yaml.YamlMapping? left, Veyra.Content.Yaml.YamlMapping? right) -> bool
+static Veyra.Content.Yaml.YamlMappingEntry.operator !=(Veyra.Content.Yaml.YamlMappingEntry? left, Veyra.Content.Yaml.YamlMappingEntry? right) -> bool
+static Veyra.Content.Yaml.YamlMappingEntry.operator ==(Veyra.Content.Yaml.YamlMappingEntry? left, Veyra.Content.Yaml.YamlMappingEntry? right) -> bool
+static Veyra.Content.Yaml.YamlParseResult.operator !=(Veyra.Content.Yaml.YamlParseResult? left, Veyra.Content.Yaml.YamlParseResult? right) -> bool
+static Veyra.Content.Yaml.YamlParseResult.operator ==(Veyra.Content.Yaml.YamlParseResult? left, Veyra.Content.Yaml.YamlParseResult? right) -> bool
+static Veyra.Content.Yaml.YamlPosition.operator !=(Veyra.Content.Yaml.YamlPosition left, Veyra.Content.Yaml.YamlPosition right) -> bool
+static Veyra.Content.Yaml.YamlPosition.operator ==(Veyra.Content.Yaml.YamlPosition left, Veyra.Content.Yaml.YamlPosition right) -> bool
+static Veyra.Content.Yaml.YamlScalar.operator !=(Veyra.Content.Yaml.YamlScalar? left, Veyra.Content.Yaml.YamlScalar? right) -> bool
+static Veyra.Content.Yaml.YamlScalar.operator ==(Veyra.Content.Yaml.YamlScalar? left, Veyra.Content.Yaml.YamlScalar? right) -> bool
+static Veyra.Content.Yaml.YamlSequence.operator !=(Veyra.Content.Yaml.YamlSequence? left, Veyra.Content.Yaml.YamlSequence? right) -> bool
+static Veyra.Content.Yaml.YamlSequence.operator ==(Veyra.Content.Yaml.YamlSequence? left, Veyra.Content.Yaml.YamlSequence? right) -> bool
+static Veyra.Content.Yaml.YamlValue.operator !=(Veyra.Content.Yaml.YamlValue? left, Veyra.Content.Yaml.YamlValue? right) -> bool
+static Veyra.Content.Yaml.YamlValue.operator ==(Veyra.Content.Yaml.YamlValue? left, Veyra.Content.Yaml.YamlValue? right) -> bool
+Veyra.Content.ContentDiagnosticCodes
+Veyra.Content.ContentFileInfo
+Veyra.Content.ContentFileInfo.<Clone>$() -> Veyra.Content.ContentFileInfo!
+Veyra.Content.ContentFileInfo.ContentFileInfo(string! RelativePath, long SizeBytes) -> void
+Veyra.Content.ContentFileInfo.Deconstruct(out string! RelativePath, out long SizeBytes) -> void
+Veyra.Content.ContentFileInfo.Equals(Veyra.Content.ContentFileInfo? other) -> bool
+Veyra.Content.ContentFileInfo.RelativePath.get -> string!
+Veyra.Content.ContentFileInfo.RelativePath.init -> void
+Veyra.Content.ContentFileInfo.SizeBytes.get -> long
+Veyra.Content.ContentFileInfo.SizeBytes.init -> void
+Veyra.Content.ContentLimits
+Veyra.Content.ContentLimits.<Clone>$() -> Veyra.Content.ContentLimits!
+Veyra.Content.ContentLimits.ClampToDefault() -> Veyra.Content.ContentLimits!
+Veyra.Content.ContentLimits.ContentLimits() -> void
+Veyra.Content.ContentLimits.Equals(Veyra.Content.ContentLimits? other) -> bool
+Veyra.Content.ContentLimits.MaxArchiveEntries.get -> int
+Veyra.Content.ContentLimits.MaxArchiveEntries.init -> void
+Veyra.Content.ContentLimits.MaxCompressionRatio.get -> int
+Veyra.Content.ContentLimits.MaxCompressionRatio.init -> void
+Veyra.Content.ContentLimits.MaxDatasetFileBytes.get -> long
+Veyra.Content.ContentLimits.MaxDatasetFileBytes.init -> void
+Veyra.Content.ContentLimits.MaxPackUncompressedBytes.get -> long
+Veyra.Content.ContentLimits.MaxPackUncompressedBytes.init -> void
+Veyra.Content.ContentLimits.MaxScalarLengthBytes.get -> int
+Veyra.Content.ContentLimits.MaxScalarLengthBytes.init -> void
+Veyra.Content.ContentLimits.MaxYamlDepth.get -> int
+Veyra.Content.ContentLimits.MaxYamlDepth.init -> void
+Veyra.Content.ContentLimits.MaxYamlFileBytes.get -> long
+Veyra.Content.ContentLimits.MaxYamlFileBytes.init -> void
+Veyra.Content.ContentLimits.MaxYamlNodes.get -> int
+Veyra.Content.ContentLimits.MaxYamlNodes.init -> void
+Veyra.Content.ContentLimits.ValidatePositive() -> void
+Veyra.Content.IContentSource
+Veyra.Content.IContentSource.DisplayName.get -> string!
+Veyra.Content.IContentSource.ListFiles() -> System.Collections.Generic.IReadOnlyList<Veyra.Content.ContentFileInfo!>!
+Veyra.Content.IContentSource.OpenRead(string! relativePath) -> System.IO.Stream!
+Veyra.Content.Locking.ContentFileDigest
+Veyra.Content.Locking.ContentFileDigest.<Clone>$() -> Veyra.Content.Locking.ContentFileDigest!
+Veyra.Content.Locking.ContentFileDigest.ContentFileDigest(string! RelativePath, System.ReadOnlyMemory<byte> Sha256) -> void
+Veyra.Content.Locking.ContentFileDigest.Deconstruct(out string! RelativePath, out System.ReadOnlyMemory<byte> Sha256) -> void
+Veyra.Content.Locking.ContentFileDigest.Equals(Veyra.Content.Locking.ContentFileDigest? other) -> bool
+Veyra.Content.Locking.ContentFileDigest.RelativePath.get -> string!
+Veyra.Content.Locking.ContentFileDigest.RelativePath.init -> void
+Veyra.Content.Locking.ContentFileDigest.Sha256.get -> System.ReadOnlyMemory<byte>
+Veyra.Content.Locking.ContentFileDigest.Sha256.init -> void
+Veyra.Content.Locking.ContentLock
+Veyra.Content.Locking.ContentLock.<Clone>$() -> Veyra.Content.Locking.ContentLock!
+Veyra.Content.Locking.ContentLock.ApiVersion.get -> string!
+Veyra.Content.Locking.ContentLock.ApiVersion.init -> void
+Veyra.Content.Locking.ContentLock.ContentLock(string! Format, string! ApiVersion, System.Collections.Generic.IReadOnlyList<Veyra.Content.Locking.ContentLockPack!>! Packs, Veyra.Content.Locking.ContentLockItems! Items) -> void
+Veyra.Content.Locking.ContentLock.Deconstruct(out string! Format, out string! ApiVersion, out System.Collections.Generic.IReadOnlyList<Veyra.Content.Locking.ContentLockPack!>! Packs, out Veyra.Content.Locking.ContentLockItems! Items) -> void
+Veyra.Content.Locking.ContentLock.Equals(Veyra.Content.Locking.ContentLock? other) -> bool
+Veyra.Content.Locking.ContentLock.Format.get -> string!
+Veyra.Content.Locking.ContentLock.Format.init -> void
+Veyra.Content.Locking.ContentLock.Items.get -> Veyra.Content.Locking.ContentLockItems!
+Veyra.Content.Locking.ContentLock.Items.init -> void
+Veyra.Content.Locking.ContentLock.Packs.get -> System.Collections.Generic.IReadOnlyList<Veyra.Content.Locking.ContentLockPack!>!
+Veyra.Content.Locking.ContentLock.Packs.init -> void
+Veyra.Content.Locking.ContentLock.ToJsonString() -> string!
+Veyra.Content.Locking.ContentLock.ToUtf8JsonBytes() -> byte[]!
+Veyra.Content.Locking.ContentLock.WriteTo(System.IO.Stream! destination) -> void
+Veyra.Content.Locking.ContentLockItems
+Veyra.Content.Locking.ContentLockItems.<Clone>$() -> Veyra.Content.Locking.ContentLockItems!
+Veyra.Content.Locking.ContentLockItems.Blueprint.get -> string!
+Veyra.Content.Locking.ContentLockItems.Blueprint.init -> void
+Veyra.Content.Locking.ContentLockItems.ContentLockItems(string! Blueprint, System.Collections.Generic.IReadOnlyList<string!>! Scenarios, string! SensorPosture) -> void
+Veyra.Content.Locking.ContentLockItems.Deconstruct(out string! Blueprint, out System.Collections.Generic.IReadOnlyList<string!>! Scenarios, out string! SensorPosture) -> void
+Veyra.Content.Locking.ContentLockItems.Equals(Veyra.Content.Locking.ContentLockItems? other) -> bool
+Veyra.Content.Locking.ContentLockItems.Scenarios.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Veyra.Content.Locking.ContentLockItems.Scenarios.init -> void
+Veyra.Content.Locking.ContentLockItems.SensorPosture.get -> string!
+Veyra.Content.Locking.ContentLockItems.SensorPosture.init -> void
+Veyra.Content.Locking.ContentLockPack
+Veyra.Content.Locking.ContentLockPack.<Clone>$() -> Veyra.Content.Locking.ContentLockPack!
+Veyra.Content.Locking.ContentLockPack.ContentLockPack(string! Id, string! Version, string! Digest, string! Source) -> void
+Veyra.Content.Locking.ContentLockPack.Deconstruct(out string! Id, out string! Version, out string! Digest, out string! Source) -> void
+Veyra.Content.Locking.ContentLockPack.Digest.get -> string!
+Veyra.Content.Locking.ContentLockPack.Digest.init -> void
+Veyra.Content.Locking.ContentLockPack.Equals(Veyra.Content.Locking.ContentLockPack? other) -> bool
+Veyra.Content.Locking.ContentLockPack.Id.get -> string!
+Veyra.Content.Locking.ContentLockPack.Id.init -> void
+Veyra.Content.Locking.ContentLockPack.Source.get -> string!
+Veyra.Content.Locking.ContentLockPack.Source.init -> void
+Veyra.Content.Locking.ContentLockPack.Version.get -> string!
+Veyra.Content.Locking.ContentLockPack.Version.init -> void
+Veyra.Content.Locking.PackDigestCalculator
+Veyra.Content.Reading.ContentPathValidator
+Veyra.Content.Reading.ContentTextValidator
+Veyra.Content.Reading.ZipContentSource
+Veyra.Content.Reading.ZipContentSource.DisplayName.get -> string!
+Veyra.Content.Reading.ZipContentSource.Dispose() -> void
+Veyra.Content.Reading.ZipContentSource.ListFiles() -> System.Collections.Generic.IReadOnlyList<Veyra.Content.ContentFileInfo!>!
+Veyra.Content.Reading.ZipContentSource.OpenRead(string! relativePath) -> System.IO.Stream!
+Veyra.Content.Reading.ZipContentSourceOpenResult
+Veyra.Content.Reading.ZipContentSourceOpenResult.<Clone>$() -> Veyra.Content.Reading.ZipContentSourceOpenResult!
+Veyra.Content.Reading.ZipContentSourceOpenResult.Deconstruct(out Veyra.Content.Reading.ZipContentSource? Source, out System.Collections.Generic.IReadOnlyList<Veyra.Core.Validation.Diagnostic!>! Diagnostics) -> void
+Veyra.Content.Reading.ZipContentSourceOpenResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<Veyra.Core.Validation.Diagnostic!>!
+Veyra.Content.Reading.ZipContentSourceOpenResult.Diagnostics.init -> void
+Veyra.Content.Reading.ZipContentSourceOpenResult.Equals(Veyra.Content.Reading.ZipContentSourceOpenResult? other) -> bool
+Veyra.Content.Reading.ZipContentSourceOpenResult.IsSuccess.get -> bool
+Veyra.Content.Reading.ZipContentSourceOpenResult.Source.get -> Veyra.Content.Reading.ZipContentSource?
+Veyra.Content.Reading.ZipContentSourceOpenResult.Source.init -> void
+Veyra.Content.Reading.ZipContentSourceOpenResult.ZipContentSourceOpenResult(Veyra.Content.Reading.ZipContentSource? Source, System.Collections.Generic.IReadOnlyList<Veyra.Core.Validation.Diagnostic!>! Diagnostics) -> void
+Veyra.Content.Schema.JsonSchemaDefinition
+Veyra.Content.Schema.JsonSchemaDefinition.<Clone>$() -> Veyra.Content.Schema.JsonSchemaDefinition!
+Veyra.Content.Schema.JsonSchemaDefinition.ApiVersion.get -> string!
+Veyra.Content.Schema.JsonSchemaDefinition.ApiVersion.init -> void
+Veyra.Content.Schema.JsonSchemaDefinition.Deconstruct(out string! SchemaId, out string! Kind, out string! Title, out string! Description, out string! ApiVersion) -> void
+Veyra.Content.Schema.JsonSchemaDefinition.Description.get -> string!
+Veyra.Content.Schema.JsonSchemaDefinition.Description.init -> void
+Veyra.Content.Schema.JsonSchemaDefinition.Equals(Veyra.Content.Schema.JsonSchemaDefinition? other) -> bool
+Veyra.Content.Schema.JsonSchemaDefinition.JsonSchemaDefinition(string! SchemaId, string! Kind, string! Title, string! Description, string! ApiVersion = "veyra/v1") -> void
+Veyra.Content.Schema.JsonSchemaDefinition.Kind.get -> string!
+Veyra.Content.Schema.JsonSchemaDefinition.Kind.init -> void
+Veyra.Content.Schema.JsonSchemaDefinition.SchemaId.get -> string!
+Veyra.Content.Schema.JsonSchemaDefinition.SchemaId.init -> void
+Veyra.Content.Schema.JsonSchemaDefinition.Title.get -> string!
+Veyra.Content.Schema.JsonSchemaDefinition.Title.init -> void
+Veyra.Content.Schema.JsonSchemaExporter
+Veyra.Content.Yaml.RestrictedYamlParser
+Veyra.Content.Yaml.YamlMapping
+Veyra.Content.Yaml.YamlMapping.Entries.get -> System.Collections.Immutable.ImmutableArray<Veyra.Content.Yaml.YamlMappingEntry!>
+Veyra.Content.Yaml.YamlMapping.Equals(Veyra.Content.Yaml.YamlMapping? other) -> bool
+Veyra.Content.Yaml.YamlMapping.TryGetValue(string! key, out Veyra.Content.Yaml.YamlValue? value) -> bool
+Veyra.Content.Yaml.YamlMapping.YamlMapping(System.Collections.Immutable.ImmutableArray<Veyra.Content.Yaml.YamlMappingEntry!> entries, Veyra.Content.Yaml.YamlPosition position) -> void
+Veyra.Content.Yaml.YamlMappingEntry
+Veyra.Content.Yaml.YamlMappingEntry.<Clone>$() -> Veyra.Content.Yaml.YamlMappingEntry!
+Veyra.Content.Yaml.YamlMappingEntry.Deconstruct(out Veyra.Content.Yaml.YamlScalar! Key, out Veyra.Content.Yaml.YamlValue! Value) -> void
+Veyra.Content.Yaml.YamlMappingEntry.Equals(Veyra.Content.Yaml.YamlMappingEntry? other) -> bool
+Veyra.Content.Yaml.YamlMappingEntry.Key.get -> Veyra.Content.Yaml.YamlScalar!
+Veyra.Content.Yaml.YamlMappingEntry.Key.init -> void
+Veyra.Content.Yaml.YamlMappingEntry.Value.get -> Veyra.Content.Yaml.YamlValue!
+Veyra.Content.Yaml.YamlMappingEntry.Value.init -> void
+Veyra.Content.Yaml.YamlMappingEntry.YamlMappingEntry(Veyra.Content.Yaml.YamlScalar! Key, Veyra.Content.Yaml.YamlValue! Value) -> void
+Veyra.Content.Yaml.YamlParseResult
+Veyra.Content.Yaml.YamlParseResult.<Clone>$() -> Veyra.Content.Yaml.YamlParseResult!
+Veyra.Content.Yaml.YamlParseResult.Deconstruct(out Veyra.Content.Yaml.YamlValue? Root, out System.Collections.Generic.IReadOnlyList<Veyra.Core.Validation.Diagnostic!>! Diagnostics, out int NodeCount, out int MaxDepthObserved) -> void
+Veyra.Content.Yaml.YamlParseResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<Veyra.Core.Validation.Diagnostic!>!
+Veyra.Content.Yaml.YamlParseResult.Diagnostics.init -> void
+Veyra.Content.Yaml.YamlParseResult.Equals(Veyra.Content.Yaml.YamlParseResult? other) -> bool
+Veyra.Content.Yaml.YamlParseResult.HasErrors.get -> bool
+Veyra.Content.Yaml.YamlParseResult.IsSuccess.get -> bool
+Veyra.Content.Yaml.YamlParseResult.MaxDepthObserved.get -> int
+Veyra.Content.Yaml.YamlParseResult.MaxDepthObserved.init -> void
+Veyra.Content.Yaml.YamlParseResult.NodeCount.get -> int
+Veyra.Content.Yaml.YamlParseResult.NodeCount.init -> void
+Veyra.Content.Yaml.YamlParseResult.Root.get -> Veyra.Content.Yaml.YamlValue?
+Veyra.Content.Yaml.YamlParseResult.Root.init -> void
+Veyra.Content.Yaml.YamlParseResult.YamlParseResult(Veyra.Content.Yaml.YamlValue? Root, System.Collections.Generic.IReadOnlyList<Veyra.Core.Validation.Diagnostic!>! Diagnostics, int NodeCount, int MaxDepthObserved) -> void
+Veyra.Content.Yaml.YamlPosition
+Veyra.Content.Yaml.YamlPosition.Column.get -> int
+Veyra.Content.Yaml.YamlPosition.Column.init -> void
+Veyra.Content.Yaml.YamlPosition.Deconstruct(out int Line, out int Column) -> void
+Veyra.Content.Yaml.YamlPosition.Equals(Veyra.Content.Yaml.YamlPosition other) -> bool
+Veyra.Content.Yaml.YamlPosition.Line.get -> int
+Veyra.Content.Yaml.YamlPosition.Line.init -> void
+Veyra.Content.Yaml.YamlPosition.YamlPosition() -> void
+Veyra.Content.Yaml.YamlPosition.YamlPosition(int Line, int Column) -> void
+Veyra.Content.Yaml.YamlScalar
+Veyra.Content.Yaml.YamlScalar.Deconstruct(out string! Value, out Veyra.Content.Yaml.YamlPosition Position, out bool IsQuoted) -> void
+Veyra.Content.Yaml.YamlScalar.Equals(Veyra.Content.Yaml.YamlScalar? other) -> bool
+Veyra.Content.Yaml.YamlScalar.IsQuoted.get -> bool
+Veyra.Content.Yaml.YamlScalar.IsQuoted.init -> void
+Veyra.Content.Yaml.YamlScalar.Value.get -> string!
+Veyra.Content.Yaml.YamlScalar.Value.init -> void
+Veyra.Content.Yaml.YamlScalar.YamlScalar(string! Value, Veyra.Content.Yaml.YamlPosition Position, bool IsQuoted) -> void
+Veyra.Content.Yaml.YamlSequence
+Veyra.Content.Yaml.YamlSequence.Deconstruct(out System.Collections.Immutable.ImmutableArray<Veyra.Content.Yaml.YamlValue!> Items, out Veyra.Content.Yaml.YamlPosition Position) -> void
+Veyra.Content.Yaml.YamlSequence.Equals(Veyra.Content.Yaml.YamlSequence? other) -> bool
+Veyra.Content.Yaml.YamlSequence.Items.get -> System.Collections.Immutable.ImmutableArray<Veyra.Content.Yaml.YamlValue!>
+Veyra.Content.Yaml.YamlSequence.Items.init -> void
+Veyra.Content.Yaml.YamlSequence.YamlSequence(System.Collections.Immutable.ImmutableArray<Veyra.Content.Yaml.YamlValue!> Items, Veyra.Content.Yaml.YamlPosition Position) -> void
+Veyra.Content.Yaml.YamlValue
+Veyra.Content.Yaml.YamlValue.Deconstruct(out Veyra.Content.Yaml.YamlPosition Position) -> void
+Veyra.Content.Yaml.YamlValue.Position.get -> Veyra.Content.Yaml.YamlPosition
+Veyra.Content.Yaml.YamlValue.Position.init -> void
+Veyra.Content.Yaml.YamlValue.YamlValue(Veyra.Content.Yaml.YamlPosition Position) -> void
+Veyra.Content.Yaml.YamlValue.YamlValue(Veyra.Content.Yaml.YamlValue! original) -> void
+virtual Veyra.Content.Yaml.YamlValue.EqualityContract.get -> System.Type!
+virtual Veyra.Content.Yaml.YamlValue.Equals(Veyra.Content.Yaml.YamlValue? other) -> bool
+virtual Veyra.Content.Yaml.YamlValue.PrintMembers(System.Text.StringBuilder! builder) -> bool

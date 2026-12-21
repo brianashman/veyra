@@ -1,0 +1,89 @@
+namespace Veyra.Content;
+
+/// <summary>
+/// Diagnostic codes allocated to content reading, parsing, encoding, archive validation, and
+/// line-ending checks.
+/// </summary>
+public static class ContentDiagnosticCodes
+{
+    /// <summary>Invalid UTF-8 byte sequence in a content text file.</summary>
+    public const string EncodingInvalidUtf8 = "VY1001";
+
+    /// <summary>UTF-8 byte order mark (BOM) is forbidden in content text files.</summary>
+    public const string EncodingBomForbidden = "VY1002";
+
+    /// <summary>Invalid relative content path (characters, empty segment, backslash, or trailing slash).</summary>
+    public const string PathInvalid = "VY1003";
+
+    /// <summary>Relative path contains a traversal segment (<c>.</c> or <c>..</c>).</summary>
+    public const string PathTraversal = "VY1004";
+
+    /// <summary>Path is absolute or rooted (leading slash, drive letter, or UNC prefix).</summary>
+    public const string PathAbsolute = "VY1005";
+
+    /// <summary>Path contains a reserved Windows device name (CON, PRN, AUX, NUL, COM1-9, LPT1-9).</summary>
+    public const string PathDeviceName = "VY1006";
+
+    /// <summary>Archive is malformed or cannot be read as a valid ZIP (.veyrapack) file.</summary>
+    public const string ArchiveInvalid = "VY1007";
+
+    /// <summary>Archive exceeds the maximum permitted number of entries.</summary>
+    public const string ArchiveEntryLimitExceeded = "VY1008";
+
+    /// <summary>Archive entry or total pack uncompressed size exceeds the permitted limit.</summary>
+    public const string ArchiveSizeLimitExceeded = "VY1009";
+
+    /// <summary>Archive entry compression ratio exceeds the permitted limit.</summary>
+    public const string ArchiveCompressionRatioExceeded = "VY1010";
+
+    /// <summary>Archive entry is a symbolic link, which is forbidden.</summary>
+    public const string ArchiveSymlinkForbidden = "VY1011";
+
+    /// <summary>Archive contains duplicate normalized file paths.</summary>
+    public const string ArchiveDuplicateEntry = "VY1012";
+
+    /// <summary>Content file exceeds the configured maximum byte size.</summary>
+    public const string FileSizeLimitExceeded = "VY1013";
+
+    /// <summary>Malformed YAML syntax reported by the parser.</summary>
+    public const string YamlSyntaxError = "VY1020";
+
+    /// <summary>YAML file contains more than one document.</summary>
+    public const string YamlMultipleDocuments = "VY1021";
+
+    /// <summary>YAML file is empty or contains no document root node.</summary>
+    public const string YamlEmptyDocument = "VY1022";
+
+    /// <summary>YAML anchor (<c>&amp;name</c>) is forbidden in the restricted profile.</summary>
+    public const string YamlAnchorForbidden = "VY1023";
+
+    /// <summary>YAML alias (<c>*name</c>) is forbidden in the restricted profile.</summary>
+    public const string YamlAliasForbidden = "VY1024";
+
+    /// <summary>YAML merge key (<c>&lt;&lt;</c> or <c>!!merge</c>) is forbidden in the restricted profile.</summary>
+    public const string YamlMergeKeyForbidden = "VY1025";
+
+    /// <summary>Explicit YAML tag (<c>!tag</c> or <c>!!type</c>) is forbidden in the restricted profile.</summary>
+    public const string YamlExplicitTagForbidden = "VY1026";
+
+    /// <summary>YAML mapping contains a duplicate key.</summary>
+    public const string YamlDuplicateKey = "VY1027";
+
+    /// <summary>YAML mapping contains a non-scalar (mapping or sequence) key.</summary>
+    public const string YamlNonScalarKey = "VY1028";
+
+    /// <summary>YAML nesting depth exceeds the configured limit.</summary>
+    public const string YamlDepthLimitExceeded = "VY1029";
+
+    /// <summary>YAML total node count exceeds the configured limit.</summary>
+    public const string YamlNodeLimitExceeded = "VY1030";
+
+    /// <summary>YAML scalar length exceeds the configured limit.</summary>
+    public const string YamlScalarLengthExceeded = "VY1031";
+
+    /// <summary>Unexpected event encountered in the YAML parser event stream.</summary>
+    public const string YamlUnexpectedEvent = "VY1032";
+
+    /// <summary>Carriage return byte (0x0D) is forbidden in content text files (content-packs.md §2).</summary>
+    public const string LineEndingCrForbidden = "VY1405";
+}
