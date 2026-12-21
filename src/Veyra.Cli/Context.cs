@@ -45,7 +45,14 @@ internal sealed class CliContext
             ColorSystem = noColor || json || System.Console.IsOutputRedirected ? ColorSystemSupport.NoColors : ColorSystemSupport.Detect,
             Out = new AnsiConsoleOutput(System.Console.Out),
         });
+        if (System.Console.IsOutputRedirected)
+        {
+            Console.Profile.Width = 240; // files and pipes have no width; do not wrap at 80
+        }
     }
+
+    /// <summary>Writes a line exactly as given: no markup and no wrapping, so that paths can be copied.</summary>
+    public static void Line(string text = "") => System.Console.Out.WriteLine(text);
 
     public string DataDirectory { get; }
 

@@ -36,6 +36,9 @@ internal static class Program
         var globals = new GlobalOptions();
         var root = new RootCommand("Veyra generates synthetic security and IT telemetry for defensive training. All data is fictional.");
         globals.AddTo(root);
+        root.Subcommands.Add(StudyCommands.Quickstart(globals, () => root));
+        root.Subcommands.Add(StudyCommands.Presets(globals));
+        root.Subcommands.Add(StudyCommands.Study(globals));
         root.Subcommands.Add(RunCommands.Generate(globals));
         root.Subcommands.Add(RunCommands.Export(globals));
         root.Subcommands.Add(RunCommands.Bundle(globals));

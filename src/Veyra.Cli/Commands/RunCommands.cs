@@ -37,9 +37,10 @@ internal static class RunCommands
         var param = new Option<string[]>("--param", "-p") { Description = "Scenario parameter as name=value, for example nights=3 (repeatable)" };
         var posture = new Option<string>("--posture") { Description = "Sensor posture (default: the blueprint's; see `veyra content list`)" };
         var dryRun = new Option<bool>("--dry-run") { Description = "Plan only: resolve inputs and print estimates" };
+        var presetOption = new Option<string>("--preset") { Description = "Start from a preset (see `veyra preset list`); other options override it" };
         var command = new Command("generate", "Plan and run a generation");
         command.Aliases.Add("gen");
-        foreach (Option o in new Option[] { blueprint, scenario, employees, days, warmUp, start, seed, export, bundle, name, posture, param, allowProjected, dryRun })
+        foreach (Option o in new Option[] { blueprint, scenario, employees, days, warmUp, start, seed, export, bundle, name, posture, param, allowProjected, presetOption, dryRun })
         {
             command.Options.Add(o);
         }
@@ -48,10 +49,30 @@ internal static class RunCommands
         {
             CliContext ctx = globals.Context(result);
             const string Cmd = "generate";
+            Preset? preset = null;
+            if (result.GetValue(presetOption) is { Length: > 0 } presetName)
+            {
+                if (!StudyCommands.TryLoad(ctx, Cmd, out ImmutableArray<Preset> presets, out int failure))
+                {
+                    return failure;
+                }
+
+                preset = presets.FirstOrDefault(p => p.Name.Equals(presetName, StringComparison.OrdinalIgnoreCase));
+                if (preset is null)
+                {
+                    return StudyCommands.NotFound(ctx, Cmd, presetName, presets);
+                }
+            }
+
             string[] scenarios = result.GetValue(scenario) ?? [];
+            if (scenarios.Length == 0 && preset is not null)
+            {
+                scenarios = [preset.Scenario];
+            }
+
             if (scenarios.Length != 1)
             {
-                return ctx.Fail(Cmd, ExitCodes.Usage, "VY2001", "Exactly one --scenario is required in Phase 1.", "Use `veyra scenario list` to see the available scenarios.");
+                return ctx.Fail(Cmd, ExitCodes.Usage, "VY2001", "Exactly one --scenario is required in Phase 1.", "New here? Run `veyra quickstart`, or pick a preset from `veyra preset list`. `veyra scenario list` shows the scenarios.");
             }
 
             if ((result.GetValue(globals.Content) ?? []).Length > 0)
@@ -70,9 +91,9 @@ internal static class RunCommands
                 return ctx.Fail(Cmd, ExitCodes.NotFound, "VY2003", "Unknown blueprint: " + result.GetValue(blueprint), "Phase 1 provides veyra.core/small-business.");
             }
 
-            int employeeCount = result.GetValue(employees);
-            int dayCount = result.GetValue(days);
-            int warmUpDays = result.GetValue(warmUp);
+            int employeeCount = Pick(result, employees, preset?.Employees);
+            int dayCount = Pick(result, days, preset?.Days);
+            int warmUpDays = Pick(result, warmUp, preset?.WarmUpDays);
             if (employeeCount is < 8 or > 60 || dayCount is < 1 or > 30 || warmUpDays is < 0 or > 14)
             {
                 return ctx.Fail(Cmd, ExitCodes.Usage, "VY2004", "Out-of-range window or size.", "employees 8-60, days 1-30, warm-up-days 0-14.");
@@ -85,7 +106,7 @@ internal static class RunCommands
 
             string profile = ExportProfiles.Native;
             List<string> formats = [];
-            foreach (string item in result.GetValue(export) ?? [])
+            foreach (string item in OrPreset(result.GetValue(export), preset?.Exports))
             {
                 string[] parts = item.Split(':', 2);
                 if (parts.Length != 2 || !ExportProfiles.All.Contains(parts[0]) || !ExportFormatIds.All.Contains(parts[1]))
@@ -110,16 +131,18 @@ internal static class RunCommands
                 formats.AddRange(ExportFormatIds.Default);
             }
 
-            string? postureId = PostureOf(result.GetValue(posture));
+            string? postureId = PostureOf(result.GetValue(posture) is { Length: > 0 } givenPosture ? givenPosture : preset?.Posture);
             if (postureId is not null && !RunGenerator.SensorPostures(BuiltInContent.Model).Contains(postureId))
             {
                 return ctx.Fail(Cmd, ExitCodes.NotFound, "VY2012", "Unknown sensor posture: " + postureId, "Available: " + string.Join(", ", RunGenerator.SensorPostures(BuiltInContent.Model)));
             }
 
-            ulong seedValue = result.GetValue(seed) ?? RandomSeed();
+            ulong seedValue = result.GetValue(seed) ?? preset?.Seed ?? RandomSeed();
             SimInstant windowStart = RunGenerator.HeadquartersTimeZone(BuiltInContent.Model).ToUtc(startDate, TimeOnly.MinValue);
-            ImmutableArray<ScenarioFact>.Builder parameters = ImmutableArray.CreateBuilder<ScenarioFact>();
-            foreach (string item in result.GetValue(param) ?? [])
+            // Preset parameters belong to the preset's scenario; the last value given for a name wins.
+            var parameters = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            ImmutableArray<string> presetParameters = preset is not null && preset.Scenario == scenarioId ? preset.Parameters : [];
+            foreach (string item in presetParameters.Concat(result.GetValue(param) ?? []))
             {
                 int eq = item.IndexOf('=', StringComparison.Ordinal);
                 if (eq <= 0)
@@ -128,17 +151,17 @@ internal static class RunCommands
                 }
 
                 string paramName = item[..eq];
-                parameters.Add(new ScenarioFact(paramName[(paramName.LastIndexOf('.') + 1)..], item[(eq + 1)..]));
+                parameters[paramName[(paramName.LastIndexOf('.') + 1)..]] = item[(eq + 1)..];
             }
 
-            var spec = new RunSpecification(seedValue, scenarioId, windowStart, dayCount, employeeCount, warmUpDays, PostureOf(result.GetValue(posture)), parameters.ToImmutable(), result.GetValue(allowProjected));
+            var spec = new RunSpecification(seedValue, scenarioId, windowStart, dayCount, employeeCount, warmUpDays, postureId, [.. parameters.Select(p => new ScenarioFact(p.Key, p.Value))], result.GetValue(allowProjected));
             string runName = result.GetValue(name) is { Length: > 0 } n ? n : BuiltInContent.Catalog.Scenarios.First(s => s.Name == scenarioId).Title;
             var request = new GenerateRequest(spec, runName, profile, [.. formats], NewRunId(), DateTimeOffset.UtcNow, Version.Text);
             (string specDigest, string key) = RunService.Keys(request);
 
             if (result.GetValue(dryRun))
             {
-                long estimate = (long)employeeCount * dayCount * 900L;
+                long estimate = (long)employeeCount * dayCount * 165L;
                 return ctx.Ok(
                     Cmd,
                     j =>
@@ -188,7 +211,7 @@ internal static class RunCommands
             }
 
             List<string> bundles = [];
-            foreach (string kind in (result.GetValue(bundle) ?? []).Distinct())
+            foreach (string kind in OrPreset(result.GetValue(bundle), preset?.Bundles).Distinct())
             {
                 if (!Enum.TryParse(kind, ignoreCase: true, out BundleKind bundleKind))
                 {
@@ -202,6 +225,7 @@ internal static class RunCommands
 
             int errors = run.Reports.Sum(r => r.Errors);
             int warnings = run.Reports.Sum(r => r.Warnings);
+            ImmutableArray<CheckResult> failed = [.. run.Reports.SelectMany(r => r.Checks).Where(c => !c.Passed && c.Severity == "error")];
             int exit = errors > 0 ? ExitCodes.ValidationFailed : ExitCodes.Success;
             return ctx.Ok(
                 Cmd,
@@ -219,6 +243,13 @@ internal static class RunCommands
                     j.WriteStartObject("validation");
                     j.WriteNumber("errors", errors);
                     j.WriteNumber("warnings", warnings);
+                    j.WriteStartArray("failedChecks");
+                    foreach (CheckResult c in failed)
+                    {
+                        j.WriteStringValue(c.Id + ": " + c.Description);
+                    }
+
+                    j.WriteEndArray();
                     j.WriteEndObject();
                     j.WriteStartArray("bundles");
                     foreach (string b in bundles)
@@ -232,11 +263,25 @@ internal static class RunCommands
                 {
                     ctx.Console.MarkupLine($"{(errors == 0 ? "[green]✔[/]" : "[red]✖[/]")} {Text.Escape(run.FolderName)}");
                     ctx.Console.MarkupLine($"  records {run.Canonical.TotalRecords:N0} · {run.ElapsedSeconds:0.0} s · validation {errors} error(s), {warnings} warning(s)");
+                    foreach (CheckResult c in failed)
+                    {
+                        CliContext.Line("  failed " + c.Id + ": " + c.Description + (c.Detail.Length > 0 ? " (" + c.Detail + ")" : string.Empty));
+                    }
+
                     ctx.Console.MarkupLine($"  seed {seedValue} · canonical sha256:{run.Canonical.CanonicalDigest[..16]}…");
-                    ctx.Console.MarkupLine($"  {Text.Escape(directory)}");
+                    CliContext.Line("  " + directory);
                     foreach (string b in bundles)
                     {
-                        ctx.Console.MarkupLine($"  bundle {Text.Escape(b)}");
+                        CliContext.Line("  bundle " + b);
+                    }
+
+                    if (!ctx.Quiet)
+                    {
+                        CliContext.Line();
+                        CliContext.Line("Next:");
+                        CliContext.Line("  veyra study                 read the briefing and questions");
+                        CliContext.Line("  veyra study --hints         show hints; --answers shows the solution");
+                        CliContext.Line("  cd \"$(veyra runs path)\"     go to the run folder");
                     }
                 },
                 exit);
@@ -417,6 +462,7 @@ internal static class RunCommands
         var command = new Command("runs", "Manage runs");
         command.Subcommands.Add(RunsList(globals));
         command.Subcommands.Add(RunsShow(globals));
+        command.Subcommands.Add(RunsPath(globals));
         command.Subcommands.Add(RunsVerify(globals));
         command.Subcommands.Add(RunsRegenerate(globals));
         command.Subcommands.Add(RunsDelete(globals));
@@ -461,7 +507,7 @@ internal static class RunCommands
                 {
                     if (runs.IsEmpty)
                     {
-                        ctx.Console.WriteLine("No runs yet. Try: veyra generate -s rdp-password-spray");
+                        ctx.Console.WriteLine("No runs yet. Try: veyra quickstart");
                         return;
                     }
 
@@ -511,11 +557,33 @@ internal static class RunCommands
                     ctx.Console.MarkupLine($"  scenario {Text.Escape(r.Scenario)} · seed {r.Seed} · {r.Days} day(s) · {r.Employees} employees");
                     ctx.Console.MarkupLine($"  records {r.Records:N0} · validation {r.Errors} error(s), {r.Warnings} warning(s)");
                     ctx.Console.MarkupLine($"  determinism key {Text.Escape(r.DeterminismKey)}");
-                    ctx.Console.MarkupLine($"  {Text.Escape(found.Value.Directory)}");
+                    CliContext.Line("  " + found.Value.Directory);
                 });
         });
         return command;
     }
+
+    private static Command RunsPath(GlobalOptions globals)
+    {
+        var run = new Argument<string>("run") { Description = "Run id, prefix, folder path or `last`", DefaultValueFactory = _ => "last" };
+        var command = new Command("path", "Print only the folder of a run, for use in scripts");
+        command.Arguments.Add(run);
+        command.SetAction(result =>
+        {
+            CliContext ctx = globals.Context(result);
+            (RunEntry Entry, string Directory)? found = RunLookup.Resolve(ctx, result.GetValue(run)!);
+            return found is null
+                ? ctx.Fail("runs path", ExitCodes.NotFound, "VY4001", "Run not found: " + result.GetValue(run), "Make one with `veyra quickstart`.")
+                : ctx.Ok("runs path", j => j.WriteString("path", found.Value.Directory), () => CliContext.Line(found.Value.Directory));
+        });
+        return command;
+    }
+
+    /// <summary>A value given on the command line wins over the preset, which wins over the built-in default.</summary>
+    private static int Pick(ParseResult result, Option<int> option, int? preset)
+        => preset is { } value && result.GetResult(option) is null or { Implicit: true } ? value : result.GetValue(option);
+
+    private static IEnumerable<string> OrPreset(string[]? given, ImmutableArray<string>? preset) => given is { Length: > 0 } ? given : preset ?? [];
 
     private static Command RunsVerify(GlobalOptions globals)
     {
@@ -596,7 +664,7 @@ internal static class RunCommands
                     j.WriteString("runId", regenerated.RunId);
                     j.WriteBoolean("canonicalDigestMatches", same);
                 },
-                () => ctx.Console.MarkupLine($"{(same ? "[green]✔[/]" : "[red]✖[/]")} {Text.Escape(regenerated.FolderName)} canonical digest {(same ? "matches" : "differs from")} the original"),
+                () => ctx.Console.MarkupLine($"{(same ? "[green]✔[/]" : "[red]✖[/]")} {Text.Escape(regenerated.FolderName)} canonical digest {(same ? "matches" : "differs from")} the original (saved as a new run)"),
                 same ? ExitCodes.Success : ExitCodes.ValidationFailed);
         });
         return command;

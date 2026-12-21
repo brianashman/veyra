@@ -11,6 +11,15 @@ accepted as preview. None of these three can be done by the implementation.
 `dotnet build Veyra.slnx -c Release`: 0 warnings, 0 errors. `dotnet test --project tests/Veyra.Tests -c Release`: **421 tests** (417 plus the CLI precedence, markup, exit-code and cancellation tests).
 CI run 50907240358 on commit a358d72 (421 tests): all 6 jobs green; the previous run 50905173697 on b9a1fdb (417 tests) was green too (build and test, and Native AOT smoke, on win-x64, linux-x64 and osx-arm64). Pinned golden digests matched in the JIT tests on all three OS and in the AOT binary on all three OS.
 
+## Beginner commands (2026-12-21, owner request)
+
+- Added `quickstart`, `preset` (list, show, save, delete), `study`, `runs path` and `generate --preset`. They are not in `docs/architecture/05-cli-command-structure.md`; the owner asked for them directly. The engine and content are unchanged.
+- `generate` now names failed validation checks, and the `--dry-run` estimate was recalibrated (165 records per employee and day, from the seven presets).
+- 424 tests pass locally on Windows, and the commands were tried on a win-x64 AOT binary. Not yet run in CI.
+- Known defects found while testing, not fixed:
+  - `stale-mobile-lockouts` with `windows-default` always fails SCH-04 (6 of 6 seeds). The check hardcodes "at least 4 sources" and this combination yields 3, although the scenario lists the posture as supported.
+  - `briefing.md` always lists `windows.sysmon` as a source, although `windows-default` does not deploy Sysmon. This affects the `challenge` preset.
+
 ## What changed in this milestone (content system)
 
 - **18 content kinds** compile from the `veyra.core` pack (`content/packs/veyra.core`, embedded): ContentPack, Dataset, MisconfigurationCatalog, TimeZoneCatalog, HolidayCalendar, Catalog (OS builds with

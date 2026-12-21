@@ -242,6 +242,61 @@ public sealed class CliProcessTests : IDisposable
         Run("version", "--output", "text").Stdout.TrimStart().Should().StartWith("veyra", "the option beats settings.json");
     }
 
+    [Fact]
+    public void Every_Built_In_Preset_Plans_And_Explicit_Options_Override_It()
+    {
+        (int exit, string stdout, _) = Run("preset", "list", "--output", "json");
+        exit.Should().Be(0);
+        using var list = JsonDocument.Parse(stdout);
+        string[] names = [.. list.RootElement.GetProperty("data").GetProperty("presets").EnumerateArray().Select(p => p.GetProperty("name").GetString()!)];
+        names.Should().Equal("quick", "student", "lockouts", "classroom", "homelab", "challenge", "large");
+        foreach (string name in names)
+        {
+            Run("generate", "--preset", name, "--dry-run").ExitCode.Should().Be(0, name);
+        }
+
+        Run("generate", "--preset", "student", "--employees", "9", "--dry-run").Stdout.Should().Contain("9 employees").And.Contain("7 day(s) + 1 warm-up");
+        Run("generate", "--preset", "nope", "--dry-run").ExitCode.Should().Be(4);
+    }
+
+    [Fact]
+    public void A_Saved_Preset_With_Its_Seed_Reproduces_The_Run()
+    {
+        string first = Digest(Run("generate", "--preset", "quick", "--employees", "9", "--seed", "6", "--output", "json").Stdout);
+        Run("preset", "save", "student").ExitCode.Should().Be(2, "built-in names are reserved");
+        Run("preset", "save", "Bad Name").ExitCode.Should().Be(2);
+        Run("preset", "save", "mine", "--keep-seed").ExitCode.Should().Be(0);
+        Run("preset", "save", "mine").ExitCode.Should().Be(2, "replacing needs --yes");
+        Digest(Run("generate", "--preset", "mine", "--output", "json").Stdout).Should().Be(first);
+        Run("preset", "delete", "quick").ExitCode.Should().Be(2);
+        Run("preset", "delete", "mine").ExitCode.Should().Be(0);
+        Run("preset", "show", "mine").ExitCode.Should().Be(4);
+
+        File.WriteAllText(Path.Combine(_data, "presets.json"), "{bad");
+        Run("preset", "list").ExitCode.Should().Be(1);
+
+        static string Digest(string json)
+        {
+            using var document = JsonDocument.Parse(json);
+            return document.RootElement.GetProperty("data").GetProperty("canonicalDigest").GetString()!;
+        }
+    }
+
+    [Fact]
+    public void Quickstart_Then_Study_Hides_Hints_And_Answers_Until_Asked()
+    {
+        Run("study").ExitCode.Should().Be(4);
+        (int exit, string stdout, string stderr) = Run("quickstart", "lockouts");
+        exit.Should().Be(0, stderr);
+        stdout.Should().Contain("veyra study");
+        Directory.Exists(Run("runs", "path").Stdout.Trim()).Should().BeTrue();
+
+        Run("study").Stdout.Should().Contain("## Questions").And.NotContain("answer: ").And.NotContain("hint: ");
+        Run("study", "--output", "json").Stdout.Should().NotContain("\"hints\"").And.NotContain("\"answer\"").And.NotContain("\"explanation\"");
+        Run("study", "--hints").Stdout.Should().Contain("hint: ").And.NotContain("answer: ");
+        Run("study", "--answers").Stdout.Should().Contain("answer: ");
+    }
+
     // M06-AT-4: exit codes for success, usage errors, validation failure and not found.
     [Fact]
     public void Exit_Codes_Match_The_Specification()

@@ -13,7 +13,7 @@ namespace Veyra.Tests.Veyra.Cli;
 [Trait(TestTraits.Category, TestTraits.Categories.Cli)]
 public sealed class CommandTreeSnapshotTests
 {
-    private static readonly string[] _phase1TopLevel = ["blueprint", "bundle", "completion", "content", "doctor", "export", "generate", "runs", "scenario", "settings", "validate", "version"];
+    private static readonly string[] _phase1TopLevel = ["blueprint", "bundle", "completion", "content", "doctor", "export", "generate", "preset", "quickstart", "runs", "scenario", "settings", "study", "validate", "version"];
 
     [Fact]
     public void Command_Tree_Matches_The_Snapshot()

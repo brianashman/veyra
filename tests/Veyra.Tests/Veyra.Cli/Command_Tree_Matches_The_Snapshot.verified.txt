@@ -53,15 +53,31 @@ veyra
     --name : String
     --param | -p : String[]
     --posture : String
+    --preset : String
     --scenario | -s : String[]
     --seed : Nullable`1
     --start : String = 2026-03-02
     --warm-up-days : Int32 = 3
+  preset
+    delete
+      <name: String>
+    list
+    save
+      <name: String>
+      --description : String
+      --from : String = last
+      --keep-seed : Boolean
+    show
+      <name: String>
+  quickstart
+    <preset: String, optional>
   runs
     delete
       <run: String[], many>
     list
       --scenario : String
+    path
+      <run: String, optional>
     regenerate
       <run: String>
     reindex
@@ -87,6 +103,10 @@ veyra
     set
       <key: String>
       <value: String>
+  study
+    <run: String, optional>
+    --answers : Boolean
+    --hints : Boolean
   validate
     <run: String>
   version

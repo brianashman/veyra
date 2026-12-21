@@ -5,9 +5,23 @@ forensic evidence, documents, and interactive investigation exercises. It is for
 need hands-on practice in cybersecurity, IT operations, and software engineering but have no
 access to a real enterprise.
 
-> **Status: design phase.** The architecture and specifications in [`docs/`](docs/README.md)
-> are **proposed** and await the owner's approval. No application code exists yet, and nothing
-> has been built, published, or released.
+> **Status: early development.** A command-line tool works today, with one small-business
+> environment and three scenarios. There is no release yet, and the desktop application and
+> workbench do not exist. See [`PROGRESS.md`](PROGRESS.md) for what is and is not verified.
+
+## Try it
+
+You need Git and the .NET SDK 10.0.405. In PowerShell, from the repository folder:
+
+```powershell
+dotnet build Veyra.slnx -c Release
+Set-Alias veyra .\src\Veyra.Cli\bin\Release\net10.0\veyra.exe
+veyra quickstart      # makes a small investigation
+veyra study           # shows the briefing and questions
+veyra preset list     # settings for students, classrooms, home labs and more
+```
+
+You do not need a server, a SIEM or a large network. The [usage guide](docs/USAGE.md) covers the rest.
 
 ## What Veyra will produce
 

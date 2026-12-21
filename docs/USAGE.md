@@ -3,6 +3,38 @@
 Veyra generates **synthetic** Windows, DNS and firewall logs for training. Only what exists today is described. Planned (not implemented): GUI, workbench, challenge mode, replay, compare,
 Linux/cloud sources, user content packs (`content install`, `--content` for runs). Those commands do not exist.
 
+## Start here (students and experimenters)
+After building (section 1) or installing (section 9), two commands are enough:
+```powershell
+veyra quickstart      # makes a small investigation (preset `student`) in about a second
+veyra study           # prints the briefing and the questions
+```
+Work through the logs in the run's `exports` folder: `cd "$(veyra runs path)"`. The `student` preset includes CSV files that open in a spreadsheet.
+Stuck: `veyra study --hints`. Finished: `veyra study --answers` (spoilers).
+
+**Presets** are ready-made settings, so you do not need to know the options:
+
+| Preset | For | Makes |
+|---|---|---|
+| `quick` | everyone | the smallest run: 8 people, 3 days |
+| `student` | students | one password-spray investigation, with CSV |
+| `lockouts` | students | a beginner case: why does this account keep locking? |
+| `classroom` | instructors | a run plus a learner ZIP and an instructor ZIP |
+| `homelab` | experimenters | JSON lines with verbose logging, for your own SIEM or scripts |
+| `challenge` | advanced | 40 people, 14 days, default Windows logging only |
+| `large` | advanced | 60 people, 30 days (about 200 MB) |
+
+```powershell
+veyra preset list
+veyra preset show homelab                          # the full command it stands for
+veyra quickstart lockouts
+veyra generate --preset student --employees 20     # your options override the preset
+veyra preset save my-lab --description "My setup"  # save the settings of the last run
+veyra preset save my-lab-fixed --keep-seed         # also keep the seed: always the same data
+veyra preset delete my-lab
+```
+A saved preset keeps scenario, size, days, posture, parameters and export formats, but not the start date or bundles. Saved presets are in `presets.json` in the data directory.
+
 ## 1. Prerequisites and build
 - .NET SDK 10.0.405 (pinned in `global.json`), Git. For the Native AOT binary on Windows: Visual Studio C++ build tools.
 ```powershell
@@ -18,10 +50,10 @@ $env:PATH = "C:\Program Files (x86)\Microsoft Visual Studio\Installer;" + $env:P
 Examples assume `veyra` is an alias for the executable: `Set-Alias veyra .\src\Veyra.Cli\bin\Release\net10.0\veyra.exe` (after `dotnet build`) or `.\artifacts\aot\win-x64\veyra.exe` (AOT build).
 
 ## 2. Commands
-`veyra --help` and `veyra <command> --help` list everything. Top level: `generate` (alias `gen`), `export`, `bundle`, `validate`, `runs` (list, show, verify, regenerate, delete, reindex, tag),
+`veyra --help` and `veyra <command> --help` list everything. Top level: `quickstart`, `preset` (list, show, save, delete), `study`, `generate` (alias `gen`), `export`, `bundle`, `validate`, `runs` (list, show, path, verify, regenerate, delete, reindex, tag),
 `scenario` (list, show, test), `blueprint` (list, show), `content` (list, show, validate, explain, pack, schema export), `settings` (list, get, set), `doctor`, `completion`, `version`.
 Global options: `--data-dir`, `--output text|json`, `--progress`, `--no-color`, `--no-input`, `--yes`, `-q`, `-v`, `--log-level`. With `--output json` stdout holds one JSON document.
-Exit codes: 0 ok, 2 usage, 3 validation failed, 4 not found, 5 refused by a safety rule.
+Exit codes: 0 ok, 1 failed, 2 usage, 3 validation failed, 4 not found, 5 refused by a safety rule.
 
 ## 3. Pick a scenario
 ```powershell
@@ -39,7 +71,7 @@ veyra generate -s rdp-password-spray --seed 42 --days 7 --posture windows-defaul
 veyra generate -s admin-discovery-troubleshooting --seed 7 --bundle learner --bundle instructor
 veyra generate -s rdp-password-spray --dry-run
 ```
-`--dry-run` prints a plan with a rough record estimate (it can be several times too high) and writes nothing.
+`--dry-run` prints a plan with a rough record estimate (within about a third of the actual count for the built-in presets) and writes nothing.
 Options: `--employees` 8-60, `--days` 1-30 (default 7; the spray needs about 6), `--warm-up-days`, `--start`, `--seed`, `--posture`, `-p name=value`, `--export profile:format`, `--bundle`, `--name`, `--allow-projected-versions`.
 The same seed and options give identical output. Check:
 ```powershell
