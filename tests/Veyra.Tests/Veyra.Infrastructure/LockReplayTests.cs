@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using AwesomeAssertions;
 using Veyra.Application.Runs;
 using Veyra.Content.Locking;
@@ -56,7 +57,7 @@ public sealed class LockReplayTests : IDisposable
         GeneratedRun run = RunService.Generate(Request(spec, "01VERIFYVERIFYVERIFYVERIFY0"), new DirectoryRunLocation(_root), TestContext.Current.CancellationToken);
         string directory = Path.Combine(_root, run.FolderName);
         RunFolder.Verify(directory).Should().BeEmpty();
-        string file = Directory.GetFiles(Path.Combine(directory, "telemetry", "canonical", "sinks"), "*.jsonl")[0];
+        string file = Directory.GetFiles(Path.Combine(directory, "telemetry", "canonical", "sinks"), "*.jsonl").OrderByDescending(f => new FileInfo(f).Length).First();
         byte[] bytes = File.ReadAllBytes(file);
         bytes[bytes.Length / 2] ^= 0x01;
         File.WriteAllBytes(file, bytes);
