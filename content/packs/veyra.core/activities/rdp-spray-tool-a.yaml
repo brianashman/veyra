@@ -1,0 +1,12 @@
+apiVersion: veyra/v1
+kind: ActivityProfile
+metadata:
+  id: veyra.core/rdp-spray-tool-a
+  description: Client fingerprint of a fictional password-spraying tool. Pacing is slow enough to stay under the lockout threshold.
+spec:
+  activity: adversary.credential-spray.rdp-nla
+  grammars:
+    clientWorkstationName: veyra.core/windows-default-hostname
+  distributions:
+    attemptInterval: { dist: uniform, min: PT18S, max: PT55S }
+    roundGap: { dist: uniform, min: PT70M, max: PT80M }

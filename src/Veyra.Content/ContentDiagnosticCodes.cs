@@ -110,4 +110,52 @@ public static class ContentDiagnosticCodes
 
     /// <summary>A banned placeholder word was found in content (AR-8).</summary>
     public const string PlaceholderVocabulary = "VY1430";
+
+    /// <summary>Two items of one kind share an identifier.</summary>
+    public const string DuplicateId = "VY1103";
+
+    /// <summary>A template is malformed.</summary>
+    public const string TemplateInvalid = "VY1104";
+
+    /// <summary>An unknown activity identifier in a scenario step.</summary>
+    public const string UnknownActivity = "VY1201";
+
+    /// <summary>An activity parameter fails its schema.</summary>
+    public const string ActivityParameterInvalid = "VY1202";
+
+    /// <summary>An unknown binding, step or parameter reference.</summary>
+    public const string UnknownReference = "VY1210";
+
+    /// <summary>A selector refers to an unknown attribute.</summary>
+    public const string UnknownAttribute = "VY1211";
+
+    /// <summary>An unknown ATT&amp;CK technique for the pinned release.</summary>
+    public const string UnknownTechnique = "VY1220";
+
+    /// <summary>A revoked or deprecated ATT&amp;CK technique.</summary>
+    public const string RevokedTechnique = "VY1221";
+
+    /// <summary>A timeline cycle or a goto to an unknown step.</summary>
+    public const string TimelineCycle = "VY1230";
+
+    /// <summary>An expectation names a source that no step's actions can produce.</summary>
+    public const string ExpectationSourceImpossible = "VY1240";
+
+    /// <summary>A question references a missing answer, or an answer is never asked.</summary>
+    public const string QuestionAnswerMismatch = "VY1250";
+
+    /// <summary>The scenario declares no benign twin and no family exemption.</summary>
+    public const string NoBenignTwin = "VY1260";
+
+    /// <summary>A template refers to an unknown path.</summary>
+    public const string TemplateUnknownPath = "VY1270";
+
+    /// <summary>An address outside the private and documentation ranges (safety lint).</summary>
+    public const string AddressNotSynthetic = "VY1500";
+
+    /// <summary>A public name outside the synthetic namespaces (safety lint).</summary>
+    public const string NameNotSynthetic = "VY1501";
+
+    /// <summary>The run window ends after a catalog horizon plus 90 days.</summary>
+    public const string CatalogHorizonExceeded = "VY2101";
 }

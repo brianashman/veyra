@@ -1,19 +1,23 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
+using Veyra.Content.Compile;
 using Veyra.Content.Locking;
+using Veyra.Content.Model;
 using Veyra.Content.Reading;
 using Veyra.Content.Yaml;
+using Veyra.Core.Definitions;
+using Veyra.Core.Randomness;
+using Veyra.Core.Text;
 using Veyra.Core.Validation;
 
 namespace Veyra.Content.Catalog;
 
 /// <summary>
-/// Reads, validates and compiles a content pack: manifest, datasets with provenance, a misconfiguration catalog, scenario
-/// descriptions and question sets (content packs spec §10, Phase 1 subset). Never executes anything from the pack.
+/// Reads, validates and compiles a content pack (content packs spec §10): paths, encodings, restricted YAML, schemas per kind, references,
+/// dataset provenance and weights, safety lint and anti-placeholder checks. Nothing in a pack is ever executed.
 /// </summary>
 public static partial class ContentLoader
 {
@@ -30,7 +34,7 @@ public static partial class ContentLoader
         ArgumentNullException.ThrowIfNull(source);
         ContentLimits effective = limits ?? ContentLimits.Default;
         List<Diagnostic> diagnostics = [];
-        var context = new LoadContext(source, effective, diagnostics);
+        var session = new Session(source, effective, diagnostics);
 
         IReadOnlyList<ContentFileInfo> files = source.ListFiles();
         foreach (ContentFileInfo file in files)
@@ -38,344 +42,176 @@ public static partial class ContentLoader
             ContentPathValidator.ValidateFilePath(file.RelativePath, diagnostics);
         }
 
-        // Every file must be strict UTF-8 with LF (VY1405) except nothing: all Phase 1 pack files are text.
         foreach (ContentFileInfo file in files)
         {
-            string? text = context.ReadText(file.RelativePath);
+            string? text = session.ReadText(file.RelativePath);
             if (text is not null)
             {
                 CheckPlaceholders(file.RelativePath, text, diagnostics);
+                SafetyLint.CheckAddresses(file.RelativePath, text, diagnostics);
             }
         }
 
-        if (diagnostics.Exists(d => d.Severity == DiagnosticSeverity.Error))
+        if (HasErrors(diagnostics))
         {
             return new ContentLoadResult(null, [.. diagnostics]);
         }
 
-        YamlMapping? manifest = context.ReadYaml("pack.yaml", "ContentPack");
+        // Manifest.
         string packId = "(unknown)";
         string version = string.Empty;
         string title = string.Empty;
+        ContentNode? manifest = session.ReadNode("pack.yaml");
         if (manifest is not null)
         {
-            YamlMapping metadata = context.Map(manifest, "metadata", "pack.yaml");
-            packId = context.Str(metadata, "id", "pack.yaml") ?? packId;
-            version = context.Str(metadata, "version", "pack.yaml") ?? string.Empty;
-            title = context.Str(metadata, "title", "pack.yaml") ?? string.Empty;
-            if (!PackIdPattern().IsMatch(packId))
+            var r = new KindReader("pack.yaml", diagnostics);
+            if (KindCompilers.Envelope(r, manifest, "ContentPack", out string id, out ContentNode spec) && manifest.Get("kind")?.StringValue == "ContentPack")
             {
-                context.Error(ContentDiagnosticCodes.ManifestInvalid, "pack.yaml", metadata, "metadata.id must match ^[a-z0-9]+(\\.[a-z0-9-]+)+$.");
-            }
+                ContentNode metadata = manifest.Get("metadata")!;
+                packId = id;
+                version = r.Str(metadata, "version") ?? string.Empty;
+                title = r.Str(metadata, "title") ?? string.Empty;
+                if (!PackIdPattern().IsMatch(packId))
+                {
+                    r.Error(ContentDiagnosticCodes.ManifestInvalid, metadata, "metadata.id must match ^[a-z0-9]+(\\.[a-z0-9-]+)+$.");
+                }
 
-            if (!SemVerPattern().IsMatch(version))
+                if (!SemVerPattern().IsMatch(version))
+                {
+                    r.Error(ContentDiagnosticCodes.ManifestInvalid, metadata, "metadata.version must be a semantic version.");
+                }
+
+                r.Object(spec, "spec", ["requires"], ["dependencies", "overrides", "attributions", "locales"]);
+            }
+            else if (manifest.Get("kind")?.StringValue != "ContentPack")
             {
-                context.Error(ContentDiagnosticCodes.ManifestInvalid, "pack.yaml", metadata, "metadata.version must be a semantic version.");
+                r.Error(ContentDiagnosticCodes.UnknownKind, manifest, "pack.yaml must be kind ContentPack.");
             }
         }
 
-        Dictionary<string, ContentDataset> datasets = new(StringComparer.Ordinal);
-        List<string> sortedPaths = [];
+        var compiled = new Compiled(packId);
+        List<string> paths = [];
         foreach (ContentFileInfo file in files)
         {
-            sortedPaths.Add(file.RelativePath);
+            paths.Add(file.RelativePath);
         }
 
-        sortedPaths.Sort(StringComparer.Ordinal);
-        foreach (string path in sortedPaths)
+        paths.Sort(StringComparer.Ordinal);
+        foreach (string path in paths)
         {
-            if (path.StartsWith("datasets/", StringComparison.Ordinal) && path.EndsWith(".dataset.yaml", StringComparison.Ordinal))
+            if (!path.EndsWith(".yaml", StringComparison.Ordinal) || path == "pack.yaml")
             {
-                ContentDataset? dataset = LoadDataset(context, path, packId);
-                if (dataset is not null)
-                {
-                    datasets[dataset.Id] = dataset;
-                }
+                continue;
+            }
+
+            ContentNode? root = session.ReadNode(path);
+            if (root is not null)
+            {
+                Dispatch(session, compiled, path, root, packId);
             }
         }
 
-        ImmutableArray<MisconfigurationKind> misconfigurations = LoadMisconfigurations(context, sortedPaths);
-        HashSet<string> misconfigurationIds = [];
-        foreach (MisconfigurationKind kind in misconfigurations)
-        {
-            misconfigurationIds.Add(kind.Id);
-        }
-
-        List<ScenarioDescription> scenarios = [];
-        foreach (string path in sortedPaths)
-        {
-            if (path.StartsWith("scenarios/", StringComparison.Ordinal) && path.EndsWith("/scenario.yaml", StringComparison.Ordinal))
-            {
-                ScenarioDescription? scenario = LoadScenario(context, path, packId, misconfigurationIds);
-                if (scenario is not null)
-                {
-                    scenarios.Add(scenario);
-                }
-            }
-        }
-
-        scenarios.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
-        if (diagnostics.Exists(d => d.Severity == DiagnosticSeverity.Error))
+        compiled.Link(diagnostics);
+        if (HasErrors(diagnostics))
         {
             return new ContentLoadResult(null, [.. diagnostics]);
         }
 
         string digest = PackDigestCalculator.ComputeDigest(source);
-        var catalog = new ContentCatalog(packId, version, title, digest, packSource, datasets, misconfigurations, [.. scenarios]);
+        ContentModel model = new(packId, version, digest, compiled.ToParts());
+        var catalog = new ContentCatalog(packId, version, title, digest, packSource, compiled.PublicDatasets, [.. compiled.Misconfigurations], [.. compiled.ScenarioDescriptions()], model);
         return new ContentLoadResult(catalog, [.. diagnostics]);
     }
 
-    private static ContentDataset? LoadDataset(LoadContext context, string descriptorPath, string packId)
+    private static void Dispatch(Session session, Compiled compiled, string path, ContentNode root, string packId)
     {
-        YamlMapping? root = context.ReadYaml(descriptorPath, "Dataset");
-        if (root is null)
+        var r = new KindReader(path, session.Diagnostics);
+        string kind = root.Get("kind")?.StringValue ?? string.Empty;
+        if (!KindCompilers.Envelope(r, root, kind, out string id, out ContentNode spec))
         {
-            return null;
+            return;
         }
 
-        YamlMapping metadata = context.Map(root, "metadata", descriptorPath);
-        YamlMapping spec = context.Map(root, "spec", descriptorPath);
-        string? id = context.Str(metadata, "id", descriptorPath);
-        string? file = context.Str(spec, "file", descriptorPath);
-        if (id is null || file is null)
+        if (root.Get("apiVersion")?.StringValue != "veyra/v1")
         {
-            return null;
+            r.Error(ContentDiagnosticCodes.UnknownKind, root, "Unsupported apiVersion; expected veyra/v1.");
+            return;
         }
 
         if (!id.StartsWith(packId + "/", StringComparison.Ordinal))
         {
-            context.Error(ContentDiagnosticCodes.SchemaViolation, descriptorPath, metadata, "Dataset id must start with the pack id: " + id);
+            r.Error(ContentDiagnosticCodes.SchemaViolation, root.Get("metadata"), $"The id '{id}' must start with the pack id '{packId}/'.");
+            return;
         }
 
-        YamlMapping provenance = context.Map(spec, "provenance", descriptorPath);
-        foreach (string field in new[] { "source", "license", "retrieved", "transformation" })
+        switch (kind)
         {
-            if (string.IsNullOrWhiteSpace(context.Str(provenance, field, descriptorPath, ContentDiagnosticCodes.DatasetProvenanceMissing)))
-            {
-                continue;
-            }
-        }
-
-        List<string> columns = [];
-        List<string> types = [];
-        if (spec.TryGetValue("columns", out YamlValue? columnsValue) && columnsValue is YamlSequence columnSequence)
-        {
-            foreach (YamlValue item in columnSequence.Items)
-            {
-                if (item is YamlMapping column)
+            case "Dataset":
+                DatasetCompiler.Compile(session, compiled, r, path, id, spec);
+                break;
+            case "MisconfigurationCatalog":
+                MisconfigurationCompiler.Compile(r, spec, compiled);
+                break;
+            case "TimeZoneCatalog":
+                foreach (TimeZoneEntry zone in KindCompilers.TimeZones(r, spec))
                 {
-                    columns.Add(context.Str(column, "name", descriptorPath) ?? string.Empty);
-                    types.Add(context.Str(column, "type", descriptorPath) ?? "string");
+                    ContentLoader.Compiled.Add(compiled.TimeZones, zone.Id, zone, r, root);
                 }
-            }
-        }
 
-        if (columns.Count == 0)
-        {
-            context.Error(ContentDiagnosticCodes.SchemaViolation, descriptorPath, spec, "A dataset needs at least one column.");
-            return null;
-        }
-
-        string? weightColumn = spec.TryGetValue("weightColumn", out YamlValue? wc) && wc is YamlScalar ws ? ws.Value : null;
-        int weightIndex = weightColumn is null ? -1 : columns.IndexOf(weightColumn);
-        if (weightColumn is not null && weightIndex < 0)
-        {
-            context.Error(ContentDiagnosticCodes.ReferenceNotFound, descriptorPath, spec, "weightColumn is not a declared column: " + weightColumn);
-            return null;
-        }
-
-        string directory = descriptorPath[..(descriptorPath.LastIndexOf('/') + 1)];
-        string dataPath = directory + file;
-        string? text = context.Has(dataPath) ? context.ReadText(dataPath) : null;
-        if (text is null)
-        {
-            context.Error(ContentDiagnosticCodes.ReferenceNotFound, descriptorPath, spec, "Dataset file not found: " + dataPath);
-            return null;
-        }
-
-        string[] lines = text.Split('\n');
-        if (lines.Length < 2 || lines[0] != string.Join('\t', columns))
-        {
-            context.ErrorAt(ContentDiagnosticCodes.DatasetShapeInvalid, dataPath, 1, "The first line must be the header: " + string.Join('\t', columns));
-            return null;
-        }
-
-        ImmutableArray<ImmutableArray<string>>.Builder rows = ImmutableArray.CreateBuilder<ImmutableArray<string>>();
-        ImmutableArray<double>.Builder weights = ImmutableArray.CreateBuilder<double>();
-        double total = 0;
-        for (int i = 1; i < lines.Length; i++)
-        {
-            if (lines[i].Length == 0)
-            {
-                continue;
-            }
-
-            string[] cells = lines[i].Split('\t');
-            if (cells.Length != columns.Count)
-            {
-                context.ErrorAt(ContentDiagnosticCodes.DatasetShapeInvalid, dataPath, i + 1, $"Expected {columns.Count} cells, found {cells.Length}.");
-                continue;
-            }
-
-            for (int c = 0; c < cells.Length; c++)
-            {
-                if (types[c] == "double" && c != weightIndex && !double.TryParse(cells[c], NumberStyles.Float, CultureInfo.InvariantCulture, out _))
+                break;
+            case "HolidayCalendar":
+                if (KindCompilers.Holidays(r, id, spec) is { } calendar)
                 {
-                    context.ErrorAt(ContentDiagnosticCodes.DatasetShapeInvalid, dataPath, i + 1, $"Column '{columns[c]}' is not a number.");
+                    ContentLoader.Compiled.Add(compiled.Holidays, id, calendar, r, root);
                 }
-            }
 
-            double weight = 1;
-            if (weightIndex >= 0 && (!double.TryParse(cells[weightIndex], NumberStyles.Float, CultureInfo.InvariantCulture, out weight) || double.IsNaN(weight) || double.IsInfinity(weight) || weight < 0))
-            {
-                context.ErrorAt(ContentDiagnosticCodes.DatasetWeightsInvalid, dataPath, i + 1, "Weights must be finite and non-negative.");
-                weight = 0;
-            }
+                break;
+            case "Catalog":
+                if (KindCompilers.OsBuilds(r, id, spec) is { } osCatalog)
+                {
+                    ContentLoader.Compiled.Add(compiled.OsCatalogs, id, osCatalog, r, root);
+                }
 
-            total += weight;
-            rows.Add([.. cells]);
-            weights.Add(weight);
+                break;
+            case "AttackCatalog":
+                if (KindCompilers.Attack(r, spec) is { } attack)
+                {
+                    ContentLoader.Compiled.Add(compiled.AttackCatalogs, attack.Version, attack, r, root);
+                }
+
+                break;
+            case "ActivityProfile":
+                if (KindCompilers.Activity(r, id, spec) is { } activity)
+                {
+                    ContentLoader.Compiled.Add(compiled.ActivityProfiles, id, activity, r, root);
+                }
+
+                break;
+            case "Grammar":
+                if (KindCompilers.GrammarKind(r, id, spec) is { } grammar)
+                {
+                    ContentLoader.Compiled.Add(compiled.Grammars, id, grammar, r, root);
+                }
+
+                break;
+            case "TemplateSet":
+                if (KindCompilers.Templates(r, id, spec, file => session.ReadTemplate(file)) is { } templates)
+                {
+                    ContentLoader.Compiled.Add(compiled.TemplateSets, id, templates, r, root);
+                }
+
+                break;
+            default:
+                if (!compiled.TryDispatchPhase2(session, r, kind, id, spec, root))
+                {
+                    r.Error(ContentDiagnosticCodes.UnknownKind, root.Get("kind"), $"Unknown content kind '{kind}'.");
+                }
+
+                break;
         }
-
-        if (rows.Count == 0 || total <= 0)
-        {
-            context.ErrorAt(ContentDiagnosticCodes.DatasetWeightsInvalid, dataPath, 1, "A dataset needs rows and weights that are not all zero.");
-            return null;
-        }
-
-        return new ContentDataset(id, [.. columns], rows.ToImmutable(), weights.ToImmutable());
     }
 
-    private static ImmutableArray<MisconfigurationKind> LoadMisconfigurations(LoadContext context, List<string> paths)
-    {
-        ImmutableArray<MisconfigurationKind>.Builder list = ImmutableArray.CreateBuilder<MisconfigurationKind>();
-        foreach (string path in paths)
-        {
-            if (!path.StartsWith("catalogs/", StringComparison.Ordinal) || !path.EndsWith(".yaml", StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            YamlMapping? root = context.ReadYaml(path, "MisconfigurationCatalog");
-            if (root is null)
-            {
-                continue;
-            }
-
-            YamlMapping spec = context.Map(root, "spec", path);
-            if (spec.TryGetValue("entries", out YamlValue? entries) && entries is YamlSequence sequence)
-            {
-                foreach (YamlValue item in sequence.Items)
-                {
-                    if (item is YamlMapping entry)
-                    {
-                        list.Add(new MisconfigurationKind(
-                            context.Str(entry, "id", path) ?? string.Empty,
-                            context.Str(entry, "severity", path) ?? string.Empty,
-                            context.Str(entry, "description", path) ?? string.Empty,
-                            context.Str(entry, "evidence", path) ?? string.Empty,
-                            context.Str(entry, "remediation", path) ?? string.Empty));
-                    }
-                }
-            }
-        }
-
-        return list.ToImmutable();
-    }
-
-    private static ScenarioDescription? LoadScenario(LoadContext context, string path, string packId, HashSet<string> misconfigurationIds)
-    {
-        YamlMapping? root = context.ReadYaml(path, "Scenario");
-        if (root is null)
-        {
-            return null;
-        }
-
-        YamlMapping metadata = context.Map(root, "metadata", path);
-        YamlMapping spec = context.Map(root, "spec", path);
-        string? id = context.Str(metadata, "id", path);
-        if (id is null || !id.StartsWith(packId + "/", StringComparison.Ordinal))
-        {
-            context.Error(ContentDiagnosticCodes.SchemaViolation, path, metadata, "Scenario id must start with the pack id.");
-            return null;
-        }
-
-        string name = id[(packId.Length + 1)..];
-        string directory = path[..(path.LastIndexOf('/') + 1)];
-        List<string> misconfigurations = [];
-        if (spec.TryGetValue("misconfigurations", out YamlValue? mc) && mc is YamlSequence mcs)
-        {
-            foreach (YamlValue item in mcs.Items)
-            {
-                if (item is YamlScalar scalar)
-                {
-                    if (!misconfigurationIds.Contains(scalar.Value))
-                    {
-                        context.Error(ContentDiagnosticCodes.ReferenceNotFound, path, item, "Unknown misconfiguration: " + scalar.Value);
-                    }
-
-                    misconfigurations.Add(scalar.Value);
-                }
-            }
-        }
-
-        int difficulty = int.TryParse(context.Str(spec, "difficulty", path), NumberStyles.None, CultureInfo.InvariantCulture, out int d) ? d : 1;
-        ImmutableArray<QuestionTemplate>.Builder questions = ImmutableArray.CreateBuilder<QuestionTemplate>();
-        string questionsPath = directory + "questions.yaml";
-        if (context.Has(questionsPath))
-        {
-            YamlMapping? qroot = context.ReadYaml(questionsPath, "QuestionSet");
-            if (qroot is not null)
-            {
-                YamlMapping qspec = context.Map(qroot, "spec", questionsPath);
-                if (context.Str(qspec, "scenario", questionsPath) != id)
-                {
-                    context.Error(ContentDiagnosticCodes.ReferenceNotFound, questionsPath, qspec, "The question set does not reference this scenario.");
-                }
-
-                if (qspec.TryGetValue("questions", out YamlValue? qs) && qs is YamlSequence qseq)
-                {
-                    foreach (YamlValue item in qseq.Items)
-                    {
-                        if (item is YamlMapping q)
-                        {
-                            List<string> evidence = [];
-                            if (q.TryGetValue("evidence", out YamlValue? ev) && ev is YamlSequence evs)
-                            {
-                                foreach (YamlValue e in evs.Items)
-                                {
-                                    if (e is YamlScalar es)
-                                    {
-                                        evidence.Add(es.Value);
-                                    }
-                                }
-                            }
-
-                            questions.Add(new QuestionTemplate(
-                                context.Str(q, "id", questionsPath) ?? string.Empty,
-                                context.Str(q, "text", questionsPath) ?? string.Empty,
-                                context.Str(q, "answer", questionsPath) ?? string.Empty,
-                                [.. evidence]));
-                        }
-                    }
-                }
-            }
-        }
-        else
-        {
-            context.Error(ContentDiagnosticCodes.ReferenceNotFound, path, spec, "Missing " + questionsPath);
-        }
-
-        return new ScenarioDescription(
-            id,
-            name,
-            context.Str(metadata, "title", path) ?? name,
-            context.Str(spec, "summary", path) ?? string.Empty,
-            context.Str(spec, "family", path) ?? string.Empty,
-            d,
-            [.. misconfigurations],
-            questions.ToImmutable());
-    }
+    private static bool HasErrors(List<Diagnostic> diagnostics) => diagnostics.Exists(d => d.Severity == DiagnosticSeverity.Error);
 
     private static void CheckPlaceholders(string path, string text, List<Diagnostic> diagnostics)
     {
@@ -421,105 +257,112 @@ public static partial class ContentLoader
     [GeneratedRegex("[a-z0-9_<]+")]
     private static partial Regex WordPattern();
 
-    private sealed class LoadContext
+    /// <summary>Reading state shared by the compilers.</summary>
+    internal sealed class Session
     {
         private readonly IContentSource _source;
         private readonly ContentLimits _limits;
-        private readonly List<Diagnostic> _diagnostics;
         private readonly HashSet<string> _paths = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> _texts = new(StringComparer.Ordinal);
 
-        public LoadContext(IContentSource source, ContentLimits limits, List<Diagnostic> diagnostics)
+        public Session(IContentSource source, ContentLimits limits, List<Diagnostic> diagnostics)
         {
             _source = source;
             _limits = limits;
-            _diagnostics = diagnostics;
+            Diagnostics = diagnostics;
             foreach (ContentFileInfo file in source.ListFiles())
             {
                 _paths.Add(file.RelativePath);
             }
         }
 
+        public List<Diagnostic> Diagnostics { get; }
+
         public bool Has(string path) => _paths.Contains(path);
 
         public string? ReadText(string path)
         {
+            if (_texts.TryGetValue(path, out string? cached))
+            {
+                return cached;
+            }
+
             using Stream stream = _source.OpenRead(path);
             var location = new DiagnosticLocation(File: path);
             long max = path.EndsWith(".tsv", StringComparison.Ordinal) ? _limits.MaxDatasetFileBytes : _limits.MaxYamlFileBytes;
-            if (!ContentTextValidator.TryReadBoundedBytes(stream, max, location, out byte[] bytes, _diagnostics))
+            if (!ContentTextValidator.TryReadBoundedBytes(stream, max, location, out byte[] bytes, Diagnostics))
             {
                 return null;
             }
 
-            return ContentTextValidator.TryDecodeStrictUtf8Lf(bytes, location, _diagnostics, out string? text) ? text : null;
+            if (!ContentTextValidator.TryDecodeStrictUtf8Lf(bytes, location, Diagnostics, out string? text) || text is null)
+            {
+                return null;
+            }
+
+            _texts[path] = text;
+            return text;
         }
 
-        public YamlMapping? ReadYaml(string path, string expectedKind)
+        public string? ReadTemplate(string path) => Has(path) ? ReadText(path) : null;
+
+        public ContentNode? ReadNode(string path)
         {
             if (!Has(path))
             {
-                Error(ContentDiagnosticCodes.ReferenceNotFound, path, null, "File not found: " + path);
+                Diagnostics.Add(Diagnostic.Error(ContentDiagnosticCodes.ReferenceNotFound, "File not found: " + path, new DiagnosticLocation(File: path)));
                 return null;
             }
 
-            using Stream stream = _source.OpenRead(path);
-            if (!ContentTextValidator.TryReadBoundedBytes(stream, _limits.MaxYamlFileBytes, new DiagnosticLocation(File: path), out byte[] bytes, _diagnostics))
+            string? text = ReadText(path);
+            if (text is null)
             {
                 return null;
             }
 
-            YamlParseResult result = RestrictedYamlParser.Parse(bytes, path, limits: _limits);
-            _diagnostics.AddRange(result.Diagnostics);
-            if (result.Root is not YamlMapping root || result.HasErrors)
-            {
-                return null;
-            }
-
-            string? kind = Str(root, "kind", path);
-            if (kind != expectedKind)
-            {
-                Error(ContentDiagnosticCodes.UnknownKind, path, root, $"Expected kind {expectedKind}, found {kind}.");
-                return null;
-            }
-
-            if (Str(root, "apiVersion", path) != "veyra/v1")
-            {
-                Error(ContentDiagnosticCodes.UnknownKind, path, root, "Unsupported apiVersion; expected veyra/v1.");
-                return null;
-            }
-
-            return root;
+            YamlParseResult result = RestrictedYamlParser.ParseText(text, path, limits: _limits);
+            Diagnostics.AddRange(result.Diagnostics);
+            return result.Root is null || result.HasErrors ? null : ContentNode.FromYaml(result.Root);
         }
+    }
 
-        public YamlMapping Map(YamlMapping parent, string key, string path)
+    /// <summary>Everything compiled so far, and the cross-reference checks.</summary>
+    internal sealed partial class Compiled
+    {
+        public Compiled(string packId) => PackId = packId;
+
+        public string PackId { get; }
+
+        public Dictionary<string, TimeZoneEntry> TimeZones { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, HolidayCalendar> Holidays { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, OsBuildCatalog> OsCatalogs { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, AttackCatalog> AttackCatalogs { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, ActivityProfile> ActivityProfiles { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, Grammar> Grammars { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, TemplateSet> TemplateSets { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, ContentDataset> PublicDatasets { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, WeightedTable> WeightedTables { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, ImmutableArray<string>> Lists { get; } = new(StringComparer.Ordinal);
+
+        public List<MisconfigurationKind> Misconfigurations { get; } = [];
+
+        public static void Add<T>(Dictionary<string, T> target, string key, T value, KindReader reader, ContentNode at)
         {
-            if (parent.TryGetValue(key, out YamlValue? value) && value is YamlMapping mapping)
+            if (!target.TryAdd(key, value))
             {
-                return mapping;
+                reader.Error(ContentDiagnosticCodes.DuplicateId, at, "Duplicate content id: " + key);
             }
-
-            Error(ContentDiagnosticCodes.SchemaViolation, path, parent, $"Missing mapping '{key}'.");
-            return new YamlMapping([], parent.Position);
         }
 
-        public string? Str(YamlMapping parent, string key, string path, string code = ContentDiagnosticCodes.SchemaViolation)
-        {
-            if (parent.TryGetValue(key, out YamlValue? value) && value is YamlScalar scalar && scalar.Value.Length > 0)
-            {
-                return scalar.Value;
-            }
-
-            Error(code, path, parent, $"Missing or empty field '{key}'.");
-            return null;
-        }
-
-        public void Error(string code, string path, YamlValue? at, string message)
-        {
-            DiagnosticLocation location = at is null ? new DiagnosticLocation(File: path) : new DiagnosticLocation(File: path, Line: at.Position.Line, Column: at.Position.Column);
-            _diagnostics.Add(Diagnostic.Error(code, message, location));
-        }
-
-        public void ErrorAt(string code, string path, int line, string message)
-            => _diagnostics.Add(Diagnostic.Error(code, message, new DiagnosticLocation(File: path, Line: line)));
+        public ContentModelParts ToParts() => BuildParts();
     }
 }

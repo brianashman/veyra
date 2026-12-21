@@ -1,0 +1,38 @@
+apiVersion: veyra/v1
+kind: Catalog
+metadata:
+  id: veyra.core/os-builds/windows-server
+spec:
+  type: osBuild
+  horizon: 2026-06-30
+  entries:
+    - id: windows-server-2019
+      family: windows
+      product: Windows Server 2019
+      edition: [Standard, Datacenter]
+      displayVersion: 1809
+      build: 17763
+      releasedOn: 2018-11-13
+      servicingEnds: 2029-01-09
+      sources:
+        - https://learn.microsoft.com/windows/release-health/windows-server-release-info
+    - id: windows-server-2022
+      family: windows
+      product: Windows Server 2022
+      edition: [Standard, Datacenter]
+      displayVersion: 21H2
+      build: 20348
+      releasedOn: 2021-08-18
+      servicingEnds: 2031-10-14
+      sources:
+        - https://learn.microsoft.com/windows/release-health/windows-server-release-info
+    - id: windows-server-2025
+      family: windows
+      product: Windows Server 2025
+      edition: [Standard, Datacenter]
+      displayVersion: 24H2
+      build: 26100
+      releasedOn: 2024-11-01
+      servicingEnds: 2034-11-14
+      sources:
+        - https://learn.microsoft.com/windows/release-health/windows-server-release-info

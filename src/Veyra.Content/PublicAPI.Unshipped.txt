@@ -1,15 +1,17 @@
 #nullable enable
 Veyra.Content.Catalog.ContentCatalog
 Veyra.Content.Catalog.ContentCatalog.<Clone>$() -> Veyra.Content.Catalog.ContentCatalog!
-Veyra.Content.Catalog.ContentCatalog.ContentCatalog(string! PackId, string! Version, string! Title, string! Digest, string! Source, System.Collections.Generic.IReadOnlyDictionary<string!, Veyra.Content.Catalog.ContentDataset!>! Datasets, System.Collections.Immutable.ImmutableArray<Veyra.Content.Catalog.MisconfigurationKind!> Misconfigurations, System.Collections.Immutable.ImmutableArray<Veyra.Content.Catalog.ScenarioDescription!> Scenarios) -> void
+Veyra.Content.Catalog.ContentCatalog.ContentCatalog(string! PackId, string! Version, string! Title, string! Digest, string! Source, System.Collections.Generic.IReadOnlyDictionary<string!, Veyra.Content.Catalog.ContentDataset!>! Datasets, System.Collections.Immutable.ImmutableArray<Veyra.Content.Catalog.MisconfigurationKind!> Misconfigurations, System.Collections.Immutable.ImmutableArray<Veyra.Content.Catalog.ScenarioDescription!> Scenarios, Veyra.Core.Definitions.ContentModel! Model) -> void
 Veyra.Content.Catalog.ContentCatalog.Datasets.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Veyra.Content.Catalog.ContentDataset!>!
 Veyra.Content.Catalog.ContentCatalog.Datasets.init -> void
-Veyra.Content.Catalog.ContentCatalog.Deconstruct(out string! PackId, out string! Version, out string! Title, out string! Digest, out string! Source, out System.Collections.Generic.IReadOnlyDictionary<string!, Veyra.Content.Catalog.ContentDataset!>! Datasets, out System.Collections.Immutable.ImmutableArray<Veyra.Content.Catalog.MisconfigurationKind!> Misconfigurations, out System.Collections.Immutable.ImmutableArray<Veyra.Content.Catalog.ScenarioDescription!> Scenarios) -> void
+Veyra.Content.Catalog.ContentCatalog.Deconstruct(out string! PackId, out string! Version, out string! Title, out string! Digest, out string! Source, out System.Collections.Generic.IReadOnlyDictionary<string!, Veyra.Content.Catalog.ContentDataset!>! Datasets, out System.Collections.Immutable.ImmutableArray<Veyra.Content.Catalog.MisconfigurationKind!> Misconfigurations, out System.Collections.Immutable.ImmutableArray<Veyra.Content.Catalog.ScenarioDescription!> Scenarios, out Veyra.Core.Definitions.ContentModel! Model) -> void
 Veyra.Content.Catalog.ContentCatalog.Digest.get -> string!
 Veyra.Content.Catalog.ContentCatalog.Digest.init -> void
 Veyra.Content.Catalog.ContentCatalog.Equals(Veyra.Content.Catalog.ContentCatalog? other) -> bool
 Veyra.Content.Catalog.ContentCatalog.Misconfigurations.get -> System.Collections.Immutable.ImmutableArray<Veyra.Content.Catalog.MisconfigurationKind!>
 Veyra.Content.Catalog.ContentCatalog.Misconfigurations.init -> void
+Veyra.Content.Catalog.ContentCatalog.Model.get -> Veyra.Core.Definitions.ContentModel!
+Veyra.Content.Catalog.ContentCatalog.Model.init -> void
 Veyra.Content.Catalog.ContentCatalog.PackId.get -> string!
 Veyra.Content.Catalog.ContentCatalog.PackId.init -> void
 Veyra.Content.Catalog.ContentCatalog.Scenarios.get -> System.Collections.Immutable.ImmutableArray<Veyra.Content.Catalog.ScenarioDescription!>
@@ -184,6 +186,26 @@ Veyra.Content.Locking.ContentLockPack.Source.init -> void
 Veyra.Content.Locking.ContentLockPack.Version.get -> string!
 Veyra.Content.Locking.ContentLockPack.Version.init -> void
 Veyra.Content.Locking.PackDigestCalculator
+Veyra.Content.Model.ContentNode
+Veyra.Content.Model.ContentNode.BoolValue.get -> bool
+Veyra.Content.Model.ContentNode.Equals(Veyra.Content.Model.ContentNode? other) -> bool
+Veyra.Content.Model.ContentNode.Get(string! name) -> Veyra.Content.Model.ContentNode?
+Veyra.Content.Model.ContentNode.IntegerValue.get -> long
+Veyra.Content.Model.ContentNode.Items.get -> System.Collections.Immutable.ImmutableArray<Veyra.Content.Model.ContentNode!>
+Veyra.Content.Model.ContentNode.Kind.get -> Veyra.Content.Model.NodeKind
+Veyra.Content.Model.ContentNode.Members.get -> System.Collections.Immutable.ImmutableArray<System.Collections.Generic.KeyValuePair<string!, Veyra.Content.Model.ContentNode!>>
+Veyra.Content.Model.ContentNode.NumberValue.get -> double
+Veyra.Content.Model.ContentNode.Position.get -> Veyra.Content.Yaml.YamlPosition
+Veyra.Content.Model.ContentNode.StringValue.get -> string!
+Veyra.Content.Model.ContentNode.ToJson() -> byte[]!
+Veyra.Content.Model.NodeKind
+Veyra.Content.Model.NodeKind.Array = 5 -> Veyra.Content.Model.NodeKind
+Veyra.Content.Model.NodeKind.Bool = 1 -> Veyra.Content.Model.NodeKind
+Veyra.Content.Model.NodeKind.Mapping = 6 -> Veyra.Content.Model.NodeKind
+Veyra.Content.Model.NodeKind.Null = 0 -> Veyra.Content.Model.NodeKind
+Veyra.Content.Model.NodeKind.Number = 3 -> Veyra.Content.Model.NodeKind
+Veyra.Content.Model.NodeKind.Text = 4 -> Veyra.Content.Model.NodeKind
+Veyra.Content.Model.NodeKind.Whole = 2 -> Veyra.Content.Model.NodeKind
 Veyra.Content.Reading.ContentPathValidator
 Veyra.Content.Reading.ContentTextValidator
 Veyra.Content.Reading.ZipContentSource
@@ -277,28 +299,44 @@ Veyra.Content.Yaml.YamlValue.Position.init -> void
 Veyra.Content.Yaml.YamlValue.YamlValue(Veyra.Content.Yaml.YamlPosition Position) -> void
 Veyra.Content.Yaml.YamlValue.YamlValue(Veyra.Content.Yaml.YamlValue! original) -> void
 abstract Veyra.Content.Yaml.YamlValue.<Clone>$() -> Veyra.Content.Yaml.YamlValue!
+const Veyra.Content.ContentDiagnosticCodes.ActivityParameterInvalid = "VY1202" -> string!
+const Veyra.Content.ContentDiagnosticCodes.AddressNotSynthetic = "VY1500" -> string!
 const Veyra.Content.ContentDiagnosticCodes.ArchiveCompressionRatioExceeded = "VY1010" -> string!
 const Veyra.Content.ContentDiagnosticCodes.ArchiveDuplicateEntry = "VY1012" -> string!
 const Veyra.Content.ContentDiagnosticCodes.ArchiveEntryLimitExceeded = "VY1008" -> string!
 const Veyra.Content.ContentDiagnosticCodes.ArchiveInvalid = "VY1007" -> string!
 const Veyra.Content.ContentDiagnosticCodes.ArchiveSizeLimitExceeded = "VY1009" -> string!
 const Veyra.Content.ContentDiagnosticCodes.ArchiveSymlinkForbidden = "VY1011" -> string!
+const Veyra.Content.ContentDiagnosticCodes.CatalogHorizonExceeded = "VY2101" -> string!
 const Veyra.Content.ContentDiagnosticCodes.DatasetProvenanceMissing = "VY1420" -> string!
 const Veyra.Content.ContentDiagnosticCodes.DatasetShapeInvalid = "VY1421" -> string!
 const Veyra.Content.ContentDiagnosticCodes.DatasetWeightsInvalid = "VY1422" -> string!
+const Veyra.Content.ContentDiagnosticCodes.DuplicateId = "VY1103" -> string!
 const Veyra.Content.ContentDiagnosticCodes.EncodingBomForbidden = "VY1002" -> string!
 const Veyra.Content.ContentDiagnosticCodes.EncodingInvalidUtf8 = "VY1001" -> string!
+const Veyra.Content.ContentDiagnosticCodes.ExpectationSourceImpossible = "VY1240" -> string!
 const Veyra.Content.ContentDiagnosticCodes.FileSizeLimitExceeded = "VY1013" -> string!
 const Veyra.Content.ContentDiagnosticCodes.LineEndingCrForbidden = "VY1405" -> string!
 const Veyra.Content.ContentDiagnosticCodes.ManifestInvalid = "VY1400" -> string!
+const Veyra.Content.ContentDiagnosticCodes.NameNotSynthetic = "VY1501" -> string!
+const Veyra.Content.ContentDiagnosticCodes.NoBenignTwin = "VY1260" -> string!
 const Veyra.Content.ContentDiagnosticCodes.PathAbsolute = "VY1005" -> string!
 const Veyra.Content.ContentDiagnosticCodes.PathDeviceName = "VY1006" -> string!
 const Veyra.Content.ContentDiagnosticCodes.PathInvalid = "VY1003" -> string!
 const Veyra.Content.ContentDiagnosticCodes.PathTraversal = "VY1004" -> string!
 const Veyra.Content.ContentDiagnosticCodes.PlaceholderVocabulary = "VY1430" -> string!
+const Veyra.Content.ContentDiagnosticCodes.QuestionAnswerMismatch = "VY1250" -> string!
 const Veyra.Content.ContentDiagnosticCodes.ReferenceNotFound = "VY1102" -> string!
+const Veyra.Content.ContentDiagnosticCodes.RevokedTechnique = "VY1221" -> string!
 const Veyra.Content.ContentDiagnosticCodes.SchemaViolation = "VY1100" -> string!
+const Veyra.Content.ContentDiagnosticCodes.TemplateInvalid = "VY1104" -> string!
+const Veyra.Content.ContentDiagnosticCodes.TemplateUnknownPath = "VY1270" -> string!
+const Veyra.Content.ContentDiagnosticCodes.TimelineCycle = "VY1230" -> string!
+const Veyra.Content.ContentDiagnosticCodes.UnknownActivity = "VY1201" -> string!
+const Veyra.Content.ContentDiagnosticCodes.UnknownAttribute = "VY1211" -> string!
 const Veyra.Content.ContentDiagnosticCodes.UnknownKind = "VY1101" -> string!
+const Veyra.Content.ContentDiagnosticCodes.UnknownReference = "VY1210" -> string!
+const Veyra.Content.ContentDiagnosticCodes.UnknownTechnique = "VY1220" -> string!
 const Veyra.Content.ContentDiagnosticCodes.YamlAliasForbidden = "VY1024" -> string!
 const Veyra.Content.ContentDiagnosticCodes.YamlAnchorForbidden = "VY1023" -> string!
 const Veyra.Content.ContentDiagnosticCodes.YamlDepthLimitExceeded = "VY1029" -> string!
@@ -361,6 +399,9 @@ override Veyra.Content.Locking.ContentLockItems.ToString() -> string!
 override Veyra.Content.Locking.ContentLockPack.Equals(object? obj) -> bool
 override Veyra.Content.Locking.ContentLockPack.GetHashCode() -> int
 override Veyra.Content.Locking.ContentLockPack.ToString() -> string!
+override Veyra.Content.Model.ContentNode.Equals(object? obj) -> bool
+override Veyra.Content.Model.ContentNode.GetHashCode() -> int
+override Veyra.Content.Model.ContentNode.ToString() -> string!
 override Veyra.Content.Reading.ZipContentSourceOpenResult.Equals(object? obj) -> bool
 override Veyra.Content.Reading.ZipContentSourceOpenResult.GetHashCode() -> int
 override Veyra.Content.Reading.ZipContentSourceOpenResult.ToString() -> string!
@@ -425,6 +466,15 @@ static Veyra.Content.Locking.PackDigestCalculator.ComputeDigest(System.Collectio
 static Veyra.Content.Locking.PackDigestCalculator.ComputeDigest(Veyra.Content.IContentSource! source) -> string!
 static Veyra.Content.Locking.PackDigestCalculator.ComputeFileDigest(System.IO.Stream! stream) -> string!
 static Veyra.Content.Locking.PackDigestCalculator.ComputeSha256Bytes(System.IO.Stream! stream) -> byte[]!
+static Veyra.Content.Model.ContentNode.Array(System.Collections.Immutable.ImmutableArray<Veyra.Content.Model.ContentNode!> items, Veyra.Content.Yaml.YamlPosition position = default(Veyra.Content.Yaml.YamlPosition)) -> Veyra.Content.Model.ContentNode!
+static Veyra.Content.Model.ContentNode.Bool(bool value, Veyra.Content.Yaml.YamlPosition position = default(Veyra.Content.Yaml.YamlPosition)) -> Veyra.Content.Model.ContentNode!
+static Veyra.Content.Model.ContentNode.FromJson(System.ReadOnlySpan<byte> utf8Json) -> Veyra.Content.Model.ContentNode!
+static Veyra.Content.Model.ContentNode.FromYaml(Veyra.Content.Yaml.YamlValue! value) -> Veyra.Content.Model.ContentNode!
+static Veyra.Content.Model.ContentNode.Mapping(System.Collections.Immutable.ImmutableArray<System.Collections.Generic.KeyValuePair<string!, Veyra.Content.Model.ContentNode!>> members, Veyra.Content.Yaml.YamlPosition position = default(Veyra.Content.Yaml.YamlPosition)) -> Veyra.Content.Model.ContentNode!
+static Veyra.Content.Model.ContentNode.Null(Veyra.Content.Yaml.YamlPosition position = default(Veyra.Content.Yaml.YamlPosition)) -> Veyra.Content.Model.ContentNode!
+static Veyra.Content.Model.ContentNode.Number(double value, Veyra.Content.Yaml.YamlPosition position = default(Veyra.Content.Yaml.YamlPosition)) -> Veyra.Content.Model.ContentNode!
+static Veyra.Content.Model.ContentNode.Text(string! value, Veyra.Content.Yaml.YamlPosition position = default(Veyra.Content.Yaml.YamlPosition)) -> Veyra.Content.Model.ContentNode!
+static Veyra.Content.Model.ContentNode.Whole(long value, Veyra.Content.Yaml.YamlPosition position = default(Veyra.Content.Yaml.YamlPosition)) -> Veyra.Content.Model.ContentNode!
 static Veyra.Content.Reading.ContentPathValidator.ValidateDirectoryPath(string? relativePath, System.Collections.Generic.ICollection<Veyra.Core.Validation.Diagnostic!>! diagnostics, string? packId = null) -> bool
 static Veyra.Content.Reading.ContentPathValidator.ValidateFilePath(string? relativePath, System.Collections.Generic.ICollection<Veyra.Core.Validation.Diagnostic!>! diagnostics, string? packId = null) -> bool
 static Veyra.Content.Reading.ContentTextValidator.TryDecodeStrictUtf8Lf(System.ReadOnlySpan<byte> rawBytes, Veyra.Core.Validation.DiagnosticLocation location, System.Collections.Generic.ICollection<Veyra.Core.Validation.Diagnostic!>! diagnostics, out string? text) -> bool

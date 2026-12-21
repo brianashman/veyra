@@ -1,0 +1,56 @@
+apiVersion: veyra/v1
+kind: Catalog
+metadata:
+  id: veyra.core/os-builds/windows-client
+spec:
+  type: osBuild
+  horizon: 2026-06-30
+  entries:
+    - id: windows-10-22h2
+      family: windows
+      product: Windows 10
+      edition: [Pro, Enterprise]
+      displayVersion: 22H2
+      build: 19045
+      releasedOn: 2022-10-18
+      servicingEnds: 2025-10-14
+      sources:
+        - https://learn.microsoft.com/windows/release-health/release-information
+    - id: windows-11-22h2
+      family: windows
+      product: Windows 11
+      edition: [Pro, Enterprise]
+      displayVersion: 22H2
+      build: 22621
+      releasedOn: 2022-09-20
+      servicingEnds: 2024-10-08
+      sources:
+        - https://learn.microsoft.com/windows/release-health/windows11-release-information
+    - id: windows-11-23h2
+      family: windows
+      product: Windows 11
+      edition: [Pro, Enterprise]
+      displayVersion: 23H2
+      build: 22631
+      releasedOn: 2023-10-31
+      servicingEnds: 2025-11-11
+      sources:
+        - https://learn.microsoft.com/windows/release-health/windows11-release-information
+    - id: windows-11-24h2
+      family: windows
+      product: Windows 11
+      edition: [Pro, Enterprise]
+      displayVersion: 24H2
+      build: 26100
+      releasedOn: 2024-10-01
+      sources:
+        - https://learn.microsoft.com/windows/release-health/windows11-release-information
+    - id: windows-11-25h2
+      family: windows
+      product: Windows 11
+      edition: [Pro, Enterprise]
+      displayVersion: 25H2
+      build: 26200
+      releasedOn: 2025-09-30
+      sources:
+        - https://learn.microsoft.com/windows/release-health/windows11-release-information

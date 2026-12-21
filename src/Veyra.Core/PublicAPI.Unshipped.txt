@@ -1,4 +1,8 @@
 #nullable enable
+Veyra.Core.Definitions.ContentModel
+Veyra.Core.Definitions.ContentModel.PackDigest.get -> string!
+Veyra.Core.Definitions.ContentModel.PackId.get -> string!
+Veyra.Core.Definitions.ContentModel.PackVersion.get -> string!
 Veyra.Core.Environment.WorldDatasets
 Veyra.Core.Environment.WorldDatasets.<Clone>$() -> Veyra.Core.Environment.WorldDatasets!
 Veyra.Core.Environment.WorldDatasets.Deconstruct(out Veyra.Core.Randomness.WeightedTable! GivenNames, out Veyra.Core.Randomness.WeightedTable! Surnames, out Veyra.Core.Randomness.WeightedTable! OrganizationPrefixes, out Veyra.Core.Randomness.WeightedTable! OrganizationSuffixes, out Veyra.Core.Randomness.WeightedTable! Departments, out Veyra.Core.Randomness.WeightedTable! JobTitles, out System.Collections.Immutable.ImmutableArray<string!> InternetDestinations, out System.Collections.Immutable.ImmutableArray<string!> PlatformEndpoints, out System.Collections.Immutable.ImmutableArray<string!> SprayAccountNames) -> void

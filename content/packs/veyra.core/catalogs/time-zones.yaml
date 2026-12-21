@@ -1,0 +1,21 @@
+apiVersion: veyra/v1
+kind: TimeZoneCatalog
+metadata:
+  id: veyra.core/time-zones
+spec:
+  zones:
+    - id: America/Chicago
+      windowsId: Central Standard Time
+      posix: "CST6CDT,M3.2.0,M11.1.0"
+    - id: America/New_York
+      windowsId: Eastern Standard Time
+      posix: "EST5EDT,M3.2.0,M11.1.0"
+    - id: America/Denver
+      windowsId: Mountain Standard Time
+      posix: "MST7MDT,M3.2.0,M11.1.0"
+    - id: America/Los_Angeles
+      windowsId: Pacific Standard Time
+      posix: "PST8PDT,M3.2.0,M11.1.0"
+    - id: UTC
+      windowsId: UTC
+      posix: "UTC0"

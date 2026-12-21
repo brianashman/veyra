@@ -99,6 +99,16 @@ public sealed class ContentPackTests : IDisposable
     [InlineData("yaml-anchor", ContentDiagnosticCodes.YamlAnchorForbidden, "pack.yaml")]
     [InlineData("path-traversal", ContentDiagnosticCodes.PathTraversal, "")]
     [InlineData("unknown-misconfiguration", ContentDiagnosticCodes.ReferenceNotFound, "scenarios/one/scenario.yaml")]
+    [InlineData("address-outside", ContentDiagnosticCodes.AddressNotSynthetic, "datasets/names.tsv")]
+    [InlineData("internet-domain", ContentDiagnosticCodes.NameNotSynthetic, "datasets/names.tsv")]
+    [InlineData("duplicate-timezone", ContentDiagnosticCodes.DuplicateId, "catalogs/zones.yaml")]
+    [InlineData("template-unknown-path", ContentDiagnosticCodes.TemplateUnknownPath, "templates/set.yaml")]
+    [InlineData("template-malformed", ContentDiagnosticCodes.TemplateInvalid, "templates/set.yaml")]
+    [InlineData("grammar-missing-rule", ContentDiagnosticCodes.ReferenceNotFound, "templates/g.yaml")]
+    [InlineData("bad-posix", ContentDiagnosticCodes.SchemaViolation, "catalogs/zones.yaml")]
+    [InlineData("os-after-horizon", ContentDiagnosticCodes.SchemaViolation, "catalogs/os.yaml")]
+    [InlineData("unknown-key", ContentDiagnosticCodes.SchemaViolation, "pack.yaml")]
+    [InlineData("unknown-kind", ContentDiagnosticCodes.UnknownKind, "catalogs/x.yaml")]
     public void Invalid_Packs_Are_Rejected_With_The_Expected_Code_And_File(string fixture, string code, string file)
     {
         ContentLoadResult result = ContentLoader.Load(Fixture(fixture), "cli");
@@ -140,9 +150,13 @@ public sealed class ContentPackTests : IDisposable
         return directory ?? throw new InvalidOperationException("Repository root not found.");
     }
 
+    private static string Zones(string rows) => "apiVersion: veyra/v1\nkind: TimeZoneCatalog\nmetadata:\n  id: sample.pack/zones\nspec:\n  zones:\n" + rows;
+
+    private static string Templates(string body) => "apiVersion: veyra/v1\nkind: TemplateSet\nmetadata:\n  id: sample.pack/set\nspec:\n  outputFormat: text\n  slots: [name]\n  templates:\n    - { id: t, file: templates/t.mustache, weight: 1 }\n";
+
     private static MemorySource Fixture(string name)
     {
-        const string Manifest = "apiVersion: veyra/v1\nkind: ContentPack\nmetadata:\n  id: sample.pack\n  version: 1.0.0\n  title: t\n";
+        const string Manifest = "apiVersion: veyra/v1\nkind: ContentPack\nmetadata:\n  id: sample.pack\n  version: 1.0.0\n  title: t\nspec:\n  requires:\n    apiVersion: veyra/v1\n";
         const string Descriptor = "apiVersion: veyra/v1\nkind: Dataset\nmetadata:\n  id: sample.pack/names\nspec:\n  file: names.tsv\n  columns:\n    - name: value\n      type: string\n    - name: weight\n      type: double\n  weightColumn: weight\n  provenance:\n    source: authored\n    license: TBD-by-owner\n    retrieved: 2026-12-21\n    transformation: none\n";
         const string Tsv = "value\tweight\nMaria\t2\nJames\t1\n";
         MemorySource source = new();
@@ -194,6 +208,39 @@ public sealed class ContentPackTests : IDisposable
                 break;
             case "path-traversal":
                 source.Add("../evil.txt", "x");
+                break;
+            case "address-outside":
+                source.Add("datasets/names.tsv", "value\tweight\n8.8.8.8\t1\n");
+                break;
+            case "internet-domain":
+                source.Add("datasets/names.dataset.yaml", Descriptor.Replace("spec:\n", "spec:\n  semantic: internetDestinations\n", StringComparison.Ordinal));
+                source.Add("datasets/names.tsv", "value\tweight\nreal-site.com\t1\n");
+                break;
+            case "duplicate-timezone":
+                source.Add("catalogs/zones.yaml", Zones("    - { id: UTC, windowsId: UTC, posix: UTC0 }\n    - { id: UTC, windowsId: UTC, posix: UTC0 }\n"));
+                break;
+            case "bad-posix":
+                source.Add("catalogs/zones.yaml", Zones("    - { id: Nowhere/Land, windowsId: X, posix: not-a-rule }\n"));
+                break;
+            case "template-unknown-path":
+                source.Add("templates/set.yaml", Templates("Hello {{nope}}"));
+                source.Add("templates/t.mustache", "Hello {{nope}}\n");
+                break;
+            case "template-malformed":
+                source.Add("templates/set.yaml", Templates("Hello {{#open}}"));
+                source.Add("templates/t.mustache", "Hello {{#open}}\n");
+                break;
+            case "grammar-missing-rule":
+                source.Add("templates/g.yaml", "apiVersion: veyra/v1\nkind: Grammar\nmetadata:\n  id: sample.pack/g\nspec:\n  start: a\n  rules:\n    a:\n      - { text: \"<b>\", weight: 1 }\n");
+                break;
+            case "os-after-horizon":
+                source.Add("catalogs/os.yaml", "apiVersion: veyra/v1\nkind: Catalog\nmetadata:\n  id: sample.pack/os\nspec:\n  type: osBuild\n  horizon: 2020-01-01\n  entries:\n    - { id: a, family: windows, product: P, edition: [Pro], displayVersion: 1, build: 1, releasedOn: 2021-01-01, sources: [x] }\n");
+                break;
+            case "unknown-key":
+                source.Add("pack.yaml", Manifest.Replace("  title: t\n", "  title: t\n  surprise: 1\n", StringComparison.Ordinal));
+                break;
+            case "unknown-kind":
+                source.Add("catalogs/x.yaml", "apiVersion: veyra/v1\nkind: Mystery\nmetadata:\n  id: sample.pack/x\nspec: {}\n");
                 break;
             case "unknown-misconfiguration":
                 source.Add("scenarios/one/scenario.yaml", "apiVersion: veyra/v1\nkind: Scenario\nmetadata:\n  id: sample.pack/one\n  title: One\nspec:\n  summary: s\n  family: f\n  difficulty: 1\n  misconfigurations:\n    - nope\n");

@@ -1,0 +1,27 @@
+# Briefing
+
+You are a security analyst at **{{organization}}**, a small business with about {{employees}} employees
+and the Active Directory domain `{{dnsDomain}}`. The company runs a domain controller, a remote desktop server that
+employees can reach from home, an edge firewall, and workstations. A network sensor records DNS.
+
+{{scenarioBriefing}}
+
+The telemetry covers {{days}} day(s) starting {{windowStart}} (UTC).
+Business hours are local time in {{timeZone}}. Host clocks are not perfectly synchronized.
+
+## Sources
+
+{{#sources}}
+- `{{.}}`
+{{/sources}}
+
+## Your task
+
+{{#objectives}}
+- {{.}}
+{{/objectives}}
+
+Review the logs and answer the questions in `questions.json`. Cite the evidence behind each answer. Some activity in the
+data is unusual but harmless. Decide what is and what is not a problem, and say why.
+
+All data is synthetic. Addresses are private or reserved documentation ranges, and the organization does not exist.

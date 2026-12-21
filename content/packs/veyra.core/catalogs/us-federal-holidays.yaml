@@ -1,0 +1,18 @@
+apiVersion: veyra/v1
+kind: HolidayCalendar
+metadata:
+  id: veyra.core/us-federal
+spec:
+  region: US
+  holidays:
+    - { name: "New Year's Day", rule: fixed, month: 1, day: 1, observed: true }
+    - { name: "Birthday of Martin Luther King, Jr.", rule: nthWeekday, month: 1, weekday: monday, nth: 3 }
+    - { name: "Washington's Birthday", rule: nthWeekday, month: 2, weekday: monday, nth: 3 }
+    - { name: "Memorial Day", rule: nthWeekday, month: 5, weekday: monday, nth: -1 }
+    - { name: "Juneteenth National Independence Day", rule: fixed, month: 6, day: 19, observed: true }
+    - { name: "Independence Day", rule: fixed, month: 7, day: 4, observed: true }
+    - { name: "Labor Day", rule: nthWeekday, month: 9, weekday: monday, nth: 1 }
+    - { name: "Columbus Day", rule: nthWeekday, month: 10, weekday: monday, nth: 2 }
+    - { name: "Veterans Day", rule: fixed, month: 11, day: 11, observed: true }
+    - { name: "Thanksgiving Day", rule: nthWeekday, month: 11, weekday: thursday, nth: 4 }
+    - { name: "Christmas Day", rule: fixed, month: 12, day: 25, observed: true }

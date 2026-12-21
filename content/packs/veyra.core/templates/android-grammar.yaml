@@ -1,0 +1,27 @@
+apiVersion: veyra/v1
+kind: Grammar
+metadata:
+  id: veyra.core/android-device-name
+  description: Default Android device host name, as sent in DHCP and NTLM by a phone.
+spec:
+  start: host
+  rules:
+    host:
+      - { text: "android-<hex><hex><hex><hex><hex><hex><hex><hex><hex><hex><hex><hex><hex><hex><hex><hex>", weight: 1 }
+    hex:
+      - { text: "0", weight: 1 }
+      - { text: "1", weight: 1 }
+      - { text: "2", weight: 1 }
+      - { text: "3", weight: 1 }
+      - { text: "4", weight: 1 }
+      - { text: "5", weight: 1 }
+      - { text: "6", weight: 1 }
+      - { text: "7", weight: 1 }
+      - { text: "8", weight: 1 }
+      - { text: "9", weight: 1 }
+      - { text: "a", weight: 1 }
+      - { text: "b", weight: 1 }
+      - { text: "c", weight: 1 }
+      - { text: "d", weight: 1 }
+      - { text: "e", weight: 1 }
+      - { text: "f", weight: 1 }

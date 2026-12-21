@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using Veyra.Core.Definitions;
 using Veyra.Core.Validation;
 
 namespace Veyra.Content.Catalog;
@@ -62,6 +63,7 @@ public sealed record ScenarioDescription(string Id, string Name, string Title, s
 /// <param name="Datasets">Datasets by content identifier.</param>
 /// <param name="Misconfigurations">Misconfiguration catalog.</param>
 /// <param name="Scenarios">Scenario descriptions in identifier order.</param>
+/// <param name="Model">The compiled model the generator draws from.</param>
 public sealed record ContentCatalog(
     string PackId,
     string Version,
@@ -70,7 +72,8 @@ public sealed record ContentCatalog(
     string Source,
     IReadOnlyDictionary<string, ContentDataset> Datasets,
     ImmutableArray<MisconfigurationKind> Misconfigurations,
-    ImmutableArray<ScenarioDescription> Scenarios);
+    ImmutableArray<ScenarioDescription> Scenarios,
+    ContentModel Model);
 
 /// <summary>The outcome of loading a pack: the catalog (null when any error occurred) and all diagnostics.</summary>
 /// <param name="Catalog">The catalog, or null.</param>

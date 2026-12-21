@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <InternalsVisibleTo Include="Veyra.Tests" />
+    <InternalsVisibleTo Include="Veyra.Content" />
     <InternalsVisibleTo Include="Veyra.Benchmarks" />
   </ItemGroup>
 </Project>

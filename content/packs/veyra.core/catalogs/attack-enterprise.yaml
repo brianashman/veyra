@@ -1,0 +1,22 @@
+apiVersion: veyra/v1
+kind: AttackCatalog
+metadata:
+  id: veyra.core/attack-enterprise
+spec:
+  version: "18"
+  attribution: "© The MITRE Corporation. Reproduced and distributed with the permission of The MITRE Corporation."
+  techniques:
+    - { id: T1016, name: System Network Configuration Discovery, tactics: [discovery] }
+    - { id: T1018, name: Remote System Discovery, tactics: [discovery] }
+    - { id: T1021.001, name: Remote Desktop Protocol, tactics: [lateral-movement] }
+    - { id: T1033, name: System Owner/User Discovery, tactics: [discovery] }
+    - { id: T1069.002, name: Domain Groups, tactics: [discovery] }
+    - { id: T1078.002, name: Domain Accounts, tactics: [defense-evasion, persistence, privilege-escalation, initial-access] }
+    - { id: T1082, name: System Information Discovery, tactics: [discovery] }
+    - { id: T1087.002, name: Domain Account, tactics: [discovery] }
+    - { id: T1110, name: Brute Force, tactics: [credential-access] }
+    - { id: T1110.001, name: Password Guessing, tactics: [credential-access] }
+    - { id: T1110.002, name: Password Cracking, tactics: [credential-access] }
+    - { id: T1110.003, name: Password Spraying, tactics: [credential-access] }
+    - { id: T1110.004, name: Credential Stuffing, tactics: [credential-access] }
+    - { id: T1133, name: External Remote Services, tactics: [persistence, initial-access] }
