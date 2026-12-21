@@ -15,7 +15,7 @@ Every module follows the same rules:
 
 ---
 
-## §0 Application service façade (shared by CLI and GUI)
+## 0. Application service facade (shared by CLI and GUI)
 
 ```csharp
 namespace Veyra.Application;
