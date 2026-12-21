@@ -19,12 +19,6 @@
           "SQLitePCLRaw.core": "2.1.14"
         }
       },
-      "Microsoft.DotNet.ILCompiler": {
-        "type": "Direct",
-        "requested": "[10.0.16, )",
-        "resolved": "10.0.16",
-        "contentHash": "O8+/xiJoOgR94cpaIfSdEITpP8l2p2etdFdU1i86FEOTN5/ra1wpjRShV5ZTSLfOeDKlWxGUw7SZ+oCXYDZ/aA=="
-      },
       "Microsoft.Extensions.DependencyInjection": {
         "type": "Direct",
         "requested": "[10.0.16, )",
@@ -187,27 +181,6 @@
         "requested": "[18.1.2, )",
         "resolved": "18.1.2",
         "contentHash": "tICOyA2dfHxfaz1zYUQuos988sMUk/EMjmZ+BR97Y0I6vdjwSdAsIiZM5ev8abxYc+8Sbej1mYCYT2J3sjJ98w=="
-      }
-    },
-    "net10.0/win-x64": {
-      "Microsoft.DotNet.ILCompiler": {
-        "type": "Direct",
-        "requested": "[10.0.16, )",
-        "resolved": "10.0.16",
-        "contentHash": "O8+/xiJoOgR94cpaIfSdEITpP8l2p2etdFdU1i86FEOTN5/ra1wpjRShV5ZTSLfOeDKlWxGUw7SZ+oCXYDZ/aA==",
-        "dependencies": {
-          "runtime.win-x64.Microsoft.DotNet.ILCompiler": "10.0.16"
-        }
-      },
-      "runtime.win-x64.Microsoft.DotNet.ILCompiler": {
-        "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "QxKbuKGMVnnpvq+jnuCTAaXqS49D1cLi4trdrYeeYKrjOOIy4Dzk2BSYpFfXo3gp6wz82nTkE7BjFQ3KBszqUA=="
-      },
-      "SQLitePCLRaw.lib.e_sqlite3": {
-        "type": "Transitive",
-        "resolved": "2.1.14",
-        "contentHash": "h32f78UhMGzr3l2kO8t1+qp7ItqfbmyAFTLjBHqL13/kNeKOR6K6FhOQe/gOzlHnUSFAYNUt3JoVPAEjFRIB9g=="
       }
     }
   }

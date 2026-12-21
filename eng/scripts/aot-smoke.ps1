@@ -45,6 +45,8 @@ $publishArgs = @(
     '-r', $Rid,
     '-p:PublishAot=true',
     '-p:TrimmerSingleWarn=false',
+    '-p:RestorePackagesWithLockFile=false',
+    '-p:RestoreLockedMode=false',
     '-o', $outputDir
 )
 

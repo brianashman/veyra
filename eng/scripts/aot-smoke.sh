@@ -24,6 +24,8 @@ dotnet publish "${REPO_ROOT}/${PROJECT_PATH}" \
   -r "${RID}" \
   -p:PublishAot=true \
   -p:TrimmerSingleWarn=false \
+  -p:RestorePackagesWithLockFile=false \
+  -p:RestoreLockedMode=false \
   -o "${OUTPUT_DIR}"
 
 if [[ "${RID}" == win-* ]]; then
