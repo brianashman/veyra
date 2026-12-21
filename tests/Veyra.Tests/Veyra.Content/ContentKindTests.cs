@@ -143,6 +143,61 @@ public sealed class ContentKindTests
         documents.Should().BeGreaterThan(15);
     }
 
+
+    // The exported schemas and the compilers agree: every document of the built-in pack has all required spec keys and no spec key outside its schema.
+    [Fact]
+    public void Every_Pack_Document_Conforms_To_The_Exported_Kind_Schema()
+    {
+        var source = new global::Veyra.Content.Catalog.EmbeddedContentSource();
+        HashSet<string> kinds = [];
+        foreach (global::Veyra.Content.ContentFileInfo file in source.ListFiles().Where(f => f.RelativePath.EndsWith(".yaml", StringComparison.Ordinal)))
+        {
+            using System.IO.Stream stream = source.OpenRead(file.RelativePath);
+            using var memory = new System.IO.MemoryStream();
+            stream.CopyTo(memory);
+            var tree = ContentNode.FromYaml(RestrictedYamlParser.Parse(memory.ToArray(), file.RelativePath).Root!);
+            string kind = tree.Get("kind")!.StringValue;
+            kinds.Add(kind);
+            if (kind == "ContentPack")
+            {
+                continue;
+            }
+
+            (System.Collections.Immutable.ImmutableArray<string> required, System.Collections.Immutable.ImmutableArray<string> optional) = global::Veyra.Content.Schema.KindSchemas.SpecKeys(kind)!.Value;
+            ContentNode spec = tree.Get("spec")!;
+            foreach (string key in required)
+            {
+                spec.Get(key).Should().NotBeNull(file.RelativePath + ": missing " + key);
+            }
+
+            foreach (string key in spec.Members.Select(m => m.Key))
+            {
+                required.Concat(optional).Should().Contain(key, file.RelativePath);
+            }
+        }
+
+        kinds.Should().BeEquivalentTo(global::Veyra.Content.Schema.KindSchemas.Kinds);
+        foreach (string kind in global::Veyra.Content.Schema.KindSchemas.Kinds)
+        {
+            using var json = System.Text.Json.JsonDocument.Parse(global::Veyra.Content.Schema.KindSchemas.Export(kind));
+            json.RootElement.GetProperty("properties").GetProperty("kind").GetProperty("const").GetString().Should().Be(kind);
+        }
+    }
+
+    // Every diagnostic code the product defines can be explained.
+    [Fact]
+    public void Every_Defined_Diagnostic_Code_Has_An_Explanation()
+    {
+        IEnumerable<string> codes = new[] { typeof(global::Veyra.Content.ContentDiagnosticCodes), typeof(global::Veyra.Content.Safety.SafetyCodes) }
+            .SelectMany(t => t.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+            .Where(f => f.IsLiteral && f.FieldType == typeof(string))
+            .Select(f => (string)f.GetRawConstantValue()!);
+        foreach (string code in codes.Distinct())
+        {
+            global::Veyra.Content.Safety.DiagnosticExplanations.Explain(code).Should().NotBeNullOrWhiteSpace(code);
+        }
+    }
+
     [Fact]
     public void Distributions_Match_Their_Parameters_And_Are_Deterministic()
     {

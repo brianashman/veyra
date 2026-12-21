@@ -22,7 +22,16 @@ veyra
   completion
     <shell: String>
   content
+    explain
+      <code: String>
     list
+    pack
+      <folder: String>
+      --out : String
+    schema
+      export
+        --cli : Boolean
+        --out : String
     show
       <id: String>
     validate

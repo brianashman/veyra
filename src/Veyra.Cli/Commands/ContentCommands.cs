@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Spectre.Console;
 using System;
 using System.CommandLine;
@@ -6,6 +7,8 @@ using System.Linq;
 using Veyra.Application.Runs;
 using Veyra.Content.Catalog;
 using Veyra.Content.Reading;
+using Veyra.Content.Safety;
+using Veyra.Content.Schema;
 using Veyra.Core.Validation;
 using Veyra.Exporters;
 using Veyra.Infrastructure;
@@ -20,6 +23,9 @@ internal static class ContentCommands
         command.Subcommands.Add(List(globals));
         command.Subcommands.Add(Show(globals));
         command.Subcommands.Add(Validate(globals));
+        command.Subcommands.Add(Explain(globals));
+        command.Subcommands.Add(Pack(globals));
+        command.Subcommands.Add(SchemaCommand(globals));
         return command;
     }
 
@@ -126,6 +132,121 @@ internal static class ContentCommands
         return show;
     }
 
+    private static Command Explain(GlobalOptions globals)
+    {
+        var code = new Argument<string>("code") { Description = "A diagnostic code such as VY1220" };
+        var explain = new Command("explain", "Explain a diagnostic code");
+        explain.Arguments.Add(code);
+        explain.SetAction(result =>
+        {
+            CliContext ctx = globals.Context(result);
+            string wanted = result.GetValue(code)!.Trim().ToUpperInvariant();
+            string? text = DiagnosticExplanations.Explain(wanted);
+            return text is null
+                ? ctx.Fail("content explain", ExitCodes.NotFound, "VY4007", "No explanation for " + wanted + ".", "Codes are VY followed by four digits.")
+                : ctx.Ok("content explain", j =>
+                {
+                    j.WriteString("code", wanted);
+                    j.WriteString("explanation", text);
+                }, () => ctx.Console.WriteLine(wanted + ": " + text));
+        });
+        return explain;
+    }
+
+    private static Command Pack(GlobalOptions globals)
+    {
+        var folder = new Argument<string>("folder") { Description = "The pack folder" };
+        var output = new Option<string>("--out") { Description = "The .veyrapack file to write (default: <pack id>-<version>.veyrapack in the current directory)" };
+        var pack = new Command("pack", "Validate a pack folder and build a .veyrapack");
+        pack.Arguments.Add(folder);
+        pack.Options.Add(output);
+        pack.SetAction(result =>
+        {
+            CliContext ctx = globals.Context(result);
+            string path = result.GetValue(folder)!;
+            if (!Directory.Exists(path))
+            {
+                return ctx.Fail("content pack", ExitCodes.NotFound, "VY4006", "Not a folder: " + path);
+            }
+
+            ContentLoadResult load = ContentLoader.Load(new FolderContentSource(path), "cli");
+            foreach (Diagnostic d in load.Diagnostics)
+            {
+                ctx.Diagnostic(new CliDiagnostic(d.Code, d.Severity.ToString().ToLowerInvariant(), d.Message + (d.Location is { } l ? " (" + l + ")" : string.Empty), d.Hint));
+            }
+
+            if (load.Catalog is null)
+            {
+                return ctx.Fail("content pack", ExitCodes.ValidationFailed, "VY1100", "The pack is not valid, so no archive was written.");
+            }
+
+            string target = result.GetValue(output) is { Length: > 0 } given ? given : load.Catalog.PackId + "-" + load.Catalog.Version + ".veyrapack";
+            if (File.Exists(target))
+            {
+                return ctx.Fail("content pack", ExitCodes.Usage, "VY2014", "The file already exists: " + target, "Choose another --out or delete the file.");
+            }
+
+            int files = PackBuilder.Build(path, target);
+            return ctx.Ok(
+                "content pack",
+                j =>
+                {
+                    j.WriteString("file", Path.GetFullPath(target));
+                    j.WriteNumber("files", files);
+                    j.WriteString("digest", load.Catalog.Digest);
+                },
+                () => ctx.Console.MarkupLine($"[green]✔[/] {Text.Escape(Path.GetFullPath(target))}: {files} files, digest {Text.Escape(load.Catalog.Digest[..19])}..."));
+        });
+        return pack;
+    }
+
+    private static Command SchemaCommand(GlobalOptions globals)
+    {
+        var output = new Option<string>("--out") { Description = "Folder to write the schema files to" };
+        var cli = new Option<bool>("--cli") { Description = "Export the veyra.cli/1 output schema instead of the content kinds" };
+        var export = new Command("export", "Export JSON Schemas");
+        export.Options.Add(output);
+        export.Options.Add(cli);
+        export.SetAction(result =>
+        {
+            CliContext ctx = globals.Context(result);
+            string target = result.GetValue(output) is { Length: > 0 } given ? given : "schemas";
+            Directory.CreateDirectory(target);
+            List<string> written = [];
+            if (result.GetValue(cli))
+            {
+                File.WriteAllText(Path.Combine(target, "cli-envelope.json"), KindSchemas.ExportCliEnvelope(), new System.Text.UTF8Encoding(false));
+                written.Add("cli-envelope.json");
+            }
+            else
+            {
+                foreach (string kind in KindSchemas.Kinds)
+                {
+                    File.WriteAllText(Path.Combine(target, KindSchemas.FileName(kind)), KindSchemas.Export(kind), new System.Text.UTF8Encoding(false));
+                    written.Add(KindSchemas.FileName(kind));
+                }
+            }
+
+            return ctx.Ok(
+                "content schema export",
+                j =>
+                {
+                    j.WriteString("folder", Path.GetFullPath(target));
+                    j.WriteStartArray("files");
+                    foreach (string name in written)
+                    {
+                        j.WriteStringValue(name);
+                    }
+
+                    j.WriteEndArray();
+                },
+                () => ctx.Console.WriteLine($"Wrote {written.Count} schema file(s) to {Path.GetFullPath(target)}"));
+        });
+        var schema = new Command("schema", "JSON Schemas of content kinds and CLI output");
+        schema.Subcommands.Add(export);
+        return schema;
+    }
+
     private static Command Validate(GlobalOptions globals)
     {
         var path = new Argument<string?>("path") { Description = "A pack folder or .veyrapack file; the built-in pack when omitted", Arity = ArgumentArity.ZeroOrOne };
@@ -134,7 +255,7 @@ internal static class ContentCommands
         validate.SetAction(result =>
         {
             CliContext ctx = globals.Context(result);
-            string? target = result.GetValue(path);
+            string? target = result.GetValue(path) ?? (result.GetValue(globals.Content) is { Length: > 0 } extra ? extra[0] : null);
             ContentLoadResult load;
             string label;
             if (string.IsNullOrEmpty(target))

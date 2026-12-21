@@ -54,6 +54,11 @@ internal static class RunCommands
                 return ctx.Fail(Cmd, ExitCodes.Usage, "VY2001", "Exactly one --scenario is required in Phase 1.", "Use `veyra scenario list` to see the available scenarios.");
             }
 
+            if ((result.GetValue(globals.Content) ?? []).Length > 0)
+            {
+                return ctx.Fail(Cmd, ExitCodes.Usage, "VY2020", "--content cannot be used with generate in Phase 1: runs use the built-in veyra.core pack.", "Check a pack with `veyra content validate <path>`.");
+            }
+
             string scenarioId = StripPack(scenarios[0]);
             if (!ScenarioIds.All.Contains(scenarioId))
             {

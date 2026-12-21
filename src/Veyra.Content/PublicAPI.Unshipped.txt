@@ -243,6 +243,7 @@ Veyra.Content.Reading.ZipContentSourceOpenResult.IsSuccess.get -> bool
 Veyra.Content.Reading.ZipContentSourceOpenResult.Source.get -> Veyra.Content.Reading.ZipContentSource?
 Veyra.Content.Reading.ZipContentSourceOpenResult.Source.init -> void
 Veyra.Content.Reading.ZipContentSourceOpenResult.ZipContentSourceOpenResult(Veyra.Content.Reading.ZipContentSource? Source, System.Collections.Generic.IReadOnlyList<Veyra.Core.Validation.Diagnostic!>! Diagnostics) -> void
+Veyra.Content.Safety.DiagnosticExplanations
 Veyra.Content.Safety.LintStage
 Veyra.Content.Safety.LintStage.Artifact = 1 -> Veyra.Content.Safety.LintStage
 Veyra.Content.Safety.LintStage.Pack = 0 -> Veyra.Content.Safety.LintStage
@@ -270,6 +271,7 @@ Veyra.Content.Schema.JsonSchemaDefinition.SchemaId.init -> void
 Veyra.Content.Schema.JsonSchemaDefinition.Title.get -> string!
 Veyra.Content.Schema.JsonSchemaDefinition.Title.init -> void
 Veyra.Content.Schema.JsonSchemaExporter
+Veyra.Content.Schema.KindSchemas
 Veyra.Content.Yaml.RestrictedYamlParser
 Veyra.Content.Yaml.YamlMapping
 Veyra.Content.Yaml.YamlMapping.Entries.get -> System.Collections.Immutable.ImmutableArray<Veyra.Content.Yaml.YamlMappingEntry!>
@@ -531,6 +533,8 @@ static Veyra.Content.Reading.ContentTextValidator.TryReadBoundedBytes(System.IO.
 static Veyra.Content.Reading.ZipContentSource.Open(System.IO.Stream! archiveStream, string! displayName, Veyra.Content.ContentLimits? limits = null, bool leaveOpen = false) -> Veyra.Content.Reading.ZipContentSourceOpenResult!
 static Veyra.Content.Reading.ZipContentSourceOpenResult.operator !=(Veyra.Content.Reading.ZipContentSourceOpenResult? left, Veyra.Content.Reading.ZipContentSourceOpenResult? right) -> bool
 static Veyra.Content.Reading.ZipContentSourceOpenResult.operator ==(Veyra.Content.Reading.ZipContentSourceOpenResult? left, Veyra.Content.Reading.ZipContentSourceOpenResult? right) -> bool
+static Veyra.Content.Safety.DiagnosticExplanations.Codes.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+static Veyra.Content.Safety.DiagnosticExplanations.Explain(string! code) -> string?
 static Veyra.Content.Safety.SafetyLint.HostAllowed(string! host, Veyra.Content.Safety.SafetyLists! lists) -> bool
 static Veyra.Content.Safety.SafetyLint.IsReservedIpv4Address(string! address) -> bool
 static Veyra.Content.Safety.SafetyLint.Scan(string! text, Veyra.Content.Safety.LintStage stage, Veyra.Core.Validation.DiagnosticLocation location, Veyra.Content.Safety.SafetyLists! lists, bool brandRules) -> System.Collections.Generic.IReadOnlyList<Veyra.Core.Validation.Diagnostic!>!
@@ -542,6 +546,11 @@ static Veyra.Content.Schema.JsonSchemaDefinition.operator !=(Veyra.Content.Schem
 static Veyra.Content.Schema.JsonSchemaDefinition.operator ==(Veyra.Content.Schema.JsonSchemaDefinition? left, Veyra.Content.Schema.JsonSchemaDefinition? right) -> bool
 static Veyra.Content.Schema.JsonSchemaExporter.ExportEnvelope(Veyra.Content.Schema.JsonSchemaDefinition! definition) -> string!
 static Veyra.Content.Schema.JsonSchemaExporter.WriteEnvelope(System.Text.Json.Utf8JsonWriter! writer, Veyra.Content.Schema.JsonSchemaDefinition! definition) -> void
+static Veyra.Content.Schema.KindSchemas.Export(string! kind) -> string!
+static Veyra.Content.Schema.KindSchemas.ExportCliEnvelope() -> string!
+static Veyra.Content.Schema.KindSchemas.FileName(string! kind) -> string!
+static Veyra.Content.Schema.KindSchemas.Kinds.get -> System.Collections.Immutable.ImmutableArray<string!>
+static Veyra.Content.Schema.KindSchemas.SpecKeys(string! kind) -> (System.Collections.Immutable.ImmutableArray<string!> Required, System.Collections.Immutable.ImmutableArray<string!> Optional)?
 static Veyra.Content.Yaml.RestrictedYamlParser.Parse(System.ReadOnlySpan<byte> utf8Bytes, string? file = null, string? packId = null, Veyra.Content.ContentLimits? limits = null) -> Veyra.Content.Yaml.YamlParseResult!
 static Veyra.Content.Yaml.RestrictedYamlParser.ParseStream(System.IO.Stream! stream, string? file = null, string? packId = null, Veyra.Content.ContentLimits? limits = null) -> Veyra.Content.Yaml.YamlParseResult!
 static Veyra.Content.Yaml.RestrictedYamlParser.ParseText(string! yamlText, string? file = null, string? packId = null, Veyra.Content.ContentLimits? limits = null) -> Veyra.Content.Yaml.YamlParseResult!

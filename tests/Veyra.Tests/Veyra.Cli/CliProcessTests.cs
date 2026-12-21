@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -78,6 +79,138 @@ public sealed class CliProcessTests : IDisposable
             }
 
             Run([.. all]).ExitCode.Should().Be(0, string.Join(' ', args));
+        }
+    }
+
+
+    [Fact]
+    public void Content_Explain_Pack_And_Schema_Export_Work()
+    {
+        Run("content", "explain", "VY1220").ExitCode.Should().Be(0);
+        Run("content", "explain", "vy9999").ExitCode.Should().Be(4);
+
+        string folder = Path.Combine(_data, "pack-source");
+        CopyBuiltInPack(folder);
+        string archive = Path.Combine(_data, "veyra.core.veyrapack");
+        (int exit, string stdout, string stderr) = Run("content", "pack", folder, "--out", archive, "--output", "json");
+        exit.Should().Be(0, stderr + stdout);
+        using (var packed = JsonDocument.Parse(stdout))
+        {
+            // CP-AT-02 through the CLI: the archive of the folder has the digest of the built-in pack.
+            string digest = packed.RootElement.GetProperty("data").GetProperty("digest").GetString()!;
+            (int validated, string validateOut, _) = Run("content", "validate", archive, "--output", "json");
+            validated.Should().Be(0);
+            using var validation = JsonDocument.Parse(validateOut);
+            validation.RootElement.GetProperty("data").GetProperty("digest").GetString().Should().Be(digest);
+            (_, string builtInOut, _) = Run("content", "validate", "--output", "json");
+            using var builtIn = JsonDocument.Parse(builtInOut);
+            builtIn.RootElement.GetProperty("data").GetProperty("digest").GetString().Should().Be(digest);
+        }
+
+        Run("content", "pack", folder, "--out", archive).ExitCode.Should().Be(2);
+        string schemas = Path.Combine(_data, "schemas");
+        Run("content", "schema", "export", "--out", schemas).ExitCode.Should().Be(0);
+        Directory.GetFiles(schemas, "*.json").Should().HaveCount(18);
+        Run("content", "schema", "export", "--cli", "--out", schemas).ExitCode.Should().Be(0);
+        File.Exists(Path.Combine(schemas, "cli-envelope.json")).Should().BeTrue();
+        Run("generate", "-s", "rdp-password-spray", "--content", folder).ExitCode.Should().Be(2);
+    }
+
+    // M06-AT-3: the JSON output of commands validates against the published veyra.cli/1 schema.
+    [Fact]
+    public void Json_Output_Validates_Against_The_Published_Cli_Schema()
+    {
+        string schemaFolder = Path.Combine(_data, "schemas");
+        Run("content", "schema", "export", "--cli", "--out", schemaFolder).ExitCode.Should().Be(0);
+        using var schema = JsonDocument.Parse(File.ReadAllText(Path.Combine(schemaFolder, "cli-envelope.json")));
+        string[][] commands =
+        [
+            ["version"], ["doctor"], ["scenario", "list"], ["scenario", "show", "rdp-password-spray"], ["blueprint", "list"], ["content", "list"], ["content", "validate"], ["content", "explain", "VY1501"],
+            ["settings", "list"], ["runs", "list"], ["generate", "-s", "admin-discovery-troubleshooting", "--seed", "4", "--employees", "8", "--days", "5", "--warm-up-days", "1"], ["runs", "list"], ["validate", "last"], ["runs", "show", "last"],
+            ["generate", "-s", "nope"], ["runs", "show", "missing"],
+        ];
+        foreach (string[] command in commands)
+        {
+            (_, string stdout, _) = Run([.. command, "--output", "json"]);
+            using var document = JsonDocument.Parse(stdout);
+            AssertMatches(schema.RootElement, document.RootElement, string.Join(' ', command));
+        }
+    }
+
+    private static void AssertMatches(JsonElement schema, JsonElement value, string where)
+    {
+        if (schema.TryGetProperty("const", out JsonElement constant))
+        {
+            value.ToString().Should().Be(constant.ToString(), where);
+        }
+
+        if (schema.TryGetProperty("enum", out JsonElement options))
+        {
+            options.EnumerateArray().Select(o => o.GetString()).Should().Contain(value.GetString(), where);
+        }
+
+        if (schema.TryGetProperty("type", out JsonElement type))
+        {
+            JsonValueKind expected = type.GetString() switch
+            {
+                "object" => JsonValueKind.Object,
+                "array" => JsonValueKind.Array,
+                "string" => JsonValueKind.String,
+                "boolean" => value.ValueKind == JsonValueKind.False ? JsonValueKind.False : JsonValueKind.True,
+                _ => value.ValueKind,
+            };
+            value.ValueKind.Should().Be(expected, where);
+        }
+
+        if (schema.TryGetProperty("pattern", out JsonElement pattern))
+        {
+            System.Text.RegularExpressions.Regex.IsMatch(value.GetString()!, pattern.GetString()!).Should().BeTrue(where + ": " + value.GetString());
+        }
+
+        if (value.ValueKind == JsonValueKind.Object)
+        {
+            if (schema.TryGetProperty("required", out JsonElement required))
+            {
+                foreach (JsonElement name in required.EnumerateArray())
+                {
+                    value.TryGetProperty(name.GetString()!, out _).Should().BeTrue(where + ": missing " + name.GetString());
+                }
+            }
+
+            if (schema.TryGetProperty("properties", out JsonElement properties))
+            {
+                foreach (JsonProperty property in properties.EnumerateObject())
+                {
+                    if (value.TryGetProperty(property.Name, out JsonElement member))
+                    {
+                        AssertMatches(property.Value, member, where + "." + property.Name);
+                    }
+                }
+            }
+        }
+        else if (value.ValueKind == JsonValueKind.Array && schema.TryGetProperty("items", out JsonElement items))
+        {
+            foreach (JsonElement item in value.EnumerateArray())
+            {
+                AssertMatches(items, item, where + "[]");
+            }
+        }
+    }
+
+    private static void CopyBuiltInPack(string destination)
+    {
+        string? root = AppContext.BaseDirectory;
+        while (root is not null && !File.Exists(Path.Combine(root, "Veyra.slnx")))
+        {
+            root = Path.GetDirectoryName(root);
+        }
+
+        string source = Path.Combine(root!, "content", "packs", "veyra.core");
+        foreach (string file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+        {
+            string target = Path.Combine(destination, Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
         }
     }
 

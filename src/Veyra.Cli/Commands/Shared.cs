@@ -22,7 +22,7 @@ internal sealed class GlobalOptions
         Quiet = new Option<bool>("--quiet", "-q") { Description = "Less human output", Recursive = true };
         Verbose = new Option<bool>("--verbose", "-v") { Description = "More human output", Recursive = true };
         LogLevel = new Option<string>("--log-level") { Description = "Operational log level (env VEYRA_LOG_LEVEL)", Recursive = true, DefaultValueFactory = _ => Environment.GetEnvironmentVariable("VEYRA_LOG_LEVEL") ?? "information" };
-        Content = new Option<string[]>("--content") { Description = "Extra content pack path (repeatable; accepted for forward compatibility)", Recursive = true };
+        Content = new Option<string[]>("--content") { Description = "Extra content pack path (repeatable; Phase 1 uses it only with `content validate`)", Recursive = true };
     }
 
     public Option<string> DataDir { get; }

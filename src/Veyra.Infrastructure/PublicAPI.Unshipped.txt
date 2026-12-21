@@ -4,6 +4,7 @@ Veyra.Infrastructure.FolderContentSource.DisplayName.get -> string!
 Veyra.Infrastructure.FolderContentSource.FolderContentSource(string! root) -> void
 Veyra.Infrastructure.FolderContentSource.ListFiles() -> System.Collections.Generic.IReadOnlyList<Veyra.Content.ContentFileInfo!>!
 Veyra.Infrastructure.FolderContentSource.OpenRead(string! relativePath) -> System.IO.Stream!
+Veyra.Infrastructure.PackBuilder
 Veyra.Infrastructure.Runs.BundleBuilder
 Veyra.Infrastructure.Runs.BundleKind
 Veyra.Infrastructure.Runs.BundleKind.Instructor = 1 -> Veyra.Infrastructure.Runs.BundleKind
@@ -59,6 +60,7 @@ Veyra.Infrastructure.Runs.RunFolder
 override Veyra.Infrastructure.Runs.RunEntry.Equals(object? obj) -> bool
 override Veyra.Infrastructure.Runs.RunEntry.GetHashCode() -> int
 override Veyra.Infrastructure.Runs.RunEntry.ToString() -> string!
+static Veyra.Infrastructure.PackBuilder.Build(string! folder, string! archivePath) -> int
 static Veyra.Infrastructure.Runs.BundleBuilder.Build(string! runDirectory, string! zipPath, Veyra.Infrastructure.Runs.BundleKind kind) -> int
 static Veyra.Infrastructure.Runs.BundleBuilder.ScanLearnerBundle(string! zipPath, bool allowVeyraFields) -> System.Collections.Immutable.ImmutableArray<string!>
 static Veyra.Infrastructure.Runs.RunCatalog.Open(string! path) -> Veyra.Infrastructure.Runs.RunCatalog!
