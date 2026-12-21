@@ -45,7 +45,7 @@ public sealed class RunOutputWriter : ISimulationOutput
         ArgumentNullException.ThrowIfNull(sink);
         string fileName = FileNameOf(sink);
         string relative = "telemetry/canonical/sinks/" + fileName;
-        var hashed = new HashingStream(_store.Create(relative));
+        var hashed = new HashingStream(_options.WriteCanonical ? _store.Create(relative) : Stream.Null);
         var state = new SinkState(sink, relative, hashed, new JsonLineWriter(hashed));
         foreach (string format in _options.Formats)
         {
@@ -118,13 +118,16 @@ public sealed class RunOutputWriter : ISimulationOutput
             digestInput.Append(name).Append('\t').Append(sha).Append('\n');
             total += state.Count;
             SinkInfo s = state.Sink;
-            summaries.Add(new CanonicalSinkSummary(s.Id.Value, s.Name, s.Source, s.Host, s.Channel, state.Path, state.Count, state.First ?? string.Empty, state.Last ?? string.Empty, sha));
+            summaries.Add(new CanonicalSinkSummary(s.Id.Value, s.Name, s.Source, s.Host, s.Channel, state.Path, state.Count, state.First ?? string.Empty, state.Last ?? string.Empty, sha, s.InitialSequence));
         }
 
         _provenance?.Dispose();
         string digest = Convert.ToHexStringLower(SHA256.HashData(Text.Utf8.GetBytes(digestInput.ToString())));
         _manifest = new CanonicalManifest([.. summaries], digest, total);
-        WriteManifest(_manifest);
+        if (_options.WriteCanonical)
+        {
+            WriteManifest(_manifest);
+        }
     }
 
     private static string FileNameOf(SinkInfo sink)
@@ -223,6 +226,11 @@ public sealed class RunOutputWriter : ISimulationOutput
 
                 j.WriteString("rcode_name", z.RCodeName);
                 j.WriteBoolean("RD", z.RecursionDesired);
+                if (z.RecursionAvailable is { } recursionAvailable)
+                {
+                    j.WriteBoolean("RA", recursionAvailable);
+                }
+
                 j.WriteStartArray("answers");
                 foreach (string answer in z.Answers)
                 {
@@ -294,6 +302,7 @@ public sealed class RunOutputWriter : ISimulationOutput
             j.WriteString("source", s.Source);
             j.WriteString("host", s.Host);
             j.WriteString("channel", s.Channel);
+            j.WriteNumber("initialSequence", s.InitialSequence);
             j.WriteString("file", s.File);
             j.WriteNumber("records", s.Records);
             j.WriteString("first", s.FirstTimestamp);

@@ -9,7 +9,7 @@ export formats in three profiles, learner/instructor bundles, six validation rep
 `veyra generate -s rdp-password-spray --bundle learner --bundle instructor`.
 
 ### Verified locally (win-x64, SDK 10.0.405)
-- `dotnet build Veyra.slnx -c Release`: 0 warnings, 0 errors. `dotnet test --project tests/Veyra.Tests -c Release`: 181/181 pass
+- `dotnet build Veyra.slnx -c Release`: 0 warnings, 0 errors. `dotnet test --project tests/Veyra.Tests -c Release`: 184/184 pass
   (includes architecture/layering tests, determinism, pipeline, CLI-process, safety-scan tests).
 - Native AOT: `eng/scripts/aot-smoke.ps1 -Rid win-x64` publishes with **zero IL/AOT warnings**, 7.4 MB binary, **cold start
   median 14.9 ms** (`veyra version`, 20 runs; budget 60 ms), and the smoke now also runs `generate` + `validate` under AOT.
@@ -40,9 +40,7 @@ export formats in three profiles, learner/instructor bundles, six validation rep
 1. **Content is compiled in, not loaded from `veyra.core` packs.** No `content/packs/veyra.core` folder, no YAML scenario DSL compiler, no
    catalogs from data files. Scenarios, datasets (names, internet destinations, image catalog) and questions are C# code. `content list`
    shows the built-in pack; `content validate <path>` returns "not part of Phase 1". `content.lock.json` records the builtin pack.
-2. **`export` and `runs regenerate` re-simulate from `spec.json`** instead of reading the canonical dataset back (there is no
-   canonical reader yet). Determinism makes the result identical, and the command checks the canonical digest. Per spec the canonical
-   dataset is the single source for exports; this is the main architectural gap.
+2. ~~Export re-simulated~~ Resolved: `CanonicalReader` reads `vcd/1` back and `veyra export` writes from it after an integrity check (`CanonicalExportTests`: every format of the enriched profile is byte-identical to the export made at generation time, all three scenarios). `runs regenerate` intentionally still re-simulates from `spec.json`.
 3. `csv-flat` is one CSV per sink (host and channel), not one per source, so it can stream.
 4. The JSON envelope for `veyra.cli/1` is written with `Utf8JsonWriter` (no reflection, AOT-safe) instead of a source-generated
    `CliJsonContext`; the only serializer context is for plain strings. Spectre.Console is used for tables and markup only; there is no live progress (plain
@@ -73,5 +71,5 @@ export formats in three profiles, learner/instructor bundles, six validation rep
 - Public API: after adding public types run the build and append the RS0016 symbols to `PublicAPI.Unshipped.txt` (sorted, `LC_ALL=C`).
 - Style: IDE0008/IDE0007 disagree by context (`var` when the type is evident from the right side); private static fields need a `_` prefix.
 - In Windows PowerShell the AOT link step needs `vswhere.exe` on PATH (`C:\Program Files (x86)\Microsoft Visual Studio\Installer`).
-- Next steps in order: canonical reader and export-from-canonical (deviation 2), YAML pack loader and the `content/packs/veyra.core` pack (deviation 1),
+- Next steps in order: YAML pack loader and the `content/packs/veyra.core` pack (deviation 1),
   golden/snapshot tests per format (EX-AT-01/02/06), CLI command-tree snapshot, volume and dataset breadth, then a reference review of Windows templates.

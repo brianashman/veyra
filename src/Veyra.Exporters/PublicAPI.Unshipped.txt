@@ -10,12 +10,13 @@ Veyra.Exporters.CanonicalManifest.Sinks.get -> System.Collections.Immutable.Immu
 Veyra.Exporters.CanonicalManifest.Sinks.init -> void
 Veyra.Exporters.CanonicalManifest.TotalRecords.get -> long
 Veyra.Exporters.CanonicalManifest.TotalRecords.init -> void
+Veyra.Exporters.CanonicalReader
 Veyra.Exporters.CanonicalSinkSummary
 Veyra.Exporters.CanonicalSinkSummary.<Clone>$() -> Veyra.Exporters.CanonicalSinkSummary!
-Veyra.Exporters.CanonicalSinkSummary.CanonicalSinkSummary(uint SinkId, string! Name, string! Source, string! Host, string! Channel, string! File, long Records, string! FirstTimestamp, string! LastTimestamp, string! Sha256) -> void
+Veyra.Exporters.CanonicalSinkSummary.CanonicalSinkSummary(uint SinkId, string! Name, string! Source, string! Host, string! Channel, string! File, long Records, string! FirstTimestamp, string! LastTimestamp, string! Sha256, long InitialSequence) -> void
 Veyra.Exporters.CanonicalSinkSummary.Channel.get -> string!
 Veyra.Exporters.CanonicalSinkSummary.Channel.init -> void
-Veyra.Exporters.CanonicalSinkSummary.Deconstruct(out uint SinkId, out string! Name, out string! Source, out string! Host, out string! Channel, out string! File, out long Records, out string! FirstTimestamp, out string! LastTimestamp, out string! Sha256) -> void
+Veyra.Exporters.CanonicalSinkSummary.Deconstruct(out uint SinkId, out string! Name, out string! Source, out string! Host, out string! Channel, out string! File, out long Records, out string! FirstTimestamp, out string! LastTimestamp, out string! Sha256, out long InitialSequence) -> void
 Veyra.Exporters.CanonicalSinkSummary.Equals(Veyra.Exporters.CanonicalSinkSummary? other) -> bool
 Veyra.Exporters.CanonicalSinkSummary.File.get -> string!
 Veyra.Exporters.CanonicalSinkSummary.File.init -> void
@@ -23,6 +24,8 @@ Veyra.Exporters.CanonicalSinkSummary.FirstTimestamp.get -> string!
 Veyra.Exporters.CanonicalSinkSummary.FirstTimestamp.init -> void
 Veyra.Exporters.CanonicalSinkSummary.Host.get -> string!
 Veyra.Exporters.CanonicalSinkSummary.Host.init -> void
+Veyra.Exporters.CanonicalSinkSummary.InitialSequence.get -> long
+Veyra.Exporters.CanonicalSinkSummary.InitialSequence.init -> void
 Veyra.Exporters.CanonicalSinkSummary.LastTimestamp.get -> string!
 Veyra.Exporters.CanonicalSinkSummary.LastTimestamp.init -> void
 Veyra.Exporters.CanonicalSinkSummary.Name.get -> string!
@@ -38,9 +41,9 @@ Veyra.Exporters.CanonicalSinkSummary.Source.init -> void
 Veyra.Exporters.ExportFormatIds
 Veyra.Exporters.ExportOptions
 Veyra.Exporters.ExportOptions.<Clone>$() -> Veyra.Exporters.ExportOptions!
-Veyra.Exporters.ExportOptions.Deconstruct(out string! Profile, out System.Collections.Immutable.ImmutableArray<string!> Formats, out Veyra.Core.Time.TimeZoneRules! TimeZone, out Veyra.Core.Primitives.SimInstant WindowStart, out Veyra.Core.Primitives.SimInstant WindowEnd, out bool WriteProvenance) -> void
+Veyra.Exporters.ExportOptions.Deconstruct(out string! Profile, out System.Collections.Immutable.ImmutableArray<string!> Formats, out Veyra.Core.Time.TimeZoneRules! TimeZone, out Veyra.Core.Primitives.SimInstant WindowStart, out Veyra.Core.Primitives.SimInstant WindowEnd, out bool WriteProvenance, out bool WriteCanonical) -> void
 Veyra.Exporters.ExportOptions.Equals(Veyra.Exporters.ExportOptions? other) -> bool
-Veyra.Exporters.ExportOptions.ExportOptions(string! Profile, System.Collections.Immutable.ImmutableArray<string!> Formats, Veyra.Core.Time.TimeZoneRules! TimeZone, Veyra.Core.Primitives.SimInstant WindowStart, Veyra.Core.Primitives.SimInstant WindowEnd, bool WriteProvenance) -> void
+Veyra.Exporters.ExportOptions.ExportOptions(string! Profile, System.Collections.Immutable.ImmutableArray<string!> Formats, Veyra.Core.Time.TimeZoneRules! TimeZone, Veyra.Core.Primitives.SimInstant WindowStart, Veyra.Core.Primitives.SimInstant WindowEnd, bool WriteProvenance, bool WriteCanonical = true) -> void
 Veyra.Exporters.ExportOptions.Formats.get -> System.Collections.Immutable.ImmutableArray<string!>
 Veyra.Exporters.ExportOptions.Formats.init -> void
 Veyra.Exporters.ExportOptions.Profile.get -> string!
@@ -51,6 +54,8 @@ Veyra.Exporters.ExportOptions.WindowEnd.get -> Veyra.Core.Primitives.SimInstant
 Veyra.Exporters.ExportOptions.WindowEnd.init -> void
 Veyra.Exporters.ExportOptions.WindowStart.get -> Veyra.Core.Primitives.SimInstant
 Veyra.Exporters.ExportOptions.WindowStart.init -> void
+Veyra.Exporters.ExportOptions.WriteCanonical.get -> bool
+Veyra.Exporters.ExportOptions.WriteCanonical.init -> void
 Veyra.Exporters.ExportOptions.WriteProvenance.get -> bool
 Veyra.Exporters.ExportOptions.WriteProvenance.init -> void
 Veyra.Exporters.ExportProfiles
@@ -83,6 +88,9 @@ override Veyra.Exporters.ExportOptions.GetHashCode() -> int
 override Veyra.Exporters.ExportOptions.ToString() -> string!
 static Veyra.Exporters.CanonicalManifest.operator !=(Veyra.Exporters.CanonicalManifest? left, Veyra.Exporters.CanonicalManifest? right) -> bool
 static Veyra.Exporters.CanonicalManifest.operator ==(Veyra.Exporters.CanonicalManifest? left, Veyra.Exporters.CanonicalManifest? right) -> bool
+static Veyra.Exporters.CanonicalReader.ExportTo(System.Func<string!, System.IO.Stream!>! openRelative, Veyra.Exporters.RunOutputWriter! writer) -> void
+static Veyra.Exporters.CanonicalReader.ReadRecords(Veyra.Core.Telemetry.SinkInfo! sink, System.IO.Stream! file) -> System.Collections.Generic.IEnumerable<Veyra.Core.Simulation.SequencedRecord<Veyra.Core.Telemetry.TelemetryRecord!>>!
+static Veyra.Exporters.CanonicalReader.ReadSinks(System.IO.Stream! manifest) -> System.Collections.Immutable.ImmutableArray<(Veyra.Core.Telemetry.SinkInfo! Sink, string! File)>
 static Veyra.Exporters.CanonicalSinkSummary.operator !=(Veyra.Exporters.CanonicalSinkSummary? left, Veyra.Exporters.CanonicalSinkSummary? right) -> bool
 static Veyra.Exporters.CanonicalSinkSummary.operator ==(Veyra.Exporters.CanonicalSinkSummary? left, Veyra.Exporters.CanonicalSinkSummary? right) -> bool
 static Veyra.Exporters.ExportFormatIds.All.get -> System.Collections.Immutable.ImmutableArray<string!>

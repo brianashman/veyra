@@ -68,7 +68,8 @@ public static class ExportFormatIds
 /// <param name="WindowStart">Start of the window.</param>
 /// <param name="WindowEnd">End of the window.</param>
 /// <param name="WriteProvenance">Whether to write the instructor-only provenance file.</param>
-public sealed record ExportOptions(string Profile, ImmutableArray<string> Formats, TimeZoneRules TimeZone, SimInstant WindowStart, SimInstant WindowEnd, bool WriteProvenance);
+/// <param name="WriteCanonical">Whether to write the canonical dataset and manifest (false when exporting from an existing one).</param>
+public sealed record ExportOptions(string Profile, ImmutableArray<string> Formats, TimeZoneRules TimeZone, SimInstant WindowStart, SimInstant WindowEnd, bool WriteProvenance, bool WriteCanonical = true);
 
 /// <summary>Summary of one canonical sink file.</summary>
 /// <param name="SinkId">Numeric sink identifier.</param>
@@ -81,7 +82,8 @@ public sealed record ExportOptions(string Profile, ImmutableArray<string> Format
 /// <param name="FirstTimestamp">Timestamp of the first record, ISO 8601, or empty.</param>
 /// <param name="LastTimestamp">Timestamp of the last record, ISO 8601, or empty.</param>
 /// <param name="Sha256">Lowercase hex SHA-256 of the uncompressed file.</param>
-public sealed record CanonicalSinkSummary(uint SinkId, string Name, string Source, string Host, string Channel, string File, long Records, string FirstTimestamp, string LastTimestamp, string Sha256);
+/// <param name="InitialSequence">Sequence offset of the sink (records counted before the window).</param>
+public sealed record CanonicalSinkSummary(uint SinkId, string Name, string Source, string Host, string Channel, string File, long Records, string FirstTimestamp, string LastTimestamp, string Sha256, long InitialSequence);
 
 /// <summary>The canonical dataset manifest.</summary>
 /// <param name="Sinks">Sinks in sink-id order.</param>

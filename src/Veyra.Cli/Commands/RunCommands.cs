@@ -277,7 +277,7 @@ internal static class RunCommands
         var profile = new Option<string>("--profile") { Description = "native, enriched or instructor", DefaultValueFactory = _ => ExportProfiles.Native };
         var format = new Option<string[]>("--format") { Description = "Format id (repeatable)" };
         var output = new Option<string>("--out") { Description = "Output directory (default: <run>/export-<profile>)" };
-        var command = new Command("export", "Export a run again in other profiles and formats (re-derived from the locked specification)");
+        var command = new Command("export", "Export a run in other profiles and formats (read from its canonical dataset)");
         command.Arguments.Add(run);
         command.Options.Add(profile);
         command.Options.Add(format);
@@ -311,12 +311,18 @@ internal static class RunCommands
 
             Directory.CreateDirectory(target);
             RunSpecification spec = SpecReader.Read(found.Value.Directory);
-            ctx.Step("Re-deriving telemetry from the locked specification...");
-            var options = new ExportOptions(profileId, formats, RunGenerator.HeadquartersTimeZone, spec.WindowStart, spec.WindowStart + TimeSpan.FromDays(spec.Days), WriteProvenance: false);
+            ImmutableArray<string> problems = RunFolder.Verify(found.Value.Directory);
+            if (!problems.IsEmpty)
+            {
+                return ctx.Fail("export", ExitCodes.ValidationFailed, "VY3001", "The run failed its integrity check: " + string.Join("; ", problems.Take(3)), "Run `veyra runs verify`.");
+            }
+
+            ctx.Step("Exporting from the canonical dataset...");
+            var options = new ExportOptions(profileId, formats, RunGenerator.HeadquartersTimeZone, spec.WindowStart, spec.WindowStart + TimeSpan.FromDays(spec.Days), WriteProvenance: false, WriteCanonical: false);
             var writer = new RunOutputWriter(new DirectoryOutputStore(target), options);
-            RunGenerator.Generate(spec, writer);
-            string digest = "sha256:" + writer.Manifest.CanonicalDigest;
-            bool same = digest == found.Value.Entry.CanonicalDigest;
+            string runDirectory = found.Value.Directory;
+            CanonicalReader.ExportTo(relative => File.OpenRead(Path.Combine(runDirectory, relative.Replace('/', Path.DirectorySeparatorChar))), writer);
+            bool same = true;
             return ctx.Ok(
                 "export",
                 j =>
