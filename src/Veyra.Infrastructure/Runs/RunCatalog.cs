@@ -170,6 +170,48 @@ public sealed class RunCatalog : IDisposable
         return count;
     }
 
+    /// <summary>Adds a tag to a run.</summary>
+    /// <param name="runId">The run.</param>
+    /// <param name="tag">The tag.</param>
+    public void AddTag(string runId, string tag)
+    {
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = "INSERT OR IGNORE INTO run_tags (run_id, tag) VALUES ($id, $tag)";
+        command.Parameters.AddWithValue("$id", runId);
+        command.Parameters.AddWithValue("$tag", tag);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>Removes a tag from a run.</summary>
+    /// <param name="runId">The run.</param>
+    /// <param name="tag">The tag.</param>
+    public void RemoveTag(string runId, string tag)
+    {
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = "DELETE FROM run_tags WHERE run_id = $id AND tag = $tag";
+        command.Parameters.AddWithValue("$id", runId);
+        command.Parameters.AddWithValue("$tag", tag);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>Lists the tags of a run.</summary>
+    /// <param name="runId">The run.</param>
+    /// <returns>Tags in alphabetical order.</returns>
+    public ImmutableArray<string> Tags(string runId)
+    {
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = "SELECT tag FROM run_tags WHERE run_id = $id ORDER BY tag";
+        command.Parameters.AddWithValue("$id", runId);
+        using SqliteDataReader reader = command.ExecuteReader();
+        List<string> tags = [];
+        while (reader.Read())
+        {
+            tags.Add(reader.GetString(0));
+        }
+
+        return [.. tags];
+    }
+
     /// <inheritdoc />
     public void Dispose() => _connection.Dispose();
 }

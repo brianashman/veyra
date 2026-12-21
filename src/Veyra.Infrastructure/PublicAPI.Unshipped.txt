@@ -10,11 +10,14 @@ Veyra.Infrastructure.Runs.DirectoryRunLocation
 Veyra.Infrastructure.Runs.DirectoryRunLocation.DirectoryRunLocation(string! runsRoot) -> void
 Veyra.Infrastructure.Runs.DirectoryRunLocation.Open(string! folderName) -> Veyra.Exporters.IOutputStore!
 Veyra.Infrastructure.Runs.RunCatalog
+Veyra.Infrastructure.Runs.RunCatalog.AddTag(string! runId, string! tag) -> void
 Veyra.Infrastructure.Runs.RunCatalog.Dispose() -> void
 Veyra.Infrastructure.Runs.RunCatalog.Find(string! idOrFolder) -> Veyra.Infrastructure.Runs.RunEntry?
 Veyra.Infrastructure.Runs.RunCatalog.List() -> System.Collections.Immutable.ImmutableArray<Veyra.Infrastructure.Runs.RunEntry!>
 Veyra.Infrastructure.Runs.RunCatalog.Reindex(string! runsRoot) -> int
 Veyra.Infrastructure.Runs.RunCatalog.Remove(string! runId) -> bool
+Veyra.Infrastructure.Runs.RunCatalog.RemoveTag(string! runId, string! tag) -> void
+Veyra.Infrastructure.Runs.RunCatalog.Tags(string! runId) -> System.Collections.Immutable.ImmutableArray<string!>
 Veyra.Infrastructure.Runs.RunCatalog.Upsert(Veyra.Infrastructure.Runs.RunEntry! entry) -> void
 Veyra.Infrastructure.Runs.RunEntry
 Veyra.Infrastructure.Runs.RunEntry.<Clone>$() -> Veyra.Infrastructure.Runs.RunEntry!

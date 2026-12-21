@@ -77,7 +77,7 @@ internal static class BackgroundBehaviors
         Schedule(planning, logon, planFrom, new InteractiveLogonAction(workstation, account.SamAccountName, CredentialGuess.Correct), cause);
         Schedule(planning, logon + TimeSpan.FromSeconds(40), planFrom, new SessionCommandAction(workstation, account.SamAccountName, SessionCommand.Launch, string.Empty, "outlook", null), cause);
 
-        int browses = random.NextInt32(6, 16);
+        int browses = random.NextInt32(25, 70);
         TimeSpan span = logoff - logon - TimeSpan.FromMinutes(20);
         int destinations = world.Internet.Length - 4;
         for (int i = 0; i < browses; i++)
