@@ -1,0 +1,177 @@
+# ---------------------------------------------------------------------------
+# Veyra EditorConfig
+# Enforced in build via EnforceCodeStyleInBuild (Directory.Build.props).
+# Any relaxation must cite a reason in a comment and, if architectural, an ADR.
+# See docs/adr/0024-analyzer-policy.md.
+# ---------------------------------------------------------------------------
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,jsonc,yml,yaml,xml,props,targets,csproj,slnx,axaml,xaml,config,nuspec,resx,runsettings}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{cmd,bat}]
+end_of_line = crlf
+
+# ---------------------------------------------------------------------------
+# C# code style
+# ---------------------------------------------------------------------------
+[*.cs]
+
+# Namespaces and usings
+csharp_style_namespace_declarations = file_scoped:error
+csharp_using_directive_placement = outside_namespace:error
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+
+# Braces and layout
+csharp_prefer_braces = true:error
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_indent_case_contents = true
+csharp_indent_switch_labels = true
+csharp_preserve_single_line_statements = false
+csharp_preserve_single_line_blocks = true
+
+# 'this.' qualification and predefined types
+dotnet_style_qualification_for_field = false:error
+dotnet_style_qualification_for_property = false:error
+dotnet_style_qualification_for_method = false:error
+dotnet_style_qualification_for_event = false:error
+dotnet_style_predefined_type_for_locals_parameters_members = true:error
+dotnet_style_predefined_type_for_member_access = true:error
+
+# 'var'
+csharp_style_var_for_built_in_types = false:warning
+csharp_style_var_when_type_is_apparent = true:warning
+csharp_style_var_elsewhere = false:warning
+
+# Modifiers
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:error
+dotnet_style_readonly_field = true:error
+csharp_prefer_static_local_function = true:warning
+csharp_style_prefer_readonly_struct = true:warning
+csharp_style_prefer_readonly_struct_member = true:warning
+
+# Expressions and patterns
+dotnet_style_coalesce_expression = true:warning
+dotnet_style_null_propagation = true:warning
+dotnet_style_prefer_is_null_check_over_reference_equality_method = true:warning
+csharp_style_pattern_matching_over_is_with_cast_check = true:warning
+csharp_style_pattern_matching_over_as_with_null_check = true:warning
+csharp_style_prefer_switch_expression = true:suggestion
+csharp_style_throw_expression = true:suggestion
+csharp_style_expression_bodied_methods = when_on_single_line:silent
+csharp_style_expression_bodied_properties = true:silent
+dotnet_style_object_initializer = true:suggestion
+dotnet_style_collection_initializer = true:suggestion
+dotnet_style_prefer_collection_expression = when_types_loosely_match:suggestion
+
+# ---------------------------------------------------------------------------
+# Naming
+# ---------------------------------------------------------------------------
+dotnet_diagnostic.IDE1006.severity = error
+
+dotnet_naming_rule.interfaces_prefixed_with_i.severity = error
+dotnet_naming_rule.interfaces_prefixed_with_i.symbols = interface_symbols
+dotnet_naming_rule.interfaces_prefixed_with_i.style = prefix_i_pascal
+dotnet_naming_symbols.interface_symbols.applicable_kinds = interface
+dotnet_naming_style.prefix_i_pascal.required_prefix = I
+dotnet_naming_style.prefix_i_pascal.capitalization = pascal_case
+
+dotnet_naming_rule.type_parameters_prefixed_with_t.severity = error
+dotnet_naming_rule.type_parameters_prefixed_with_t.symbols = type_parameter_symbols
+dotnet_naming_rule.type_parameters_prefixed_with_t.style = prefix_t_pascal
+dotnet_naming_symbols.type_parameter_symbols.applicable_kinds = type_parameter
+dotnet_naming_style.prefix_t_pascal.required_prefix = T
+dotnet_naming_style.prefix_t_pascal.capitalization = pascal_case
+
+dotnet_naming_rule.constants_pascal.severity = error
+dotnet_naming_rule.constants_pascal.symbols = constant_symbols
+dotnet_naming_rule.constants_pascal.style = pascal
+dotnet_naming_symbols.constant_symbols.applicable_kinds = field, local
+dotnet_naming_symbols.constant_symbols.required_modifiers = const
+
+dotnet_naming_rule.private_fields_underscore.severity = error
+dotnet_naming_rule.private_fields_underscore.symbols = private_field_symbols
+dotnet_naming_rule.private_fields_underscore.style = underscore_camel
+dotnet_naming_symbols.private_field_symbols.applicable_kinds = field
+dotnet_naming_symbols.private_field_symbols.applicable_accessibilities = private, private_protected
+dotnet_naming_style.underscore_camel.required_prefix = _
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+
+dotnet_naming_rule.types_and_members_pascal.severity = error
+dotnet_naming_rule.types_and_members_pascal.symbols = type_and_member_symbols
+dotnet_naming_rule.types_and_members_pascal.style = pascal
+dotnet_naming_symbols.type_and_member_symbols.applicable_kinds = namespace, class, struct, enum, delegate, method, property, event
+dotnet_naming_style.pascal.capitalization = pascal_case
+
+dotnet_naming_rule.parameters_and_locals_camel.severity = error
+dotnet_naming_rule.parameters_and_locals_camel.symbols = parameter_and_local_symbols
+dotnet_naming_rule.parameters_and_locals_camel.style = camel
+dotnet_naming_symbols.parameter_and_local_symbols.applicable_kinds = parameter, local
+dotnet_naming_style.camel.capitalization = camel_case
+
+# ---------------------------------------------------------------------------
+# Analyzer severities (production code)
+# ---------------------------------------------------------------------------
+
+# Unused usings (requires GenerateDocumentationFile=true, set in Directory.Build.props)
+dotnet_diagnostic.IDE0005.severity = error
+
+# Culture and ordinal safety. Generated artifacts must not depend on the
+# machine's culture (docs/adr/0006-deterministic-generation.md).
+dotnet_diagnostic.CA1304.severity = error
+dotnet_diagnostic.CA1305.severity = error
+dotnet_diagnostic.CA1307.severity = error
+dotnet_diagnostic.CA1309.severity = error
+dotnet_diagnostic.CA1310.severity = error
+dotnet_diagnostic.CA1311.severity = error
+
+# High-performance logging (source-generated LoggerMessage)
+dotnet_diagnostic.CA1848.severity = error
+
+# Libraries must not capture a synchronization context
+dotnet_diagnostic.CA2007.severity = error
+
+# Public contracts must be documented
+dotnet_diagnostic.CS1591.severity = error
+
+# Banned APIs (Microsoft.CodeAnalysis.BannedApiAnalyzers; eng/analyzers/BannedSymbols.*.txt)
+dotnet_diagnostic.RS0030.severity = error
+
+# Public API surface tracking (Microsoft.CodeAnalysis.PublicApiAnalyzers)
+dotnet_diagnostic.RS0016.severity = error
+dotnet_diagnostic.RS0017.severity = error
+
+# ---------------------------------------------------------------------------
+# Host applications: UI frameworks need the captured context; executables do
+# not export documented APIs.
+# ---------------------------------------------------------------------------
+[src/{Veyra.Cli,Veyra.Gui}/**.cs]
+dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.CS1591.severity = none
+
+# ---------------------------------------------------------------------------
+# Tests and benchmarks
+# ---------------------------------------------------------------------------
+[{tests,benchmarks}/**.cs]
+# Test method names use underscores (Given_When_Then).
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.CS1591.severity = none
+# Test types are discovered by the test framework and benchmark runner.
+dotnet_diagnostic.CA1515.severity = none
+dotnet_diagnostic.CA1812.severity = none
