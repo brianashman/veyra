@@ -74,6 +74,7 @@
 
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Veyra.Cli'" Label="Native AOT command-line host">
     <PublishAot>true</PublishAot>
+    <RuntimeIdentifiers>win-x64;linux-x64;osx-arm64</RuntimeIdentifiers>
     <InvariantGlobalization>true</InvariantGlobalization>
     <!-- Report every trim/AOT warning individually, including those inside packages. -->
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
