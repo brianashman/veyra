@@ -1,0 +1,93 @@
+<Project>
+  <!--
+    Central package management for Veyra.
+
+    Versions were surveyed from nuget.org on 2026-12-21. Evidence and the full
+    evaluation are in docs/architecture/07-dependency-evaluation.md, and the AOT
+    status of each package is in docs/architecture/08-native-aot-compatibility.md.
+
+    IMPORTANT: no restore or build has been run against this file yet (restore and
+    build tooling require explicit approval). Phase 0 gate G0.2 verifies it.
+
+    Rules:
+      * A package appears here only after it has an entry in the dependency evaluation.
+      * Microsoft packages follow the .NET 10 servicing train (10.0.x) to match the
+        LTS target framework (docs/adr/0002-target-dotnet-10-lts.md).
+      * Veyra.Core references no packages at all, except build-time analyzers
+        (docs/adr/0004-core-isolation.md).
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <ItemGroup Label="Command line (Veyra.Cli)">
+    <!-- MIT. Upstream declares IsAotCompatible/IsTrimmable. 2.0.x line is serviced with .NET 10. ADR-0008 -->
+    <PackageVersion Include="System.CommandLine" Version="2.0.16" />
+    <!-- MIT. Upstream declares IsAotCompatible for net8.0+. Presentation only. ADR-0009 -->
+    <PackageVersion Include="Spectre.Console" Version="0.57.2" />
+  </ItemGroup>
+
+  <ItemGroup Label="Infrastructure and shared services">
+    <!-- MIT. Microsoft.Data.Sqlite.Core declares IsAotCompatible. Pulls SQLitePCLRaw.bundle_e_sqlite3 2.1.14 (Apache-2.0). ADR-0012 -->
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <!-- MIT. Explicit registrations only, no assembly scanning. ADR-0014 -->
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <!-- MIT. Source-generated LoggerMessage only. ADR-0013 -->
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+    <!-- Apache-2.0. Serilog declares IsAotCompatible (net7.0+); Sinks.File and Extensions.Logging do not declare it.
+         Provisional pending the Phase 0 AOT spike; fallback is an in-house file logger provider. ADR-0013 -->
+    <PackageVersion Include="Serilog" Version="4.4.2" />
+    <PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
+    <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="Content and export formats">
+    <!-- MIT. No AOT declaration upstream; only the parser/representation model is used (no reflection serializer).
+         AOT status UNVERIFIED until the Phase 0 spike. ADR-0011 -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
+    <!-- MIT. Upstream declares IsAotCompatible and IsTrimmable. ADR-0020 -->
+    <PackageVersion Include="Sep" Version="0.19.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="Desktop GUI (Veyra.Gui, JIT; ADR-0015, ADR-0016, ADR-0017)">
+    <PackageVersion Include="Avalonia" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
+    <PackageVersion Include="Semi.Avalonia" Version="12.2.0" />
+    <PackageVersion Include="Semi.Avalonia.DataGrid" Version="12.2.0" />
+    <PackageVersion Include="Irihi.Ursa" Version="2.3.2" />
+    <PackageVersion Include="Irihi.Ursa.Themes.Semi" Version="2.3.2" />
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="Dock.Avalonia" Version="12.2.0" />
+    <PackageVersion Include="Dock.Avalonia.Themes.Fluent" Version="12.2.0" />
+    <PackageVersion Include="Dock.Model.Mvvm" Version="12.2.0" />
+    <PackageVersion Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
+    <PackageVersion Include="AvaloniaEdit.TextMate" Version="12.0.0" />
+    <PackageVersion Include="ScottPlot.Avalonia" Version="5.1.59" />
+  </ItemGroup>
+
+  <ItemGroup Label="Tests and benchmarks (ADR-0018)">
+    <!-- Apache-2.0. xunit.v3 4.x runs on Microsoft.Testing.Platform v2 (global.json selects MTP). -->
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <!-- MIT. Requires xunit.v3.extensibility.core >= 4.0.4. -->
+    <PackageVersion Include="Verify.XunitV3" Version="33.9.4" />
+    <!-- Apache-2.0, no dependencies. Chosen over FluentAssertions 8.x (Xceed commercial license). -->
+    <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
+    <!-- MIT. Used through HeadlessUnitTestSession; Avalonia.Headless.XUnit is NOT used because it
+         constrains xunit.v3.extensibility.core to [3.2.2, 4.0.0), which conflicts with Verify.XunitV3. -->
+    <PackageVersion Include="Avalonia.Headless" Version="12.2.2" />
+    <!-- Apache-2.0. Test-only oracle for Veyra's embedded time-zone rules; never referenced by product code. -->
+    <PackageVersion Include="NodaTime" Version="3.3.7" />
+    <!-- MIT. Veyra.Benchmarks only. -->
+    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+  </ItemGroup>
+
+  <ItemGroup Label="Build-time analyzers (no runtime dependency; ADR-0024)">
+    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
+  </ItemGroup>
+</Project>
