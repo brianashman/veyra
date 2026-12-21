@@ -1,5 +1,6 @@
 #nullable enable
 Veyra.Core.Definitions.ContentModel
+Veyra.Core.Definitions.ContentModel.AllowsLineage(string! platformId, string! parentImagePath, string! childImagePath) -> bool
 Veyra.Core.Definitions.ContentModel.PackDigest.get -> string!
 Veyra.Core.Definitions.ContentModel.PackId.get -> string!
 Veyra.Core.Definitions.ContentModel.PackVersion.get -> string!

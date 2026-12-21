@@ -13,7 +13,7 @@ Posture: `veyra.core/baseline-recommended`. Walk the steps in order from the fir
 
 | Expectation | Source | Status | Count | First record | Last record |
 |---|---|---|---|---|---|
-| e-internal-logon (step session) | windows.security | Met | 1 (eq 1) | `r-000003-000042887f` | `r-000003-000042887f` |
+| e-internal-logon (step session) | windows.security | Met | 1 (eq 1) | `r-000003-000042887e` | `r-000003-000042887e` |
 | e-discovery-processes (step discovery) | windows.sysmon | Met | 9 (gte 7) | `r-000004-000003f89d` | `r-000004-000003f8ad` |
 
 ## Questions and resolved answers
@@ -23,6 +23,6 @@ Posture: `veyra.core/baseline-recommended`. Walk the steps in order from the fir
 | Which account ran the discovery commands? | it.admin |  |
 | From which host did the account connect to the remote desktop server? | BIR-WS-0001 |  |
 | What was the first command line the account ran in the session? | ipconfig /all |  |
-| Does this activity need an incident response? | n | r-000003-000042887f |
+| Does this activity need an incident response? | n | r-000003-000042887e |
 
 The records named above are rendered natively under `pivot-records/exports/native/`. Records are identified by `r-<sink>-<sequence>`; the native coordinates are the host, channel and `EventRecordID` (Windows), the `uid` (Zeek) or the line (filterlog).

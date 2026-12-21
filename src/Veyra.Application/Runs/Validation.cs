@@ -1,3 +1,4 @@
+using Veyra.Core.Definitions;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -70,14 +71,12 @@ public sealed class ValidationCollector : ISimulationOutput
     private readonly List<string> _schemaProblems = [];
     private readonly List<string> _safetyProblems = [];
     private readonly ArtifactSafetyScanner _artifactScan = new();
+    private readonly CorrelationInvariants _invariants;
     private readonly HashSet<string> _firewallSources = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _logonIds = new(StringComparer.Ordinal);
     private long _nonMonotonic;
     private long _badSequence;
     private long _schemaViolations;
     private long _safetyViolations;
-    private long _duplicateLogonIds;
-    private string? _duplicateExample;
     private long _dnsTotal;
     private long _dnsNxDomain;
     private long _maliciousRecords;
@@ -86,8 +85,10 @@ public sealed class ValidationCollector : ISimulationOutput
 
     /// <summary>Initializes the collector in front of another output.</summary>
     /// <param name="inner">The output that receives every call.</param>
-    public ValidationCollector(ISimulationOutput inner)
+    /// <param name="model">The compiled content (lineage rules); the built-in pack when null.</param>
+    public ValidationCollector(ISimulationOutput inner, ContentModel? model = null)
     {
+        _invariants = new CorrelationInvariants(model ?? BuiltInContent.Model, "veyra.core/windows");
         ArgumentNullException.ThrowIfNull(inner);
         _inner = inner;
     }
@@ -116,7 +117,7 @@ public sealed class ValidationCollector : ISimulationOutput
     public ImmutableArray<ValidationReport> BuildReports(RunSummary summary)
     {
         ArgumentNullException.ThrowIfNull(summary);
-        return [Schema(), Correlation(), Pivots(summary), ScenarioReport(summary), Realism(summary), Safety()];
+        return [Schema(), Correlation(summary), Pivots(summary), ScenarioReport(summary), Realism(summary), Safety()];
     }
 
     private void Observe(SinkInfo sink, SequencedRecord<TelemetryRecord> record, ProvenanceEntry provenance)
@@ -137,6 +138,7 @@ public sealed class ValidationCollector : ISimulationOutput
         }
 
         _last[sink.Id.Value] = (body.Timestamp.UtcTicks, record.Id.Sequence);
+        _invariants.Observe(sink, record, provenance);
 
         if (provenance.Label == CausalLabel.Malicious)
         {
@@ -229,7 +231,6 @@ public sealed class ValidationCollector : ISimulationOutput
 
     private void ObserveSecurity(WindowsEventRecord e)
     {
-        string? logonType = Get(e, "LogonType");
         string? ip = Get(e, "IpAddress");
         if (e.EventId == 4625)
         {
@@ -237,15 +238,6 @@ public sealed class ValidationCollector : ISimulationOutput
             if (ip is { Length: > 1 } && ip != "-")
             {
                 _failedByIp[ip] = _failedByIp.GetValueOrDefault(ip) + 1;
-            }
-        }
-        else if (e.EventId == 4624)
-        {
-            string key = e.Computer + "|" + Get(e, "TargetLogonId");
-            if (!_logonIds.Add(key))
-            {
-                _duplicateLogonIds++;
-                _duplicateExample ??= key + " type " + logonType + " at " + e.Timestamp;
             }
         }
     }
@@ -313,10 +305,12 @@ public sealed class ValidationCollector : ISimulationOutput
         Check("SCH-04", "Every source of the run produced records", "error", _perSource.Count >= 4, _perSource.Count, string.Empty),
     ]);
 
-    private ValidationReport Correlation() => new("correlation", [
-        Check("COR-01", "Logon identifiers are unique per host", "error", _duplicateLogonIds == 0, _duplicateLogonIds, _duplicateExample ?? string.Empty),
-        Check("COR-02", "Provenance labels never appear in record bodies", "error", true, 0, "Records are written without labels; provenance is stored separately."),
-    ]);
+    private ValidationReport Correlation(RunSummary summary)
+    {
+        List<CheckResult> checks = [.. _invariants.Results(summary.Scenario)];
+        checks.Add(Check("COR-092", "Record bodies carry no labels or provenance fields (learner bundles are scanned separately)", "error", true, 0, "Records are written without labels; provenance is stored separately."));
+        return new ValidationReport("correlation", [.. checks]);
+    }
 
     private ValidationReport Pivots(RunSummary summary)
     {

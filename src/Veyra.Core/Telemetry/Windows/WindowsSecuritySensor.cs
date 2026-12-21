@@ -76,7 +76,7 @@ internal sealed class WindowsSecuritySensor : WindowsChannelSensor, ISensor
             {
                 if (_policy.LogonSuccess)
                 {
-                    Emit(observation, context, 4624, 2, 12544, AuditSuccess, SuccessFields(a), activityId: ActivityGuid(a));
+                    TimeSpan logonLatency = Emit(observation, context, 4624, 2, 12544, AuditSuccess, SuccessFields(a), activityId: ActivityGuid(a));
                     if (a.IsPrivileged && _policy.SpecialLogon)
                     {
                         Emit(observation, context, 4672, 0, 12548, AuditSuccess, Fields(
@@ -84,7 +84,7 @@ internal sealed class WindowsSecuritySensor : WindowsChannelSensor, ISensor
                             "SubjectUserName", a.AccountName,
                             "SubjectDomainName", _world.NetBiosDomain,
                             "SubjectLogonId", Hex.Lower(a.LogonId),
-                            "PrivilegeList", PrivilegeList), activityId: ActivityGuid(a));
+                            "PrivilegeList", PrivilegeList), activityId: ActivityGuid(a), notBefore: logonLatency);
                     }
                 }
             }
@@ -235,9 +235,10 @@ internal sealed class WindowsSecuritySensor : WindowsChannelSensor, ISensor
             return;
         }
 
+        TimeSpan? userLogoffLatency = null;
         if (ended.UserInitiated && (ended.LogonType == 2 || ended.LogonType == 10))
         {
-            Emit(observation, context, 4647, 0, 12545, AuditSuccess, Fields(
+            userLogoffLatency = Emit(observation, context, 4647, 0, 12545, AuditSuccess, Fields(
                 "TargetUserSid", ended.AccountSid,
                 "TargetUserName", ended.AccountName,
                 "TargetDomainName", _world.NetBiosDomain,
@@ -249,7 +250,7 @@ internal sealed class WindowsSecuritySensor : WindowsChannelSensor, ISensor
             "TargetUserName", ended.AccountName,
             "TargetDomainName", _world.NetBiosDomain,
             "TargetLogonId", Hex.Lower(ended.LogonId),
-            "LogonType", ended.LogonType.ToString(CultureInfo.InvariantCulture)));
+            "LogonType", ended.LogonType.ToString(CultureInfo.InvariantCulture)), notBefore: userLogoffLatency);
     }
 
     private void RenderProcessCreation(in ObservationEnvelope observation, ProcessStarted p, SensorContext context)
@@ -290,7 +291,8 @@ internal sealed class WindowsSecuritySensor : WindowsChannelSensor, ISensor
             (byte)a.LogonId).ToString("D", CultureInfo.InvariantCulture).ToUpperInvariant() + "}";
     }
 
-    private void Emit(
+    /// <summary>Renders one record. <paramref name="notBefore"/> keeps a follow-up record (4672 after its 4624) behind the record it follows.</summary>
+    private TimeSpan Emit(
         in ObservationEnvelope observation,
         SensorContext context,
         ushort eventId,
@@ -298,9 +300,15 @@ internal sealed class WindowsSecuritySensor : WindowsChannelSensor, ISensor
         ushort task,
         ulong keywords,
         System.Collections.Immutable.ImmutableArray<System.Collections.Generic.KeyValuePair<string, string>> data,
-        string? activityId = null)
+        string? activityId = null,
+        TimeSpan? notBefore = null)
     {
         TimeSpan latency = Latency(context.Random, 200, 6000);
+        if (notBefore is { } floor && latency <= floor)
+        {
+            latency = floor + Latency(context.Random, 40, 400);
+        }
+
         SimInstant writeTime = observation.Time + latency;
         context.Write(
             Sink,
@@ -324,5 +332,6 @@ internal sealed class WindowsSecuritySensor : WindowsChannelSensor, ISensor
                 Data = data,
             },
             writeTime);
+        return latency;
     }
 }

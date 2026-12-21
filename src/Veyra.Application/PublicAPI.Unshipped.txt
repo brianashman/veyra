@@ -83,7 +83,7 @@ Veyra.Application.Runs.ValidationCollector.BuildReports(Veyra.Core.Scenarios.Run
 Veyra.Application.Runs.ValidationCollector.Complete() -> void
 Veyra.Application.Runs.ValidationCollector.DeclareSink(Veyra.Core.Telemetry.SinkInfo! sink) -> void
 Veyra.Application.Runs.ValidationCollector.RecordsPerSource.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
-Veyra.Application.Runs.ValidationCollector.ValidationCollector(Veyra.Core.Telemetry.ISimulationOutput! inner) -> void
+Veyra.Application.Runs.ValidationCollector.ValidationCollector(Veyra.Core.Telemetry.ISimulationOutput! inner, Veyra.Core.Definitions.ContentModel? model = null) -> void
 Veyra.Application.Runs.ValidationCollector.Write(Veyra.Core.Telemetry.SinkInfo! sink, Veyra.Core.Simulation.SequencedRecord<Veyra.Core.Telemetry.TelemetryRecord!> record, Veyra.Core.Telemetry.ProvenanceEntry! provenance) -> void
 Veyra.Application.Runs.ValidationReport
 Veyra.Application.Runs.ValidationReport.<Clone>$() -> Veyra.Application.Runs.ValidationReport!

@@ -46,18 +46,21 @@ hitting the firewall, typos, and weekly reboots.
 ## 3. Generate a run
 
 ```powershell
-veyra generate -s rdp-password-spray --seed 3141592653 --days 3 --employees 25 --bundle learner --bundle instructor
+veyra generate -s rdp-password-spray --seed 3141592653 --days 7 --employees 25 --bundle learner --bundle instructor
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `-s, --scenario` | required | One of the scenarios above (`veyra.core/` prefix optional) |
 | `--employees` | 25 | 8 to 60 |
-| `--days` / `--warm-up-days` | 3 / 3 | Window length (1 to 30) and simulated days before the window. Warm-up days are discarded from the output, but they make record IDs, sessions and DNS caches start from a lived-in state |
+| `--days` / `--warm-up-days` | 7 / 3 | Window length (1 to 30; the spray needs at least about 6 days, otherwise planning stops with VY3105) and simulated days before the window. Warm-up days are discarded from the output, but they make record IDs, sessions and DNS caches start from a lived-in state |
 | `--start` | 2026-03-02 | First day of the window, local to the organization (America/Chicago) |
 | `--seed` | random | The same seed and options always give byte-identical canonical output. The seed is printed and stored |
 | `--export profile:format` | `native:evtx-xml`, `native:zeek-tsv`, `native:syslog-file` | Repeatable, one profile per run |
 | `--bundle learner\|instructor` | none | Build ZIP bundles after validation |
+| `--posture` | the blueprint's default (`baseline-recommended`) | Sensor posture: `windows-default` (OS defaults, no process creation auditing, no Sysmon), `baseline-recommended`, `verbose-lab`. A posture that cannot observe a required part of the scenario is refused (VY3104); other expectations are reported as *not observable* |
+| `-p, --param name=value` | scenario defaults | Scenario parameters (`veyra scenario show` lists them), for example `-p nights=3 -p roundsPerNight=6`. Out-of-range or unknown names are refused (VY3102) |
+| `--allow-projected-versions` | off | Allow a window that ends more than 90 days after the OS catalogs' curated horizon (2026-06-30). Hosts keep the newest curated builds and the run is labeled `projectedCatalogs` |
 | `--dry-run` | | Print a plan and a rough estimate, write nothing |
 
 Output lands in `<data-dir>/runs/<yyyyMMdd-HHmm>-small-business-<scenario>-<id>/`.
@@ -105,8 +108,8 @@ provenance, labels, the answer key or the world model. `veyra bundle` scans ever
 ## 6. Instructor workflow
 
 1. Generate with `--bundle learner --bundle instructor` and hand out the learner bundle.
-2. `instructor/answer-key.json` lists the facts and, for every question, the answer plus the first and last record IDs of the scenario
-   step that proves it (record IDs such as `r-000004-0000060965` are also in the `enriched` profile). `timeline.md` and
+2. `instructor/answer-key.json` lists the ground-truth facts, every resolved answer with the record IDs that prove it (IDs such as `r-000004-0000060965` are also in the
+   `enriched` profile), the timeline with ATT&CK techniques, which expectations were met (or *not observable* with the chosen posture) and which detections hit. `timeline.md` and
    `misconfigurations.json` explain the story and what made it possible.
 3. Compare the spray run with the two benign scenarios generated from the same seed: the look-alikes share commands and lockout patterns
    but differ in source address, time, account and root cause.
@@ -120,9 +123,11 @@ veyra runs regenerate last # re-simulate from spec.json and compare canonical di
 ```
 
 Reports: `schema` (ordering, sequences, required fields), `correlation` (unique logon IDs), `pivots` (the attacking address appears in both the
-firewall and Windows logs), `scenario` (the scenario produced what it promises: malicious activity only in the malicious scenario),
-`realism` (rates and failure shares, warnings only), `safety` (only private and documentation address ranges, only synthetic or
-platform-intrinsic domain names, no credential material).
+firewall and Windows logs), `scenario` (the scenario produced what it promises: malicious activity only in the malicious scenario, every expectation met or reported as not observable, every
+detection hit as declared), `realism` (rates and failure shares, warnings only), `safety` (only private and documentation address ranges, only synthetic or
+platform-intrinsic domain names, no credential material, and the VY15xx lint over every record).
+
+Every scenario carries a test matrix (seeds x postures). `veyra scenario test rdp-password-spray` runs all of it and exits 3 if any case fails.
 
 ## 8. Manage runs
 
@@ -140,21 +145,46 @@ Other commands: `blueprint list|show`, `content list|validate`, `settings list|g
 
 ## 9. Content packs
 
-World data, scenario texts, questions and the misconfiguration catalog come from the built-in `veyra.core` pack (`content/packs/veyra.core`).
-A pack is a folder or `.veyrapack` ZIP of YAML and TSV files with provenance, validated before use (LF only, no anchors or tags, weights, banned placeholder words).
+All world data, scenario text, questions and answer keys, behavior parameters, sensor postures, platform facts, OS catalogs, time zones and holidays come
+from the built-in `veyra.core` pack (`content/packs/veyra.core`, embedded in the executable). Eighteen content kinds are supported
+(`veyra content schema export` writes their JSON Schemas). The three scenarios are data: a scenario file chooses *activities* (code, reviewed for safety) and
+parameterizes them; it cannot contain code.
 
 ```powershell
 veyra content list
 veyra content show veyra.core/surnames.en-US
-veyra content validate                # the built-in pack
-veyra content validate .\my-pack      # a folder or .veyrapack file
+veyra content validate                          # the built-in pack
+veyra content validate .\my-pack                # a folder or a .veyrapack file; located diagnostics, exit 3 on error
+veyra content pack .\my-pack --out my-pack.veyrapack
+veyra content explain VY1220
+veyra content schema export --out schemas       # add --cli for the veyra.cli/1 output schema
 ```
 
+A pack is checked for encoding (UTF-8, LF only), the restricted YAML profile, schemas, references, dataset provenance, placeholder words, and the **safety lint**
+(VY1501 to VY1517: real addresses, domains, emails, phone numbers, executable bytes and encoded blobs, secrets, real malware or tool names, wallets, onion addresses,
+offensive script constructs, macro formats, card and ID numbers). The same lint runs over every generated record (`validation/safety.json`, check SAF-04). The allow and deny lists
+come from the built-in pack, so a third-party pack cannot weaken them.
+
 Every run records the pack digest in `content.lock.json`; `veyra runs regenerate` refuses to run (VY1412) if the pack in this build differs from the locked one.
-Phase 1 cannot load user packs into a run yet, and the scenarios and blueprint behavior are code, not data.
+**Phase 1 limits:** runs always use the built-in pack. `--content` is accepted only with `content validate`; installing user packs, dependencies and overrides come with later phases.
 
-## 10. Known limits of Phase 1
+## 10. Measuring scale
 
-See `PROGRESS.md` for the full list. The important ones for users: there is one blueprint, no scenario parameters beyond those listed above, volumes are modest (about
-100 to 300 records per employee-day), and Windows event field layouts were written from the public documentation without access to a
-reference system, so an expert should review them before this data is used in a formal course.
+The scale targets (architecture §9.8) are measured by a harness that runs a workload in its own process:
+
+```powershell
+dotnet run -c Release --project benchmarks/Veyra.Benchmarks -- scale --employees 60 --days 30            # the Phase 1 maximum
+dotnet run -c Release --project benchmarks/Veyra.Benchmarks -- scale --employees 1000 --days 30         # EX-AT-07 (raises the blueprint limit in memory only; about 3 GB of disk)
+dotnet run -c Release --project benchmarks/Veyra.Benchmarks -- scale --employees 1000 --days 30 --mode engine
+```
+
+## 11. Realism review
+
+QA-1 needs an expert reviewer. `docs/review/qa-1/README.md` is the review package (samples, pivot walks, checklist, known weaknesses); regenerate the samples with
+`dotnet run -c Release --project benchmarks/Veyra.Benchmarks -- review-package --out docs/review/qa-1/samples`.
+
+## 12. Known limits of Phase 1
+
+See `PROGRESS.md` for the full list. The important ones for users: there is one blueprint; Windows event field layouts were written from public documentation without access to a
+reference system, and the realism review has not happened, so an expert should review them before this data is used in a formal course; domain controllers and the System log have
+little background activity; name and destination pools are small (uniform weights, no frequency data).

@@ -57,6 +57,49 @@ public sealed class ContentModel
 
     internal ContentModelParts Parts { get; }
 
+    /// <summary>Returns whether the platform's lineage rules permit a process of one image to start a process of another (COR-023).</summary>
+    /// <param name="platformId">The platform profile identifier, for example <c>veyra.core/windows</c>.</param>
+    /// <param name="parentImagePath">Full path of the parent image.</param>
+    /// <param name="childImagePath">Full path of the child image.</param>
+    /// <returns>True when the pair is allowed; false when either image is unknown to the platform or the pair is not in the rules.</returns>
+    public bool AllowsLineage(string platformId, string parentImagePath, string childImagePath)
+    {
+        if (!Parts.PlatformProfiles.TryGetValue(platformId, out PlatformProfile? platform))
+        {
+            return false;
+        }
+
+        string? parent = null;
+        string? child = null;
+        foreach (ImageSpec image in platform.Images)
+        {
+            if (string.Equals(image.Path, parentImagePath, System.StringComparison.OrdinalIgnoreCase))
+            {
+                parent = image.Key;
+            }
+
+            if (string.Equals(image.Path, childImagePath, System.StringComparison.OrdinalIgnoreCase))
+            {
+                child = image.Key;
+            }
+        }
+
+        if (parent is null || child is null)
+        {
+            return false;
+        }
+
+        foreach (LineageRule rule in platform.Lineage)
+        {
+            if (rule.Parent == parent && System.Linq.Enumerable.Contains(rule.Children, child))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Renders a template of a template set with a context of strings, numbers, lists and nested maps.</summary>
     /// <param name="templateSetId">The template set identifier, for example <c>veyra.core/run-documents</c>.</param>
     /// <param name="templateId">The template identifier inside the set.</param>

@@ -98,7 +98,7 @@ public static class RunService
 
         var options = new ExportOptions(request.Profile, request.Formats, RunGenerator.HeadquartersTimeZone(catalog.Model), spec.WindowStart, spec.WindowStart + TimeSpan.FromDays(spec.Days), WriteProvenance: true);
         var writer = new RunOutputWriter(store, options);
-        var collector = new ValidationCollector(writer);
+        var collector = new ValidationCollector(writer, catalog.Model);
         RunSummary summary = RunGenerator.Generate(spec, catalog.Model, collector, cancellation);
         CanonicalManifest canonical = writer.Manifest;
         ImmutableArray<ValidationReport> reports = collector.BuildReports(summary);
