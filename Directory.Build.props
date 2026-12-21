@@ -67,6 +67,11 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Veyra.Cli' Or '$(MSBuildProjectName)' == 'Veyra.Gui'" Label="Hosts: JSON source generation only (docs/adr/0010-json-source-generation.md)">
+    <!-- Reflection-based System.Text.Json fails in every build configuration, not only in published AOT output. -->
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Veyra.Cli'" Label="Native AOT command-line host">
     <PublishAot>true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>
