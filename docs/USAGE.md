@@ -15,7 +15,7 @@ Run from source: `dotnet run -c Release --project src/Veyra.Cli -- <command>`. O
 $env:PATH = "C:\Program Files (x86)\Microsoft Visual Studio\Installer;" + $env:PATH
 ./eng/scripts/aot-smoke.ps1 -Rid win-x64     # writes artifacts\aot\win-x64\veyra.exe
 ```
-Examples below assume `veyra` is that executable: `Set-Alias veyra .\artifacts\aot\win-x64\veyra.exe`.
+Examples assume `veyra` is an alias for the executable: `Set-Alias veyra .\src\Veyra.Cli\bin\Release\net10.0\veyra.exe` (after `dotnet build`) or `.\artifacts\aot\win-x64\veyra.exe` (AOT build).
 
 ## 2. Commands
 `veyra --help` and `veyra <command> --help` list everything. Top level: `generate` (alias `gen`), `export`, `bundle`, `validate`, `runs` (list, show, verify, regenerate, delete, reindex, tag),
@@ -39,10 +39,11 @@ veyra generate -s rdp-password-spray --seed 42 --days 7 --posture windows-defaul
 veyra generate -s admin-discovery-troubleshooting --seed 7 --bundle learner --bundle instructor
 veyra generate -s rdp-password-spray --dry-run
 ```
+`--dry-run` prints a plan with a rough record estimate (it can be several times too high) and writes nothing.
 Options: `--employees` 8-60, `--days` 1-30 (default 7; the spray needs about 6), `--warm-up-days`, `--start`, `--seed`, `--posture`, `-p name=value`, `--export profile:format`, `--bundle`, `--name`, `--allow-projected-versions`.
 The same seed and options give identical output. Check:
 ```powershell
-veyra runs regenerate last       # re-simulates from spec.json and compares digests
+veyra runs regenerate last       # re-simulates from spec.json, compares digests, and creates a NEW run (it becomes `last`)
 veyra scenario test rdp-password-spray   # runs the scenario's test matrix
 ```
 
@@ -52,6 +53,7 @@ Formats: evtx-xml, winlog-jsonl, csv-flat, syslog-file, zeek-tsv, zeek-json, vcd
 veyra export last --profile enriched --format winlog-jsonl --format zeek-json --out .\enriched
 veyra bundle last --kind learner
 ```
+`export --out <dir>` writes `<dir>\exports\<profile>\<format>\...`.
 
 ## 6. Inspect the output
 ```powershell
