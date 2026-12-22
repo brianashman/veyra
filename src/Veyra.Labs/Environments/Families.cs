@@ -180,7 +180,10 @@ public static partial class OperationCatalog
                 "set -e",
                 $"getent group {a["group"]} >/dev/null || groupadd {a["group"]}",
                 $"id {a["user"]} >/dev/null 2>&1 || useradd -m -s {LabUser.BashShell} {a["user"]}",
-                $"usermod -aG {a["group"]} {a["user"]}"),
+                $"usermod -aG {a["group"]} {a["user"]}",
+                // A new account counts as locked until it has a password, so give it one that nobody knows.
+                $"echo \"{a["user"]}:$(head -c 24 /dev/urandom | base64)\" | chpasswd",
+                $"usermod -s {LabUser.BashShell} -e \"\" {a["user"]}"),
             SetUserLocked => $"set -e\npasswd {(a["locked"] == "true" ? "-l" : "-u")} {a["user"]}",
             SetUserExpired => $"set -e\nchage -E {(a["expired"] == "true" ? "0" : "-1")} {a["user"]}",
             SetUserShell => $"set -e\nusermod -s {a["shell"]} {a["user"]}",
@@ -205,8 +208,8 @@ public static partial class OperationCatalog
     [GeneratedRegex(@"\A(orders|invoices|customers)\z")] private static partial Regex DataPattern();
     [GeneratedRegex(@"\A(644|755)\z")] private static partial Regex ScriptModePattern();
     [GeneratedRegex(@"\A(root|backupsvc)\z")] private static partial Regex BackupOwnerPattern();
-    [GeneratedRegex(@"\A[a-z_][a-z0-9_-]{0,31}\z")] private static partial Regex LabUserPattern();
-    [GeneratedRegex(@"\A[a-z_][a-z0-9_-]{0,31}\z")] private static partial Regex LabGroupPattern();
+    [GeneratedRegex(@"\Alabuser\z")] private static partial Regex LabUserPattern();
+    [GeneratedRegex(@"\Alabops\z")] private static partial Regex LabGroupPattern();
     [GeneratedRegex(@"\A(/bin/bash|/usr/sbin/nologin)\z")] private static partial Regex ShellPattern();
 }
 
@@ -224,9 +227,9 @@ public static partial class CheckCatalog
         static bool Yes(string output) => output.Trim() == "yes";
         static string Mode(string output) => output.Trim();
 
-        string LabAccount() => check.Args.GetValueOrDefault("user", LabUser.Name) is var u && Regex.IsMatch(u, @"\A[a-z_][a-z0-9_-]{0,31}\z")
+        string LabAccount() => check.Args.GetValueOrDefault("user", LabUser.Name) is var u && u == LabUser.Name
             ? u : throw new InvalidDataException($"{check.Type} needs a valid user name.");
-        string LabGrp() => check.Args.GetValueOrDefault("group", LabUser.Group) is var g && Regex.IsMatch(g, @"\A[a-z_][a-z0-9_-]{0,31}\z")
+        string LabGrp() => check.Args.GetValueOrDefault("group", LabUser.Group) is var g && g == LabUser.Group
             ? g : throw new InvalidDataException($"{check.Type} needs a valid group name.");
         return check.Type switch
         {
