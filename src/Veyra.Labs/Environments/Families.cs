@@ -250,7 +250,7 @@ public static partial class CheckCatalog
             "user_unlocked" => new($"passwd -S {LabAccount()}", o => o.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries) is [_, var status, ..] && status != "L"),
             "user_not_expired" => new($"chage -l {LabAccount()}", o => o.Split('\n').Any(l => l.StartsWith("Account expires", StringComparison.Ordinal) && l.Contains("never", StringComparison.Ordinal))),
             "user_shell_bash" => new($"getent passwd {LabAccount()}", o => o.Trim().Split(':') is { Length: >= 7 } parts && parts[6] == LabUser.BashShell),
-            "user_in_group" => new($"id -nG {LabAccount()}", o => o.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(LabGrp(), StringComparer.Ordinal)),
+            "lab_user_in_group" => new($"id -nG {LabAccount()}", o => o.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(LabGrp(), StringComparer.Ordinal)),
             _ => ProjectProbe(check),
         };
     }

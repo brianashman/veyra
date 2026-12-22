@@ -64,7 +64,7 @@ public sealed class UserAccountsLabTests
 
         CheckProbe probe = CheckCatalog.Probe(new ConditionSpec
         {
-            Type = "user_in_group",
+            Type = "lab_user_in_group",
             Args = { ["user"] = LabUser.Name, ["group"] = LabUser.Group },
         });
 
