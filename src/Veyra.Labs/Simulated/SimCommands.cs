@@ -407,7 +407,14 @@ public sealed partial class SimCommands(SimMachine machine)
             return machine.GroupExists(group)
                 ? new Result($"{group}:x:{Number(group)}:{string.Join(',', machine.Groups.Where(g => g.Value.Contains(group)).Select(g => g.Key).Order())}\n")
                 : new Result("", 2);
-        if (operands.Count < 2 || operands[0] != "hosts") return Fail("usage: getent hosts NAME, or getent group NAME");
+        if (operands is ["passwd", var person])
+        {
+            if (!machine.UserExists(person)) return new Result("", 2);
+            var n = Number(person);
+            var shell = machine.UserShells.GetValueOrDefault(person, person == SimMachine.Learner ? "/bin/bash" : "/usr/sbin/nologin");
+            return new Result($"{person}:x:{n}:{n}::/home/{person}:{shell}\n");
+        }
+        if (operands.Count < 2 || operands[0] != "hosts") return Fail("usage: getent hosts NAME, getent group NAME, or getent passwd USER");
         var address = machine.Resolve(operands[1]);
         return address is null ? new Result("", 2) : new Result($"{address,-15} {operands[1]}\n");
     }

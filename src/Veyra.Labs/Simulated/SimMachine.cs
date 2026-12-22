@@ -18,7 +18,8 @@ public sealed record SimFileState(string Content, string Owner, string Group, in
 /// <summary>Everything about a simulated machine, so an unfinished problem survives a restart of the app.</summary>
 public sealed record SimState(Dictionary<string, SimFileState> Files, string[] Journal, bool Enabled, bool Active, bool Failed, int ListeningPort, string DbHost,
     Dictionary<string, string[]>? Groups = null, bool TimerEnabled = false, bool TimerActive = false, bool BackupFailed = false,
-    Dictionary<string, SimUnit>? Units = null, string[]? NamedGroups = null);
+    Dictionary<string, SimUnit>? Units = null, string[]? NamedGroups = null,
+    Dictionary<string, bool>? LockedUsers = null, Dictionary<string, bool>? ExpiredUsers = null, Dictionary<string, string>? UserShells = null);
 
 /// <summary>
 /// A small in-memory model of an Ubuntu server: files with owners and modes, one systemd service,
@@ -55,7 +56,8 @@ public sealed partial class SimMachine
         Files.ToDictionary(f => f.Key, f => new SimFileState(f.Value.Content, f.Value.Owner, f.Value.Group, f.Value.Mode, f.Value.IsDirectory)),
         [.. Journal], Enabled, Active, Failed, ListeningPort, _dbHost,
         Groups.ToDictionary(g => g.Key, g => g.Value.ToArray()), TimerEnabled, TimerActive, BackupFailed,
-        new(Units), [.. NamedGroups]);
+        new(Units), [.. NamedGroups],
+        new(LockedUsers), new(ExpiredUsers), new(UserShells));
 
     public void Import(SimState state)
     {
@@ -70,6 +72,12 @@ public sealed partial class SimMachine
         foreach (var (name, unit) in state.Units ?? []) Units[name] = unit;
         NamedGroups.Clear();
         NamedGroups.UnionWith(state.NamedGroups ?? []);
+        LockedUsers.Clear();
+        foreach (var (u, v) in state.LockedUsers ?? []) LockedUsers[u] = v;
+        ExpiredUsers.Clear();
+        foreach (var (u, v) in state.ExpiredUsers ?? []) ExpiredUsers[u] = v;
+        UserShells.Clear();
+        foreach (var (u, v) in state.UserShells ?? []) UserShells[u] = v;
         // A machine saved before there were groups keeps the ones a new machine has.
         if (state.Groups is null) return;
         Groups.Clear();
