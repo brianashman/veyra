@@ -1,7 +1,14 @@
 using System.Collections.Immutable;
+using Veyra.Core.Scenarios;
 using Veyra.Core.Text;
 
 namespace Veyra.Core.Definitions;
+
+/// <summary>Summary metadata for a scenario available in a content pack.</summary>
+/// <param name="Id">Scenario identifier without the <c>veyra.core/</c> prefix.</param>
+/// <param name="Title">Scenario title.</param>
+/// <param name="Difficulty">Base scenario difficulty.</param>
+public sealed record ScenarioListing(string Id, string Title, int Difficulty);
 
 /// <summary>The compiled parts of a content pack. Produced by the content compiler; consumed by the generator.</summary>
 internal sealed record ContentModelParts
@@ -98,6 +105,22 @@ public sealed class ContentModel
         }
 
         return false;
+    }
+
+    /// <summary>Lists the built-in scenarios present in this model in <see cref="ScenarioIds.All"/> order.</summary>
+    /// <returns>The available scenario listings.</returns>
+    public ImmutableArray<ScenarioListing> ListScenarios()
+    {
+        ImmutableArray<ScenarioListing>.Builder result = ImmutableArray.CreateBuilder<ScenarioListing>();
+        foreach (string id in ScenarioIds.All)
+        {
+            if (Parts.Scenarios.TryGetValue("veyra.core/" + id, out ScenarioDefinition? scenario))
+            {
+                result.Add(new ScenarioListing(id, scenario.Title, scenario.DifficultyBase));
+            }
+        }
+
+        return result.ToImmutable();
     }
 
     /// <summary>Renders a template of a template set with a context of strings, numbers, lists and nested maps.</summary>

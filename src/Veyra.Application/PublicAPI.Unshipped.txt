@@ -130,3 +130,136 @@ static Veyra.Application.Runs.ScenarioTester.Run(string! scenarioId, System.Acti
 static Veyra.Application.Runs.ScenarioTester.RunCase(string! scenarioId, Veyra.Core.Scenarios.ScenarioTestCase! testCase, System.Threading.CancellationToken cancellation = default(System.Threading.CancellationToken)) -> Veyra.Application.Runs.ScenarioTestResult!
 static Veyra.Application.Runs.ValidationReport.operator !=(Veyra.Application.Runs.ValidationReport? left, Veyra.Application.Runs.ValidationReport? right) -> bool
 static Veyra.Application.Runs.ValidationReport.operator ==(Veyra.Application.Runs.ValidationReport? left, Veyra.Application.Runs.ValidationReport? right) -> bool
+override Veyra.Application.Investigations.Investigation.Equals(object? obj) -> bool
+override Veyra.Application.Investigations.Investigation.GetHashCode() -> int
+override Veyra.Application.Investigations.Investigation.ToString() -> string!
+override Veyra.Application.Investigations.InvestigationField.Equals(object? obj) -> bool
+override Veyra.Application.Investigations.InvestigationField.GetHashCode() -> int
+override Veyra.Application.Investigations.InvestigationField.ToString() -> string!
+override Veyra.Application.Investigations.InvestigationOption.Equals(object? obj) -> bool
+override Veyra.Application.Investigations.InvestigationOption.GetHashCode() -> int
+override Veyra.Application.Investigations.InvestigationOption.ToString() -> string!
+override Veyra.Application.Investigations.InvestigationQuestion.Equals(object? obj) -> bool
+override Veyra.Application.Investigations.InvestigationQuestion.GetHashCode() -> int
+override Veyra.Application.Investigations.InvestigationQuestion.ToString() -> string!
+override Veyra.Application.Investigations.InvestigationRecord.Equals(object? obj) -> bool
+override Veyra.Application.Investigations.InvestigationRecord.GetHashCode() -> int
+override Veyra.Application.Investigations.InvestigationRecord.ToString() -> string!
+override Veyra.Application.Investigations.InvestigationRequest.Equals(object? obj) -> bool
+override Veyra.Application.Investigations.InvestigationRequest.GetHashCode() -> int
+override Veyra.Application.Investigations.InvestigationRequest.ToString() -> string!
+static Veyra.Application.Investigations.Investigation.operator !=(Veyra.Application.Investigations.Investigation? left, Veyra.Application.Investigations.Investigation? right) -> bool
+static Veyra.Application.Investigations.Investigation.operator ==(Veyra.Application.Investigations.Investigation? left, Veyra.Application.Investigations.Investigation? right) -> bool
+static Veyra.Application.Investigations.InvestigationField.operator !=(Veyra.Application.Investigations.InvestigationField? left, Veyra.Application.Investigations.InvestigationField? right) -> bool
+static Veyra.Application.Investigations.InvestigationField.operator ==(Veyra.Application.Investigations.InvestigationField? left, Veyra.Application.Investigations.InvestigationField? right) -> bool
+static Veyra.Application.Investigations.InvestigationLibrary.Generate(Veyra.Application.Investigations.InvestigationRequest! request, System.Threading.CancellationToken cancellation = default(System.Threading.CancellationToken)) -> Veyra.Application.Investigations.Investigation!
+static Veyra.Application.Investigations.InvestigationLibrary.ListScenarios() -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Definitions.ScenarioListing!>
+static Veyra.Application.Investigations.InvestigationOption.operator !=(Veyra.Application.Investigations.InvestigationOption? left, Veyra.Application.Investigations.InvestigationOption? right) -> bool
+static Veyra.Application.Investigations.InvestigationOption.operator ==(Veyra.Application.Investigations.InvestigationOption? left, Veyra.Application.Investigations.InvestigationOption? right) -> bool
+static Veyra.Application.Investigations.InvestigationQuestion.operator !=(Veyra.Application.Investigations.InvestigationQuestion? left, Veyra.Application.Investigations.InvestigationQuestion? right) -> bool
+static Veyra.Application.Investigations.InvestigationQuestion.operator ==(Veyra.Application.Investigations.InvestigationQuestion? left, Veyra.Application.Investigations.InvestigationQuestion? right) -> bool
+static Veyra.Application.Investigations.InvestigationRecord.operator !=(Veyra.Application.Investigations.InvestigationRecord? left, Veyra.Application.Investigations.InvestigationRecord? right) -> bool
+static Veyra.Application.Investigations.InvestigationRecord.operator ==(Veyra.Application.Investigations.InvestigationRecord? left, Veyra.Application.Investigations.InvestigationRecord? right) -> bool
+static Veyra.Application.Investigations.InvestigationRequest.operator !=(Veyra.Application.Investigations.InvestigationRequest? left, Veyra.Application.Investigations.InvestigationRequest? right) -> bool
+static Veyra.Application.Investigations.InvestigationRequest.operator ==(Veyra.Application.Investigations.InvestigationRequest? left, Veyra.Application.Investigations.InvestigationRequest? right) -> bool
+Veyra.Application.Investigations.Investigation
+Veyra.Application.Investigations.Investigation.<Clone>$() -> Veyra.Application.Investigations.Investigation!
+Veyra.Application.Investigations.Investigation.Background.get -> string!
+Veyra.Application.Investigations.Investigation.Background.init -> void
+Veyra.Application.Investigations.Investigation.Briefing.get -> string!
+Veyra.Application.Investigations.Investigation.Briefing.init -> void
+Veyra.Application.Investigations.Investigation.Days.get -> int
+Veyra.Application.Investigations.Investigation.Days.init -> void
+Veyra.Application.Investigations.Investigation.Deconstruct(out string! Briefing, out string! Organization, out string! DnsDomain, out string! TimeZone, out string! WindowStart, out int Days, out string! Summary, out string! Background, out System.Collections.Immutable.ImmutableArray<string!> Objectives, out System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationQuestion!> Questions, out System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationRecord!> Records) -> void
+Veyra.Application.Investigations.Investigation.DnsDomain.get -> string!
+Veyra.Application.Investigations.Investigation.DnsDomain.init -> void
+Veyra.Application.Investigations.Investigation.Equals(Veyra.Application.Investigations.Investigation? other) -> bool
+Veyra.Application.Investigations.Investigation.Investigation(string! Briefing, string! Organization, string! DnsDomain, string! TimeZone, string! WindowStart, int Days, string! Summary, string! Background, System.Collections.Immutable.ImmutableArray<string!> Objectives, System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationQuestion!> Questions, System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationRecord!> Records) -> void
+Veyra.Application.Investigations.Investigation.Objectives.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Application.Investigations.Investigation.Objectives.init -> void
+Veyra.Application.Investigations.Investigation.Organization.get -> string!
+Veyra.Application.Investigations.Investigation.Organization.init -> void
+Veyra.Application.Investigations.Investigation.Questions.get -> System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationQuestion!>
+Veyra.Application.Investigations.Investigation.Questions.init -> void
+Veyra.Application.Investigations.Investigation.Records.get -> System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationRecord!>
+Veyra.Application.Investigations.Investigation.Records.init -> void
+Veyra.Application.Investigations.Investigation.Summary.get -> string!
+Veyra.Application.Investigations.Investigation.Summary.init -> void
+Veyra.Application.Investigations.Investigation.TimeZone.get -> string!
+Veyra.Application.Investigations.Investigation.TimeZone.init -> void
+Veyra.Application.Investigations.Investigation.WindowStart.get -> string!
+Veyra.Application.Investigations.Investigation.WindowStart.init -> void
+Veyra.Application.Investigations.InvestigationField
+Veyra.Application.Investigations.InvestigationField.<Clone>$() -> Veyra.Application.Investigations.InvestigationField!
+Veyra.Application.Investigations.InvestigationField.Deconstruct(out string! Name, out string! Value) -> void
+Veyra.Application.Investigations.InvestigationField.Equals(Veyra.Application.Investigations.InvestigationField? other) -> bool
+Veyra.Application.Investigations.InvestigationField.InvestigationField(string! Name, string! Value) -> void
+Veyra.Application.Investigations.InvestigationField.Name.get -> string!
+Veyra.Application.Investigations.InvestigationField.Name.init -> void
+Veyra.Application.Investigations.InvestigationField.Value.get -> string!
+Veyra.Application.Investigations.InvestigationField.Value.init -> void
+Veyra.Application.Investigations.InvestigationLibrary
+Veyra.Application.Investigations.InvestigationOption
+Veyra.Application.Investigations.InvestigationOption.<Clone>$() -> Veyra.Application.Investigations.InvestigationOption!
+Veyra.Application.Investigations.InvestigationOption.Deconstruct(out string! Id, out string! Text) -> void
+Veyra.Application.Investigations.InvestigationOption.Equals(Veyra.Application.Investigations.InvestigationOption? other) -> bool
+Veyra.Application.Investigations.InvestigationOption.Id.get -> string!
+Veyra.Application.Investigations.InvestigationOption.Id.init -> void
+Veyra.Application.Investigations.InvestigationOption.InvestigationOption(string! Id, string! Text) -> void
+Veyra.Application.Investigations.InvestigationOption.Text.get -> string!
+Veyra.Application.Investigations.InvestigationOption.Text.init -> void
+Veyra.Application.Investigations.InvestigationQuestion
+Veyra.Application.Investigations.InvestigationQuestion.<Clone>$() -> Veyra.Application.Investigations.InvestigationQuestion!
+Veyra.Application.Investigations.InvestigationQuestion.Answer.get -> string!
+Veyra.Application.Investigations.InvestigationQuestion.Answer.init -> void
+Veyra.Application.Investigations.InvestigationQuestion.AnswerType.get -> string!
+Veyra.Application.Investigations.InvestigationQuestion.AnswerType.init -> void
+Veyra.Application.Investigations.InvestigationQuestion.Deconstruct(out string! Id, out string! Prompt, out string! AnswerType, out System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationOption!> Options, out System.Collections.Immutable.ImmutableArray<string!> Hints, out string! Answer, out string! Explanation, out System.Collections.Immutable.ImmutableArray<string!> EvidenceRecordIds) -> void
+Veyra.Application.Investigations.InvestigationQuestion.Equals(Veyra.Application.Investigations.InvestigationQuestion? other) -> bool
+Veyra.Application.Investigations.InvestigationQuestion.EvidenceRecordIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Application.Investigations.InvestigationQuestion.EvidenceRecordIds.init -> void
+Veyra.Application.Investigations.InvestigationQuestion.Explanation.get -> string!
+Veyra.Application.Investigations.InvestigationQuestion.Explanation.init -> void
+Veyra.Application.Investigations.InvestigationQuestion.Hints.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Application.Investigations.InvestigationQuestion.Hints.init -> void
+Veyra.Application.Investigations.InvestigationQuestion.Id.get -> string!
+Veyra.Application.Investigations.InvestigationQuestion.Id.init -> void
+Veyra.Application.Investigations.InvestigationQuestion.InvestigationQuestion(string! Id, string! Prompt, string! AnswerType, System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationOption!> Options, System.Collections.Immutable.ImmutableArray<string!> Hints, string! Answer, string! Explanation, System.Collections.Immutable.ImmutableArray<string!> EvidenceRecordIds) -> void
+Veyra.Application.Investigations.InvestigationQuestion.Options.get -> System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationOption!>
+Veyra.Application.Investigations.InvestigationQuestion.Options.init -> void
+Veyra.Application.Investigations.InvestigationQuestion.Prompt.get -> string!
+Veyra.Application.Investigations.InvestigationQuestion.Prompt.init -> void
+Veyra.Application.Investigations.InvestigationRecord
+Veyra.Application.Investigations.InvestigationRecord.<Clone>$() -> Veyra.Application.Investigations.InvestigationRecord!
+Veyra.Application.Investigations.InvestigationRecord.Deconstruct(out string! Id, out string! Time, out string! Source, out string! Host, out int EventId, out System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationField!> Fields) -> void
+Veyra.Application.Investigations.InvestigationRecord.Equals(Veyra.Application.Investigations.InvestigationRecord? other) -> bool
+Veyra.Application.Investigations.InvestigationRecord.EventId.get -> int
+Veyra.Application.Investigations.InvestigationRecord.EventId.init -> void
+Veyra.Application.Investigations.InvestigationRecord.Fields.get -> System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationField!>
+Veyra.Application.Investigations.InvestigationRecord.Fields.init -> void
+Veyra.Application.Investigations.InvestigationRecord.Host.get -> string!
+Veyra.Application.Investigations.InvestigationRecord.Host.init -> void
+Veyra.Application.Investigations.InvestigationRecord.Id.get -> string!
+Veyra.Application.Investigations.InvestigationRecord.Id.init -> void
+Veyra.Application.Investigations.InvestigationRecord.InvestigationRecord(string! Id, string! Time, string! Source, string! Host, int EventId, System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationField!> Fields) -> void
+Veyra.Application.Investigations.InvestigationRecord.Source.get -> string!
+Veyra.Application.Investigations.InvestigationRecord.Source.init -> void
+Veyra.Application.Investigations.InvestigationRecord.Time.get -> string!
+Veyra.Application.Investigations.InvestigationRecord.Time.init -> void
+Veyra.Application.Investigations.InvestigationRequest
+Veyra.Application.Investigations.InvestigationRequest.<Clone>$() -> Veyra.Application.Investigations.InvestigationRequest!
+Veyra.Application.Investigations.InvestigationRequest.Days.get -> int
+Veyra.Application.Investigations.InvestigationRequest.Days.init -> void
+Veyra.Application.Investigations.InvestigationRequest.Deconstruct(out string! ScenarioId, out ulong Seed, out int Days, out int Employees, out int WarmUpDays, out System.DateOnly? FirstDay) -> void
+Veyra.Application.Investigations.InvestigationRequest.Employees.get -> int
+Veyra.Application.Investigations.InvestigationRequest.Employees.init -> void
+Veyra.Application.Investigations.InvestigationRequest.Equals(Veyra.Application.Investigations.InvestigationRequest? other) -> bool
+Veyra.Application.Investigations.InvestigationRequest.FirstDay.get -> System.DateOnly?
+Veyra.Application.Investigations.InvestigationRequest.FirstDay.init -> void
+Veyra.Application.Investigations.InvestigationRequest.InvestigationRequest(string! ScenarioId, ulong Seed, int Days, int Employees, int WarmUpDays = 1, System.DateOnly? FirstDay = null) -> void
+Veyra.Application.Investigations.InvestigationRequest.ScenarioId.get -> string!
+Veyra.Application.Investigations.InvestigationRequest.ScenarioId.init -> void
+Veyra.Application.Investigations.InvestigationRequest.Seed.get -> ulong
+Veyra.Application.Investigations.InvestigationRequest.Seed.init -> void
+Veyra.Application.Investigations.InvestigationRequest.WarmUpDays.get -> int
+Veyra.Application.Investigations.InvestigationRequest.WarmUpDays.init -> void

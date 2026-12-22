@@ -1255,3 +1255,20 @@ virtual Veyra.Core.Telemetry.TelemetryRecord.PrintMembers(System.Text.StringBuil
 ~override Veyra.Core.Time.TimeZoneTransition.Equals(object obj) -> bool
 ~override Veyra.Core.Time.TimeZoneTransition.ToString() -> string
 ~override Veyra.Core.Validation.DiagnosticLocation.Equals(object obj) -> bool
+Veyra.Core.Definitions.ContentModel.ListScenarios() -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Definitions.ScenarioListing!>
+Veyra.Core.Definitions.ScenarioListing
+Veyra.Core.Definitions.ScenarioListing.<Clone>$() -> Veyra.Core.Definitions.ScenarioListing!
+Veyra.Core.Definitions.ScenarioListing.Deconstruct(out string! Id, out string! Title, out int Difficulty) -> void
+Veyra.Core.Definitions.ScenarioListing.Difficulty.get -> int
+Veyra.Core.Definitions.ScenarioListing.Difficulty.init -> void
+Veyra.Core.Definitions.ScenarioListing.Equals(Veyra.Core.Definitions.ScenarioListing? other) -> bool
+Veyra.Core.Definitions.ScenarioListing.Id.get -> string!
+Veyra.Core.Definitions.ScenarioListing.Id.init -> void
+Veyra.Core.Definitions.ScenarioListing.ScenarioListing(string! Id, string! Title, int Difficulty) -> void
+Veyra.Core.Definitions.ScenarioListing.Title.get -> string!
+Veyra.Core.Definitions.ScenarioListing.Title.init -> void
+override Veyra.Core.Definitions.ScenarioListing.Equals(object? obj) -> bool
+override Veyra.Core.Definitions.ScenarioListing.GetHashCode() -> int
+override Veyra.Core.Definitions.ScenarioListing.ToString() -> string!
+static Veyra.Core.Definitions.ScenarioListing.operator !=(Veyra.Core.Definitions.ScenarioListing? left, Veyra.Core.Definitions.ScenarioListing? right) -> bool
+static Veyra.Core.Definitions.ScenarioListing.operator ==(Veyra.Core.Definitions.ScenarioListing? left, Veyra.Core.Definitions.ScenarioListing? right) -> bool
