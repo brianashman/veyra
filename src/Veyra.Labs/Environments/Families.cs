@@ -163,6 +163,7 @@ public static partial class OperationCatalog
 public static partial class CheckCatalog
 {
     // Each is one command, or one command and "&& echo", because a real VM runs it behind a single sudo.
+    // Access is tested with bash's own "[": the test program in Ubuntu 26.04 ignores a person's extra groups.
     private static CheckProbe FamilyProbe(ConditionSpec check)
     {
         string Person() => check.Args.GetValueOrDefault("user", "") is var user && TeamShare.People.Contains(user)
@@ -175,9 +176,9 @@ public static partial class CheckCatalog
 
         return check.Type switch
         {
-            "user_can_read" => new($"sudo -u {Person()} test -r {TeamShare.File} && echo yes", Yes),
-            "user_can_write" => new($"sudo -u {Person()} test -w {TeamShare.Folder} && echo yes", Yes),
-            "report_editable" => new($"sudo -u {Person()} test -w {TeamShare.File} && echo yes", Yes),
+            "user_can_read" => new($"sudo -u {Person()} bash -c '[ -r {TeamShare.File} ]' && echo yes", Yes),
+            "user_can_write" => new($"sudo -u {Person()} bash -c '[ -w {TeamShare.Folder} ]' && echo yes", Yes),
+            "report_editable" => new($"sudo -u {Person()} bash -c '[ -w {TeamShare.File} ]' && echo yes", Yes),
             "folder_private" => new($"stat -c %a {TeamShare.Folder}", o => Mode(o) is { Length: >= 3 } m && m[^1] == '0'),
             "folder_setgid" => new($"stat -c %a {TeamShare.Folder}", o => Mode(o) is { Length: 4 } m && m[0] is '2' or '3' or '6' or '7'),
             "timer_active" => new($"systemctl is-active {BackupJob.Name}.timer", o => o.Trim() == "active"),

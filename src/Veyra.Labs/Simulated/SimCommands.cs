@@ -110,6 +110,9 @@ public sealed partial class SimCommands(SimMachine machine)
                 return machine.UserExists(member) ? new Result(string.Join(' ', machine.GroupsOf(member)) + "\n") : Fail($"groups: '{member}': no such user");
             case "usermod" or "gpasswd": return Membership(command, rest, user);
             case "test": return Test(rest, user);
+            // Only the form the access checks use.
+            case "bash" when rest is ["-c", var inner] && inner.Split(' ', StringSplitOptions.RemoveEmptyEntries) is ["[", var option, var target, "]"]:
+                return Test([option, target], user);
             case "cmp": return Compare(operands, flags, user);
             case "touch": return Touch(operands, user);
             case "rm": return Remove(operands, user, flags.Any(f => f.Contains('f')));

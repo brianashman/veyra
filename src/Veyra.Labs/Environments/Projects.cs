@@ -84,7 +84,7 @@ public static partial class CheckCatalog
             case "team_folder": return Folder(bits => bits.Length >= 3 && bits[^2] == '7' && bits[^1] == '0');
             case "team_folder_setgid": return Folder(bits => bits.Length == 4 && bits[0] is '2' or '3' or '6' or '7');
             case "user_can_add":
-                return new($"sudo -u {Person()} test -w {ProjectNames.TeamFolder(Team())} && echo yes", Yes);
+                return new($"sudo -u {Person()} bash -c '[ -w {ProjectNames.TeamFolder(Team())} ]' && echo yes", Yes);
             case "page_published":
             {
                 var heading = ProjectNames.PageHeading(Team());
@@ -104,7 +104,7 @@ public static partial class CheckCatalog
                     o => Regex.IsMatch(o, @"^OnCalendar=(daily|\*-\*-\* \d{1,2}:\d\d(:\d\d)?)[ \t\r]*$", RegexOptions.Multiline));
             case "unit_not_root":
                 return new($"systemctl show -p User --value {Unit()}", o => o.Trim() is { Length: > 0 } user && user is not ("root" or "0"));
-            case "script_executable": return new($"test -x {ProjectNames.Script(Data())} && echo yes", Yes);
+            case "script_executable": return new($"bash -c '[ -x {ProjectNames.Script(Data())} ]' && echo yes", Yes);
             case "unit_copies":
             {
                 var data = Data();
