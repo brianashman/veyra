@@ -38,7 +38,7 @@ A saved preset keeps scenario, size, days, posture, parameters and export format
 ## 1. Prerequisites and build
 - .NET SDK 10.0.405 (pinned in `global.json`), Git. For the Native AOT binary on Windows: Visual Studio C++ build tools.
 ```powershell
-git clone https://github.com/brianashman/veyra.git; cd veyra
+git clone https://github.com/vylera/Veyra.git; cd Veyra
 git checkout feat/phase-1
 dotnet build Veyra.slnx -c Release
 ```

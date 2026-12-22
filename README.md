@@ -1,7 +1,10 @@
 # Veyra
 
-[![CI](https://github.com/brianashman/veyra/actions/workflows/ci.yml/badge.svg?branch=feat/phase-1)](https://github.com/brianashman/veyra/actions/workflows/ci.yml)
+[![CI](https://github.com/vylera/Veyra/actions/workflows/ci.yml/badge.svg?branch=feat/phase-1)](https://github.com/vylera/Veyra/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Part of the V Suite by Vylera: [VeyraLabs](https://github.com/vylera/veyra-labs), Veyra, [Vyko SDK](https://github.com/vylera/vyko-sdk) and
+[Vyko Lang](https://github.com/vylera/vyko-lang).
 
 **A complete, solvable cyber investigation in 0.3 seconds. No lab, no servers, no real data.**
 
@@ -85,8 +88,8 @@ run only in the benchmark harness. All measurements are in [`PROGRESS.md`](PROGR
 You need Git and the [.NET SDK 10.0.405](https://dotnet.microsoft.com/download/dotnet/10.0). In PowerShell:
 
 ```powershell
-git clone https://github.com/brianashman/veyra.git
-cd veyra
+git clone https://github.com/vylera/Veyra.git
+cd Veyra
 git checkout feat/phase-1
 dotnet build Veyra.slnx -c Release
 .\scripts\install.ps1      # current user only, no administrator rights
