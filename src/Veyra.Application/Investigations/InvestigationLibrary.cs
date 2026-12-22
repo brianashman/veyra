@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using Veyra.Application.Runs;
+using Veyra.Content.Catalog;
 using Veyra.Core.Definitions;
 using Veyra.Core.Primitives;
 using Veyra.Core.Scenarios;
@@ -111,11 +112,15 @@ public static class InvestigationLibrary
     /// <param name="request">Generation parameters.</param>
     /// <param name="cancellation">Cancellation token.</param>
     /// <returns>The generated investigation.</returns>
-    public static Investigation Generate(InvestigationRequest request, CancellationToken cancellation = default)
+    public static Investigation Generate(InvestigationRequest request, CancellationToken cancellation = default) =>
+        Generate(BuiltInContent.Catalog, request, cancellation);
+
+    internal static Investigation Generate(ContentCatalog catalog, InvestigationRequest request, CancellationToken cancellation = default)
     {
+        ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(request);
 
-        ContentModel model = BuiltInContent.Model;
+        ContentModel model = catalog.Model;
         TimeZoneRules timeZone = RunGenerator.HeadquartersTimeZone(model);
         DateOnly firstDay = request.FirstDay ?? _defaultFirstDay;
         SimInstant windowStart = timeZone.ToUtc(firstDay, TimeOnly.MinValue);
@@ -137,7 +142,7 @@ public static class InvestigationLibrary
         var answersByRef = report.Answers.ToDictionary(a => a.Ref, StringComparer.Ordinal);
         ImmutableArray<InvestigationOption> misconfigurationOptions =
         [
-            .. BuiltInContent.Catalog.Misconfigurations.Select(m => new InvestigationOption(m.Id, m.Description ?? string.Empty))
+            .. catalog.Misconfigurations.Select(m => new InvestigationOption(m.Id, m.Description ?? string.Empty))
         ];
 
         ImmutableArray<InvestigationQuestion>.Builder questions = ImmutableArray.CreateBuilder<InvestigationQuestion>(report.Questions.Length);

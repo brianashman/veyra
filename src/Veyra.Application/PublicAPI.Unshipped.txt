@@ -263,3 +263,7 @@ Veyra.Application.Investigations.InvestigationRequest.Seed.get -> ulong
 Veyra.Application.Investigations.InvestigationRequest.Seed.init -> void
 Veyra.Application.Investigations.InvestigationRequest.WarmUpDays.get -> int
 Veyra.Application.Investigations.InvestigationRequest.WarmUpDays.init -> void
+Veyra.Application.Investigations.InvestigationPack
+Veyra.Application.Investigations.InvestigationPack.Generate(Veyra.Application.Investigations.InvestigationRequest! request, System.Threading.CancellationToken cancellation = default(System.Threading.CancellationToken)) -> Veyra.Application.Investigations.Investigation!
+Veyra.Application.Investigations.InvestigationPack.ListScenarios() -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Definitions.ScenarioListing!>
+static Veyra.Application.Investigations.InvestigationPack.Load(string! scenarioFolder) -> Veyra.Application.Investigations.InvestigationPack!
