@@ -14,7 +14,7 @@ spec:
   weightColumn: weight
   provenance:
     source: Authored for Veyra. Fictional values written by the content team.
-    license: TBD-by-owner
+    license: MIT
     retrieved: 2026-12-21
     transformation: "None. Weights are uniform (1) because no frequency evidence is available. The dataset is a list of plausible fictional values, not a statistical sample."
     reviewer: pending

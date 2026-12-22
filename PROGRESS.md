@@ -15,7 +15,7 @@ CI run 50907240358 on commit a358d72 (421 tests): all 6 jobs green; the previous
 
 - Added `quickstart`, `preset` (list, show, save, delete), `study`, `runs path` and `generate --preset`. They are not in `docs/architecture/05-cli-command-structure.md`; the owner asked for them directly. The engine and content are unchanged.
 - `generate` now names failed validation checks, and the `--dry-run` estimate was recalibrated (165 records per employee and day, from the seven presets).
-- 424 tests pass locally on Windows, and the commands were tried on a win-x64 AOT binary. Not yet run in CI.
+- 424 tests pass locally on Windows, and the commands were tried on a win-x64 AOT binary. CI run 50934304551 (commit 023232f): all 6 jobs green.
 - Known defects found while testing, not fixed:
   - `stale-mobile-lockouts` with `windows-default` always fails SCH-04 (6 of 6 seeds). The check hardcodes "at least 4 sources" and this combination yields 3, although the scenario lists the posture as supported.
   - `briefing.md` always lists `windows.sysmon` as a source, although `windows-default` does not deploy Sysmon. This affects the `low-visibility` preset.
@@ -139,16 +139,16 @@ rules, 070 account-management changes, 092 (covered by the bundle scan, not by t
 2. **P1-6 throughput** deviation (above): owner acceptance in writing, or a run on the reference machine.
 3. **VR items** (all Open) and per-source *verified* labels (P1-9).
 4. Spec tests listed as "Not done" or "Partly" above (EC-AT-03/04, M02-AT-4, M03-AT-2/4, the missing invariants, help snapshots).
-5. **Licenses**: repository and content licenses stay `TBD-by-owner`, as instructed. Dataset provenance records `license: TBD-by-owner`.
+5. **Licenses**: decided by the owner on 2026-12-21. MIT for the code and the built-in content (`LICENSE`). MITRE ATT&CK technique names stay under MITRE's terms.
 
 ## Deviations from the documents (decisions for review)
 
 1. **Content packs.** One pack, the built-in `veyra.core`. Not implemented: user packs under `<data dir>/content`, `--content` for runs (rejected with VY2020), dependencies and overrides (VY1410, VY1411), `content install`
    and `content remove`, catalog types other than OS builds (software, browsers, user agents, internet destinations), partials in templates, `weightBy` in selectors, `{ when: ... }` time expressions, `AQ-1` authoring checks
    (no artifact families yet), and projected catalog entries (`--allow-projected-versions` lets the run proceed, labels `projectedCatalogs`, and hosts keep the newest curated build; no entries are synthesized).
-2. **Datasets.** 100 given names, 100 surnames, 40 browse destinations, 20 organization prefixes, uniform weights and `license: TBD-by-owner`. The earlier rank-based weights were removed because they implied a frequency
+2. **Datasets.** 100 given names, 100 surnames, 40 browse destinations, 20 organization prefixes, uniform weights and `license: MIT`. The earlier rank-based weights were removed because they implied a frequency
    distribution that no evidence supports. Real frequency data (for example the public US Census surname and SSA given-name tables, which the specification names as the intended kind of source) must be downloaded and curated
-   with the owner's license decision; that download needs explicit permission and was not done.
+   with a redistributable license; that download needs explicit permission and was not done.
 3. `runs regenerate` re-simulates from `spec.json`; `export` reads the canonical dataset (`CanonicalReader`).
 4. `csv-flat` is one CSV per sink; CSV output passes through a stream that drops CR (Sep writes the platform newline). EVTX XML escapes CR as `&#13;`.
 5. The JSON envelope for `veyra.cli/1` is written with `Utf8JsonWriter`; progress is plain lines on stderr, no live rendering.

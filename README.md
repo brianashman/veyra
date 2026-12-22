@@ -1,6 +1,7 @@
 # Veyra
 
 [![CI](https://github.com/brianashman/veyra/actions/workflows/ci.yml/badge.svg?branch=feat/phase-1)](https://github.com/brianashman/veyra/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **A complete, solvable cyber investigation in 0.3 seconds. No lab, no servers, no real data.**
 
@@ -186,5 +187,5 @@ $env:AVALONIA_TELEMETRY_OPTOUT = '1'
 
 ## License
 
-Not chosen yet. The repository owner will decide the code and content licenses.
-Third-party notices are generated from the restored dependency closure for every release.
+Veyra, including its built-in content, is available under the [MIT License](LICENSE). MITRE ATT&CK technique
+names are © The MITRE Corporation, and third-party packages keep their own licenses.

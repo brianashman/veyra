@@ -11,7 +11,7 @@ blueprint, content, settings, doctor, completion, version). Details: `PROGRESS.m
 2. P1-6 throughput: deferred to the reference machine, **not waived**. Memory is verified.
 3. All VR items Open, so no source is *verified* (P1-9).
 4. Unfinished spec tests (EC-AT-03/04/07, M02-AT-4/5, M03-AT-2/4, help snapshots) and about 19 of ~30 correlation invariants.
-5. Owner decisions: licenses (`TBD-by-owner`); real name/destination frequency data.
+5. Owner decisions: real name/destination frequency data.
 Phase 2 exit assumes Phase 1 exit; fixes take priority over Phase 2 scope (roadmap risk table).
 
 ## 3. Phase 2 features (from `docs/roadmap/roadmap.md` section 4)

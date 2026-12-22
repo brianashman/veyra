@@ -7,7 +7,7 @@ metadata:
   description: Built-in datasets, catalogs and scenario descriptions for the small-business blueprint.
   authors:
     - Veyra content team
-  license: TBD-by-owner
+  license: MIT
 spec:
   requires:
     apiVersion: veyra/v1

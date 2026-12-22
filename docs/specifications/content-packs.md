@@ -58,7 +58,7 @@ metadata:
   title: Veyra core content
   description: Built-in blueprints, behaviors, catalogs, datasets, templates, and scenarios.
   authors: [Veyra content team]
-  license: TBD-by-owner              # content license decided by the repository owner
+  license: MIT                       # content license, decided by the repository owner on 2026-12-21
 spec:
   requires:
     apiVersion: veyra/v1

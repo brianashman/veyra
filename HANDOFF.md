@@ -13,7 +13,7 @@ Targets: engine >= 300,000 obs/s; canonical plus one export >= 150,000 records/s
 3. VR items all Open, so no source is labeled verified (P1-9) until verified or the owner accepts named sources as preview.
 4. Spec tests not done or partial: EC-AT-03, EC-AT-04, EC-AT-07 (needs Phase 2 compare), M02-AT-4, M02-AT-5, M03-AT-2, M03-AT-4, help-text snapshots (M06-AT-2), exit codes 1/5/130 untested; about 19 of ~30 Phase 1 correlation invariants not implemented (COR-002/004/010/014/016/024/025/030/040-044/050-052/070).
 5. Realism gaps found in the review package: thin DC Security background, sparse System log, Zeek DNS only A/AAAA NOERROR.
-6. Owner decisions pending: repository and content licenses (`TBD-by-owner`); real name/destination frequency data (needs permission to download and a license).
+6. Owner decisions pending: real name/destination frequency data (needs permission to download and a license).
 7. Not implemented by scope: user packs, `--content` for runs, dependencies/overrides, `content install|remove`.
 
 ## Practical notes
