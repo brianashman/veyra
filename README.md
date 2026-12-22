@@ -1,45 +1,118 @@
 # Veyra
 
-Veyra generates realistic and entirely synthetic enterprise environments, telemetry, incidents,
-forensic evidence, documents, and interactive investigation exercises. It is for people who
-need hands-on practice in cybersecurity, IT operations, and software engineering but have no
-access to a real enterprise.
+[![CI](https://github.com/brianashman/veyra/actions/workflows/ci.yml/badge.svg?branch=feat/phase-1)](https://github.com/brianashman/veyra/actions/workflows/ci.yml)
 
-> **Status: early development.** A command-line tool works today, with one small-business
-> environment and three scenarios. There is no release yet, and the desktop application and
-> workbench do not exist. See [`PROGRESS.md`](PROGRESS.md) for what is and is not verified.
+**A complete, solvable cyber investigation in 0.3 seconds. No lab, no servers, no real data.**
 
-## Try it
-
-You need Git and the .NET SDK 10.0.405. In PowerShell, from the repository folder:
+Veyra simulates a small company, runs an attack (or a convincing false alarm) through it, and writes
+the logs its Windows machines, DNS sensor and firewall would have recorded. You get the evidence, a
+briefing, questions, hints and a separate answer key, from one 10 MB executable.
 
 ```powershell
-dotnet build Veyra.slnx -c Release
-Set-Alias veyra .\src\Veyra.Cli\bin\Release\net10.0\veyra.exe
-veyra quickstart      # makes a small investigation
-veyra study           # shows the briefing and questions
-veyra preset list     # ready-made settings, by purpose
+veyra quickstart      # simulate a company and an incident
+veyra study           # read the briefing and start investigating
 ```
 
-You do not need a server, a SIEM or a large network. The [usage guide](docs/USAGE.md) covers the rest.
+| **20 ms** | **0.3 s** | **265,682** | **57 MB** | **100%** |
+|:---:|:---:|:---:|:---:|:---:|
+| to start | for a full investigation | records from the largest run, in under 5 s | peak memory for a run that size | repeatable: same seed, same bytes |
 
-## What Veyra will produce
+> **Early development.** The command-line tool works today, with one company type and three scenarios.
+> There is no packaged release or desktop app yet, and no expert has reviewed the realism of the logs.
+> [Current status](#status)
 
-- **Organizations that behave over time:** people, identities, hosts, networks, services,
-  schedules, and administrative history, generated from environment blueprints such as a small
-  business, a hospital, or a hybrid Active Directory enterprise.
-- **Telemetry in native formats:** Windows Security, Sysmon, Zeek, pfSense, and later Linux,
-  proxy, web server, and cloud audit logs. Every record comes from a simulated action, so one
-  action produces consistent records across sources, with matching IDs, timestamps, process
-  trees, and sessions.
-- **Investigation scenarios:** narratives, ATT&CK mappings, detection opportunities, hints,
-  separate answer keys, and benign look-alike situations that train judgment.
-- **Matching forensic evidence, exports, replay, an analysis workbench, and challenge modes.**
-- **Reproducible runs:** the same inputs produce byte-identical canonical output on Windows,
-  Linux, and macOS.
+## One sign-in, four witnesses
 
-Veyra ships as a Native AOT command-line tool and an Avalonia desktop application that share
-one application layer.
+Veyra does not fill in random log lines. It simulates people, computers and sessions, and every record
+comes from something that happened. So the evidence agrees across sources, and you can follow it.
+
+This is an intruder in a real run (`veyra generate --preset password-spray --seed 42`), shortened to the key fields:
+
+| Time (UTC) | Source | What it recorded |
+|---|---|---|
+| 07:09:42 | pfSense firewall | `198.51.100.14` → `10.20.1.15`, port `3389`, **pass** |
+| 07:09:47 | Windows Security 4624 | `yuki.banerjee` signs in remotely from `198.51.100.14`, logon ID **`0x9d9f6d`** |
+| 07:09:47 | Terminal Services 21 | the same user and address open session **`7`** |
+| 07:10:33 | Sysmon 1 | `whoami /all` runs in session **`7`**, logon ID **`0x9d9f6d`** |
+
+Those lines sit among 16,090 records of ordinary work, a forgotten phone that keeps locking an account,
+and help desk activity. Finding them is the exercise.
+
+## Speed
+
+Total time from pressing Enter to a finished run: simulated, validated and exported.
+
+| Preset | Company | Records | Time |
+|---|---|---:|---:|
+| `minimal` | 8 people, 3 days | 6,165 | **0.15 s** |
+| `account-lockouts` | 10 people, 5 days | 12,204 | **0.24 s** |
+| `password-spray` | 12 people, 7 days | 16,090 | **0.30 s** |
+| `siem-json` | 15 people, 7 days | 22,640 | **0.39 s** |
+| `low-visibility` | 40 people, 14 days | 83,035 | **0.87 s** |
+| `handout-bundles` | 25 people, 7 days, plus 2 ZIPs | 29,316 | **1.38 s** |
+| `max-size` | 60 people, 30 days | 265,682 | **4.75 s** |
+
+In the benchmark harness, the simulation engine alone has processed **271,000 to 485,000 records per second**, and a
+1,000-person, 30-day company (3.96 million records) stayed **under 500 MB of memory**.
+
+<sub>Preset times: median of 3 runs with `--seed 42`, Native AOT build, Windows 11, Core i9-14900KF, 32 GB RAM. `max-size` ranged
+from 2.6 to 5.7 s. A normal `dotnet build` starts more slowly. The CLI currently accepts up to 60 employees; larger sizes
+run only in the benchmark harness. All measurements are in [`PROGRESS.md`](PROGRESS.md).</sub>
+
+## Who it is for
+
+| You are | Veyra gives you | Start with |
+|---|---|---|
+| **A student** | A real investigation on your own laptop, with hints when you are stuck and CSV files for a spreadsheet | `veyra quickstart` |
+| **An instructor** | A learner ZIP and an instructor ZIP. A new seed gives a new company, names and addresses | `veyra generate --preset handout-bundles` |
+| **A home-lab builder** | JSON logs to load into your own SIEM or scripts, with no machines to run | `veyra generate --preset siem-json` |
+| **A detection engineer** | Labeled activity with ground truth, including harmless look-alikes that expose noisy rules | `veyra generate --preset low-visibility` |
+
+## What it does today
+
+- **Three investigations.** An RDP password spray that ends in a break-in, a stale phone password that looks like an attack,
+  and an administrator whose routine commands look like an intruder's. Attack steps are mapped to MITRE ATT&CK.
+- **Six log sources.** Windows Security, Sysmon, Terminal Services, the Windows System log, Zeek DNS and pfSense.
+- **Seven export formats.** Windows event XML, ECS-aligned JSON, CSV, syslog, Zeek TSV, Zeek JSON, and Veyra's own JSON lines.
+- **Three logging levels.** Default Windows, a recommended baseline, or a verbose lab. The same attack leaves different evidence.
+- **Repeatable by design.** The same version, seed and options give byte-identical canonical output, checked in CI on Windows, Linux and macOS.
+- **Checked output.** Every run is validated for matching sessions, process parents, timestamps and safety rules.
+- **Made for scripts too.** Every result is available with `--output json`, and [presets](docs/USAGE.md) can be saved and reused.
+
+## Get started
+
+You need Git and the [.NET SDK 10.0.405](https://dotnet.microsoft.com/download/dotnet/10.0). In PowerShell:
+
+```powershell
+git clone https://github.com/brianashman/veyra.git
+cd veyra
+git checkout feat/phase-1
+dotnet build Veyra.slnx -c Release
+.\scripts\install.ps1      # current user only, no administrator rights
+```
+
+Open a new terminal, then run `veyra quickstart`. To remove it later, run `.\scripts\uninstall.ps1`; your runs are kept.
+On Linux and macOS, build the same way and run `dotnet run -c Release --project src/Veyra.Cli -- quickstart`.
+
+```powershell
+veyra preset list                                    # ready-made settings
+veyra generate --preset password-spray --employees 20   # change any of them
+veyra study --hints                                  # stuck? --answers shows the solution
+veyra runs regenerate last                           # prove the run is repeatable
+```
+
+The [usage guide](docs/USAGE.md) covers everything else.
+
+## Status
+
+| Works today | Not yet |
+|---|---|
+| Command-line tool with quickstart, presets, study mode, export, bundles and validation | Desktop application, analysis workbench, replay and challenge modes |
+| One small-business environment, 8 to 60 employees, 1 to 30 days | Larger and other environments; Linux, proxy, web and cloud logs |
+| Automated tests on Windows, Linux and macOS | Expert review of how realistic the logs are |
+| Memory use verified up to 1,000 employees | The end-to-end target of 150,000 records per second, to be tested on reference hardware |
+
+[`PROGRESS.md`](PROGRESS.md) lists exactly what is and is not verified, and the [roadmap](docs/roadmap/roadmap.md) shows what comes next.
 
 ## Safety
 
@@ -68,59 +141,39 @@ Commits made by agents carry a `Co-Authored-By` trailer. Please review the code 
 
 ## Documentation
 
-Start with the [documentation index](docs/README.md) and the
-[architecture overview](docs/architecture/01-architecture-overview.md). The
-[roadmap](docs/roadmap/roadmap.md) describes the phases. The
-[acceptance criteria](docs/roadmap/acceptance-criteria.md) define when each phase is done.
+Start with the [usage guide](docs/USAGE.md), or the [documentation index](docs/README.md) and
+[architecture overview](docs/architecture/01-architecture-overview.md) if you want to work on Veyra.
+The [acceptance criteria](docs/roadmap/acceptance-criteria.md) define when each phase is done.
 
-## Repository layout
+## Building and testing
 
-```
-├── docs/                    # architecture, specifications, ADRs, roadmap
-├── eng/analyzers/           # banned-API lists for determinism and Core isolation
-├── Directory.Build.props    # shared build policy (nullable, warnings as errors, analyzers, AOT)
-├── Directory.Packages.props # central package versions, each with its evaluation note
-├── global.json              # .NET SDK 10.0.405, Microsoft.Testing.Platform runner
-└── .editorconfig  .gitattributes  .gitignore
+```powershell
+dotnet build Veyra.slnx -c Release                  # warnings are errors
+dotnet test --project tests/Veyra.Tests -c Release
+./eng/scripts/aot-smoke.ps1 -Rid win-x64            # native executable, as measured above
 ```
 
-Phase 0 adds `src/`, `tests/`, `benchmarks/`, `content/`, and `schemas/`
-([solution structure](docs/architecture/02-solution-dependencies.md#4-repository-layout)).
+The native build also needs a C++ toolchain: Visual Studio with *Desktop development with C++* on Windows,
+`clang` and `zlib1g-dev` on Debian or Ubuntu, or the Xcode command line tools on macOS.
 
-## Prerequisites for implementation
-
-- **.NET SDK 10.0.405** (.NET 10 LTS). `global.json` allows later 10.0 feature bands and no
-  prerelease SDKs.
-- **Native AOT toolchain** for publishing the CLI:
-  - Windows: Visual Studio 2022 or later with the *Desktop development with C++* workload;
-  - Linux: `clang` and the zlib development package (`zlib1g-dev` on Debian and Ubuntu);
-  - macOS: the Xcode command line tools.
-- Git.
-
-## Toolchain telemetry
-
-The Veyra product will send no telemetry. Parts of the toolchain do, unless they are turned off
-([dependency evaluation §7](docs/architecture/07-dependency-evaluation.md#7-build-and-test-telemetry)).
-Set these variables before building or testing:
+Veyra sends no telemetry. Parts of the .NET toolchain do unless you turn them off
+([details](docs/architecture/07-dependency-evaluation.md#7-build-and-test-telemetry)):
 
 ```powershell
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:TESTINGPLATFORM_TELEMETRY_OPTOUT = '1'
 $env:AVALONIA_TELEMETRY_OPTOUT = '1'
-$env:DOTNET_NOLOGO = '1'
 ```
 
-```sh
-export DOTNET_CLI_TELEMETRY_OPTOUT=1 TESTINGPLATFORM_TELEMETRY_OPTOUT=1 AVALONIA_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 ```
-
-Phase 0 adds `eng/dev-env.ps1` and `eng/dev-env.sh`, which set them for you. Avalonia ignores
-its opt-out on machines where every Avalonia licence ticket is Community or Trial.
-
-## Building and testing
-
-Not available yet. Phase 0 creates the solution. After that, `dotnet build` builds everything
-with warnings as errors, and `dotnet test` runs the test suite on Microsoft.Testing.Platform.
+├── src/          # engine (Core), content compiler, exporters, storage, CLI
+├── content/      # the built-in pack: scenarios, sensors, names, templates
+├── tests/        # test suite and fixtures
+├── benchmarks/   # scale and speed measurements
+├── scripts/      # Windows install and uninstall
+├── eng/          # build, determinism and AOT checks
+└── docs/         # guides, specifications, decisions, roadmap
+```
 
 ## Contributing
 
@@ -133,5 +186,5 @@ with warnings as errors, and `dotnet test` runs the test suite on Microsoft.Test
 
 ## License
 
-Not chosen yet. The repository owner decides the code and content licenses before Phase 1.
+Not chosen yet. The repository owner will decide the code and content licenses.
 Third-party notices are generated from the restored dependency closure for every release.
