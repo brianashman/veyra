@@ -1,0 +1,27 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/after-hours-maintenance/questions
+  scenario: veyra.core/after-hours-maintenance
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-account
+      prompt: Which account initiated the evening remote desktop session?
+      answer: { type: account, ref: administrator }
+    - id: q-source-host
+      prompt: Which internal workstation originated the connection?
+      answer: { type: host, ref: sourceHost }
+      hints:
+        - { level: 1, text: Check the remote interactive logon event on the remote desktop server for the source IP address. }
+    - id: q-first-command
+      prompt: What was the first command executed after the session opened?
+      answer: { type: text, ref: firstCommand }
+    - id: q-verdict
+      prompt: Should this evening activity be escalated as an intrusion?
+      answer:
+        type: singleChoice
+        ref: verdict
+        options:
+          - { id: y, text: "Yes, this is unauthorized after-hours intrusion activity" }
+          - { id: n, text: "No, this is benign administrator maintenance from their own workstation" }

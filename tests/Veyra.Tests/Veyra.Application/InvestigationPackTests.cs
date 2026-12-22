@@ -84,6 +84,50 @@ public sealed class InvestigationPackTests
         }
     }
 
+    [Fact]
+    [Trait("Category", "Application")]
+    [Trait("Speed", "Medium")]
+    public void Load_ExamplesScenarios_ListsFourScenariosAndGeneratesAfterHoursMaintenance()
+    {
+        string repoRoot = FindRepoRoot();
+        string examplesFolder = Path.Combine(repoRoot, "examples", "scenarios");
+
+        var pack = InvestigationPack.Load(examplesFolder);
+        ImmutableArray<ScenarioListing> scenarios = pack.ListScenarios();
+
+        scenarios.Should().HaveCount(4);
+        scenarios.Select(s => s.Id).Should().Contain("after-hours-maintenance");
+
+        var request = new InvestigationRequest("after-hours-maintenance", Seed: 42, Days: 5, Employees: 10);
+        Investigation investigation = pack.Generate(request, TestContext.Current.CancellationToken);
+
+        investigation.Records.Should().NotBeEmpty();
+        var recordIds = investigation.Records.Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (InvestigationQuestion question in investigation.Questions)
+        {
+            foreach (string evidenceId in question.EvidenceRecordIds)
+            {
+                recordIds.Should().Contain(evidenceId);
+            }
+        }
+    }
+
+    private static string FindRepoRoot()
+    {
+        string? directory = AppContext.BaseDirectory;
+        while (directory is not null)
+        {
+            if (File.Exists(Path.Combine(directory, "Directory.Build.props")))
+            {
+                return directory;
+            }
+
+            directory = Path.GetDirectoryName(directory);
+        }
+
+        throw new DirectoryNotFoundException("Could not locate repository root from " + AppContext.BaseDirectory);
+    }
+
     private static string CreateTempFolder()
     {
         string path = Path.Combine(Path.GetTempPath(), "veyra-pack-test-" + Guid.NewGuid().ToString("N"));

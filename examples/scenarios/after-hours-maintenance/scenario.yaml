@@ -1,0 +1,103 @@
+apiVersion: veyra/v1
+kind: Scenario
+metadata:
+  id: veyra.core/after-hours-maintenance
+  version: 1.0.0
+  title: After-hours remote desktop discovery session
+  summary: >-
+    An administrator connects to the remote desktop server in the evening from their own workstation and runs network
+    and account discovery commands. Benign look-alike of after-hours post-compromise discovery.
+  tags: [discovery, benign, false-positive, after-hours, windows, active-directory]
+spec:
+  family: benign-false-positives
+  benignTwin: "exempt:benign-false-positive-family"
+  difficulty:
+    base: 2
+    factors: [sensorPosture]
+  objectives:
+    - Evaluate after-hours discovery commands without jumping to a false-positive escalation.
+    - Correlate source workstation, account ownership, and preceding authentication activity.
+  narrative:
+    briefing: >-
+      An alert triggered on the remote desktop server after 20:00 local time when a sequence of network and account
+      enumeration commands ran from an interactive session. Investigate the telemetry and determine what happened.
+    background: >-
+      The IT administrator signed in from their assigned workstation between 20:00 and 22:00 local time to perform
+      scheduled evening checks. They ran standard discovery utilities and disconnected when finished.
+  attack:
+    version: "18"
+  compatibility:
+    blueprints: [veyra.core/small-business]
+    sensorPostures:
+      supported: [windows-default, baseline-recommended, verbose-lab]
+      recommended: baseline-recommended
+  bindings:
+    admin:
+      select: account
+      where: { administrator: true }
+      pick: { count: 1 }
+    source:
+      select: host
+      where: { role: Workstation, owner: "binding:admin" }
+      pick: { count: 1 }
+    target:
+      select: host
+      where: { roles: { contains: RemoteDesktopHost } }
+      pick: { count: 1 }
+  timeline:
+    - id: session
+      activity: benign.remote-session.rdp
+      actor: "binding:admin"
+      at: { day: 1, local: { between: ["20:00", "22:00"] } }
+      with:
+        target: "binding:target"
+        credential: "binding:admin"
+        source: "binding:source"
+        sessionLength: { dist: uniform, min: PT35M, max: PT60M }
+    - id: discovery
+      activity: benign.discovery.commands
+      actor: "binding:admin"
+      at:
+        after: "step:session"
+        delay: { dist: uniform, min: PT30S, max: PT90S }
+      within: "step:session"
+      with:
+        target: "binding:target"
+        account: "binding:admin"
+        shell: cmd
+        commands:
+          - { tool: ipconfig, args: "/all" }
+          - { tool: ping, args: "-n 2 127.0.0.1" }
+          - { tool: nltest, args: "/dclist:" }
+          - { tool: whoami, args: "/all" }
+          - { tool: net, args: "user /domain" }
+          - { tool: net, args: "group \"Domain Admins\" /domain" }
+          - { tool: systeminfo }
+        thinkTime: { dist: lognormal, median: PT25S, sigma: 0.6 }
+  expectations:
+    - id: e-internal-logon
+      step: session
+      source: windows.security
+      host: "binding:target"
+      match: { eventId: 4624, fields: { LogonType: "10", IpAddress: "{{ bindings.source.address }}" } }
+      count: { eq: 1 }
+      required: true
+    - id: e-discovery-processes
+      step: discovery
+      source: windows.sysmon
+      host: "binding:target"
+      match: { eventId: 1, fields: { OriginalFileName: { in: [ipconfig.exe, ping.exe, nltestrk.exe, whoami.exe, net.exe, net1.exe, sysinfo.exe] } } }
+      count: { gte: 7 }
+  detections:
+    - id: d-discovery-burst
+      title: Several discovery utilities started from one session within minutes
+      techniques: [T1033, T1087.002, T1069.002]
+      sources: [windows.sysmon, windows.security]
+      match: { processStart: { originalFileName: { in: [whoami.exe, net.exe, nltestrk.exe, quser.exe, ipconfig.exe] } } }
+      aggregate: { groupBy: [host, logonSession], window: PT10M, count: { gte: 3 } }
+      expect: { hits: { gte: 1 } }
+  tests:
+    - blueprint: veyra.core/small-business
+      seeds: [101, 202]
+      window: P5D
+      postures: [windows-default, baseline-recommended]

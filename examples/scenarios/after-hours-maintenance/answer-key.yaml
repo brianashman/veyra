@@ -1,0 +1,20 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/after-hours-maintenance/answer-key
+  scenario: veyra.core/after-hours-maintenance
+spec:
+  answers:
+    administrator: { account: "binding:admin" }
+    sourceHost: { value: "{{ bindings.source.name }}" }
+    firstCommand: { value: "{{ steps.discovery.outputs.firstCommandLine }}" }
+    verdict:
+      choice: n
+      evidence: { expectation: e-internal-logon, select: first }
+      explanation: "Although the session occurred between 20:00 and 22:00 local time, it originated from {{ bindings.source.name }}, the administrator's own workstation."
+  timeline:
+    include: [session, discovery]
+    granularity: step
+  instructorNotes: >-
+    Even though after-hours timing raises suspicion, the session originates from an internal workstation owned by the
+    administrator with no preceding failed authentication burst.
