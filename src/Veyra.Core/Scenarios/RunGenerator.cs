@@ -102,10 +102,6 @@ public static class RunGenerator
         ArgumentOutOfRangeException.ThrowIfGreaterThan(specification.Days, 30);
         ArgumentOutOfRangeException.ThrowIfLessThan(specification.WarmUpDays, 0);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(specification.WarmUpDays, 14);
-        if (!ScenarioIds.All.Contains(specification.ScenarioId))
-        {
-            throw new ArgumentException("Unknown scenario: " + specification.ScenarioId, nameof(specification));
-        }
 
         ContentModelParts parts = model.Parts;
         var root = RandomStreamKey.Root(specification.Seed);

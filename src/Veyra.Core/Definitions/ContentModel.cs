@@ -107,17 +107,41 @@ public sealed class ContentModel
         return false;
     }
 
-    /// <summary>Lists the built-in scenarios present in this model in <see cref="ScenarioIds.All"/> order.</summary>
+    /// <summary>Lists the scenarios present in this model: built-ins in <see cref="ScenarioIds.All"/> order, then any other <c>veyra.core/</c> scenarios sorted by id.</summary>
     /// <returns>The available scenario listings.</returns>
     public ImmutableArray<ScenarioListing> ListScenarios()
     {
+        const string Prefix = "veyra.core/";
         ImmutableArray<ScenarioListing>.Builder result = ImmutableArray.CreateBuilder<ScenarioListing>();
+        var included = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
+
         foreach (string id in ScenarioIds.All)
         {
-            if (Parts.Scenarios.TryGetValue("veyra.core/" + id, out ScenarioDefinition? scenario))
+            if (Parts.Scenarios.TryGetValue(Prefix + id, out ScenarioDefinition? scenario))
             {
                 result.Add(new ScenarioListing(id, scenario.Title, scenario.DifficultyBase));
+                included.Add(id);
             }
+        }
+
+        var extraIds = new System.Collections.Generic.List<string>();
+        foreach (string key in Parts.Scenarios.Keys)
+        {
+            if (key.StartsWith(Prefix, System.StringComparison.Ordinal))
+            {
+                string id = key[Prefix.Length..];
+                if (included.Add(id))
+                {
+                    extraIds.Add(id);
+                }
+            }
+        }
+
+        extraIds.Sort(System.StringComparer.Ordinal);
+        foreach (string id in extraIds)
+        {
+            ScenarioDefinition scenario = Parts.Scenarios[Prefix + id];
+            result.Add(new ScenarioListing(id, scenario.Title, scenario.DifficultyBase));
         }
 
         return result.ToImmutable();
