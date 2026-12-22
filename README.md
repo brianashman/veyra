@@ -188,4 +188,5 @@ $env:AVALONIA_TELEMETRY_OPTOUT = '1'
 ## License
 
 Veyra, including its built-in content, is available under the [MIT License](LICENSE). MITRE ATT&CK technique
-names are © The MITRE Corporation, and third-party packages keep their own licenses.
+names are © The MITRE Corporation. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) has MITRE's terms and the
+licenses of the third-party packages.

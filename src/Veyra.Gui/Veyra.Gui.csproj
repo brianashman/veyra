@@ -7,4 +7,9 @@
     <ProjectReference Include="../Veyra.Application/Veyra.Application.csproj" />
     <ProjectReference Include="../Veyra.Infrastructure/Veyra.Infrastructure.csproj" />
   </ItemGroup>
+
+  <!-- The license and the notices its terms require go wherever a build goes. -->
+  <ItemGroup>
+    <None Include="../../LICENSE;../../THIRD-PARTY-NOTICES.md" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
