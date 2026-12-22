@@ -9,6 +9,9 @@ public sealed partial class SimMachine
 
     /// <summary>Who belongs to which groups, besides the group named after them.</summary>
     public readonly Dictionary<string, HashSet<string>> Groups = new(StringComparer.Ordinal) { [Learner] = ["sudo"] };
+    public readonly Dictionary<string, bool> LockedUsers = new(StringComparer.Ordinal);
+    public readonly Dictionary<string, bool> ExpiredUsers = new(StringComparer.Ordinal);
+    public readonly Dictionary<string, string> UserShells = new(StringComparer.Ordinal);
     public bool TimerEnabled;
     public bool TimerActive;
     public bool BackupFailed;
@@ -88,6 +91,35 @@ public sealed partial class SimMachine
                 break;
             case OperationCatalog.BackupOwner:
                 (Files[BackupJob.Destination].Owner, Files[BackupJob.Destination].Group) = (a["owner"], a["owner"]);
+                break;
+            case OperationCatalog.InstallLabUser:
+                string labUser = a["user"];
+                string labGroup = a["group"];
+                NamedGroups.Add(labGroup);
+                Groups.TryAdd(labUser, []);
+                Groups[labUser].Add(labGroup);
+                LockedUsers[labUser] = false;
+                ExpiredUsers[labUser] = false;
+                UserShells[labUser] = LabUser.BashShell;
+                Put($"/home/{labUser}/.keep", "");
+                Files.Remove($"/home/{labUser}/.keep");
+                if (Files.TryGetValue($"/home/{labUser}", out SimFile? homeDir))
+                {
+                    (homeDir.Owner, homeDir.Group, homeDir.Mode) = (labUser, labUser, Octal("750"));
+                }
+                break;
+            case OperationCatalog.SetUserLocked:
+                LockedUsers[a["user"]] = a["locked"] == "true";
+                break;
+            case OperationCatalog.SetUserExpired:
+                ExpiredUsers[a["user"]] = a["expired"] == "true";
+                break;
+            case OperationCatalog.SetUserShell:
+                UserShells[a["user"]] = a["shell"];
+                break;
+            case OperationCatalog.SetLabUserGroup:
+                if (a["member"] == "true") Groups[a["user"]].Add(a["group"]);
+                else Groups[a["user"]].Remove(a["group"]);
                 break;
         }
     }

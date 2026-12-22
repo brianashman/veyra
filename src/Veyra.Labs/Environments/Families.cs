@@ -34,6 +34,16 @@ public static class BackupJob
     public const string OldData = "id,total\n1,95\n2,60\n";
 }
 
+/// <summary>Fixed names of the lab user account that the user-accounts problems break.</summary>
+public static class LabUser
+{
+    public const string Name = "labuser";
+    public const string Home = "/home/labuser";
+    public const string Group = "labops";
+    public const string BashShell = "/bin/bash";
+    public const string NoLoginShell = "/usr/sbin/nologin";
+}
+
 public static partial class OperationCatalog
 {
     public const string InstallShare = "install_shared_folder";
@@ -47,6 +57,11 @@ public static partial class OperationCatalog
     public const string TimerSchedule = "set_timer_schedule";
     public const string ScriptSource = "set_script_source";
     public const string BackupMode = "set_backup_mode";
+    public const string InstallLabUser = "install_lab_user";
+    public const string SetUserLocked = "set_user_locked";
+    public const string SetUserExpired = "set_user_expired";
+    public const string SetUserShell = "set_user_shell";
+    public const string SetLabUserGroup = "set_lab_user_group";
 
     private static bool ValidateFamily(StepSpec step)
     {
@@ -86,6 +101,27 @@ public static partial class OperationCatalog
                 break;
             case BackupMode:
                 Arg(step, "mode", BackupModePattern());
+                break;
+            case InstallLabUser:
+                Arg(step, "user", LabUserPattern());
+                Arg(step, "group", LabGroupPattern());
+                break;
+            case SetUserLocked:
+                Arg(step, "user", LabUserPattern());
+                Arg(step, "locked", BoolPattern());
+                break;
+            case SetUserExpired:
+                Arg(step, "user", LabUserPattern());
+                Arg(step, "expired", BoolPattern());
+                break;
+            case SetUserShell:
+                Arg(step, "user", LabUserPattern());
+                Arg(step, "shell", ShellPattern());
+                break;
+            case SetLabUserGroup:
+                Arg(step, "user", LabUserPattern());
+                Arg(step, "group", LabGroupPattern());
+                Arg(step, "member", BoolPattern());
                 break;
             default: return false;
         }
@@ -140,6 +176,17 @@ public static partial class OperationCatalog
                 Put(BackupJob.Script, SourceScript(a["data"], a["source"])),
                 $"systemctl start {BackupJob.Name}.service"),
             BackupMode => $"set -e\nchmod {a["mode"]} {BackupJob.Destination}",
+            InstallLabUser => string.Join('\n',
+                "set -e",
+                $"getent group {a["group"]} >/dev/null || groupadd {a["group"]}",
+                $"id {a["user"]} >/dev/null 2>&1 || useradd -m -s {LabUser.BashShell} {a["user"]}",
+                $"usermod -aG {a["group"]} {a["user"]}"),
+            SetUserLocked => $"set -e\npasswd {(a["locked"] == "true" ? "-l" : "-u")} {a["user"]}",
+            SetUserExpired => $"set -e\nchage -E {(a["expired"] == "true" ? "0" : "-1")} {a["user"]}",
+            SetUserShell => $"set -e\nusermod -s {a["shell"]} {a["user"]}",
+            SetLabUserGroup => a["member"] == "true"
+                ? $"set -e\nusermod -aG {a["group"]} {a["user"]}"
+                : $"gpasswd -d {a["user"]} {a["group"]} || true",
             _ => ProjectScript(step),
         };
     }
@@ -158,6 +205,9 @@ public static partial class OperationCatalog
     [GeneratedRegex(@"\A(orders|invoices|customers)\z")] private static partial Regex DataPattern();
     [GeneratedRegex(@"\A(644|755)\z")] private static partial Regex ScriptModePattern();
     [GeneratedRegex(@"\A(root|backupsvc)\z")] private static partial Regex BackupOwnerPattern();
+    [GeneratedRegex(@"\A[a-z_][a-z0-9_-]{0,31}\z")] private static partial Regex LabUserPattern();
+    [GeneratedRegex(@"\A[a-z_][a-z0-9_-]{0,31}\z")] private static partial Regex LabGroupPattern();
+    [GeneratedRegex(@"\A(/bin/bash|/usr/sbin/nologin)\z")] private static partial Regex ShellPattern();
 }
 
 public static partial class CheckCatalog
@@ -174,6 +224,10 @@ public static partial class CheckCatalog
         static bool Yes(string output) => output.Trim() == "yes";
         static string Mode(string output) => output.Trim();
 
+        string LabAccount() => check.Args.GetValueOrDefault("user", LabUser.Name) is var u && Regex.IsMatch(u, @"\A[a-z_][a-z0-9_-]{0,31}\z")
+            ? u : throw new InvalidDataException($"{check.Type} needs a valid user name.");
+        string LabGrp() => check.Args.GetValueOrDefault("group", LabUser.Group) is var g && Regex.IsMatch(g, @"\A[a-z_][a-z0-9_-]{0,31}\z")
+            ? g : throw new InvalidDataException($"{check.Type} needs a valid group name.");
         return check.Type switch
         {
             "user_can_read" => new($"sudo -u {Person()} bash -c '[ -r {TeamShare.File} ]' && echo yes", Yes),
@@ -190,6 +244,10 @@ public static partial class CheckCatalog
             "backup_current" => new($"cmp -s {BackupJob.Source(Data())} {BackupJob.Destination}/{Data()}.csv && echo yes", Yes),
             "backup_user" => new($"systemctl show -p User --value {BackupJob.Name}.service", o => o.Trim() == BackupJob.User),
             "backup_not_writable_by_all" => new($"stat -c %a {BackupJob.Destination}", o => Mode(o) is { Length: >= 3 } m && m[^1] is '0' or '1' or '4' or '5'),
+            "user_unlocked" => new($"passwd -S {LabAccount()}", o => o.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries) is [_, var status, ..] && status != "L"),
+            "user_not_expired" => new($"chage -l {LabAccount()}", o => o.Split('\n').Any(l => l.StartsWith("Account expires", StringComparison.Ordinal) && l.Contains("never", StringComparison.Ordinal))),
+            "user_shell_bash" => new($"getent passwd {LabAccount()}", o => o.Trim().Split(':') is { Length: >= 7 } parts && parts[6] == LabUser.BashShell),
+            "user_in_group" => new($"id -nG {LabAccount()}", o => o.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(LabGrp(), StringComparer.Ordinal)),
             _ => ProjectProbe(check),
         };
     }

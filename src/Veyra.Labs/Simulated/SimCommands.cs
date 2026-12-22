@@ -9,8 +9,8 @@ public sealed partial class SimCommands(SimMachine machine)
 {
     public static readonly string[] Names =
     [
-        "cat", "cd", "chgrp", "chmod", "chown", "clear", "curl", "echo", "exit", "getent", "gpasswd", "grep", "groups", "head",
-        "cmp", "cp", "groupadd", "help", "history", "hostname", "id", "journalctl", "ls", "mkdir", "nano", "ping", "ps", "pwd", "rm", "sed",
+        "cat", "cd", "chage", "chgrp", "chmod", "chown", "clear", "curl", "echo", "exit", "getent", "gpasswd", "grep", "groups", "head",
+        "cmp", "cp", "groupadd", "help", "history", "hostname", "id", "journalctl", "ls", "mkdir", "nano", "passwd", "ping", "ps", "pwd", "rm", "sed",
         "sha256sum", "ss", "stat", "sudo", "systemctl", "tail", "tee", "test", "touch", "useradd", "usermod", "whoami",
     ];
 
@@ -99,6 +99,10 @@ public sealed partial class SimCommands(SimMachine machine)
             case "help":
                 return new Result("Simulated shell. Available commands:\n  " + string.Join(' ', Names) +
                                   "\nPipes, >, >>, ; and && work. Edit files with: sudo nano FILE\n");
+            case "passwd":
+                return Passwd(rest, user);
+            case "chage":
+                return Chage(rest, user);
             case "whoami": return new Result(user + "\n");
             case "id":
                 var who = operands.FirstOrDefault() ?? user;

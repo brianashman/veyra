@@ -17,6 +17,20 @@ public sealed partial class SimCommands
         var add = true;
         if (command == "usermod" && args is ["-aG" or "-a", var g, var p]) (group, person) = (g, p);
         else if (command == "usermod" && args is ["-a", "-G", var g2, var p2]) (group, person) = (g2, p2);
+        else if (command == "usermod" && args is ["-s", var shell, var sp])
+        {
+            if (user != "root") return Fail("usermod: Permission denied.");
+            if (!machine.Groups.ContainsKey(sp)) return Fail($"usermod: user '{sp}' does not exist", 6);
+            machine.UserShells[sp] = shell;
+            return new Result("");
+        }
+        else if (command == "usermod" && args is ["-L" or "-U", var lp])
+        {
+            if (user != "root") return Fail("usermod: Permission denied.");
+            if (!machine.Groups.ContainsKey(lp)) return Fail($"usermod: user '{lp}' does not exist", 6);
+            machine.LockedUsers[lp] = args[0] == "-L";
+            return new Result("");
+        }
         else if (command == "gpasswd" && args is ["-a" or "-d", var p3, var g3]) (person, group, add) = (p3, g3, args[0] == "-a");
         if (person is null || group is null)
             return Fail(command == "usermod" ? "usage here: usermod -aG GROUP USER" : "usage: gpasswd -a|-d USER GROUP");
@@ -26,6 +40,42 @@ public sealed partial class SimCommands
         if (add) groups.Add(group);
         else if (!groups.Remove(group)) return Fail($"gpasswd: user '{person}' is not a member of '{group}'", 3);
         return new Result("");
+    }
+
+    private Result Passwd(List<string> args, string user)
+    {
+        if (args is ["-S", var target])
+        {
+            if (!machine.UserExists(target)) return Fail($"passwd: user '{target}' does not exist", 1);
+            bool locked = machine.LockedUsers.GetValueOrDefault(target);
+            return new Result($"{target} {(locked ? "L" : "P")} 2026-01-01 0 99999 7 -1\n");
+        }
+        if (args is ["-l" or "-u", var target2])
+        {
+            if (user != "root") return Fail("passwd: Permission denied.");
+            if (!machine.UserExists(target2)) return Fail($"passwd: user '{target2}' does not exist", 1);
+            machine.LockedUsers[target2] = args[0] == "-l";
+            return new Result("passwd: password changed.\n");
+        }
+        return Fail("usage: passwd -S|-l|-u USER");
+    }
+
+    private Result Chage(List<string> args, string user)
+    {
+        if (args is ["-l", var target])
+        {
+            if (!machine.UserExists(target)) return Fail($"chage: user '{target}' does not exist", 1);
+            bool expired = machine.ExpiredUsers.GetValueOrDefault(target);
+            return new Result($"Account expires\t\t\t\t\t: {(expired ? "Jan 01, 1970" : "never")}\n");
+        }
+        if (args is ["-E", var when, var target2])
+        {
+            if (user != "root") return Fail("chage: Permission denied.");
+            if (!machine.UserExists(target2)) return Fail($"chage: user '{target2}' does not exist", 1);
+            machine.ExpiredUsers[target2] = when == "0";
+            return new Result("");
+        }
+        return Fail("usage: chage -l|-E VALUE USER");
     }
 
     private Result Test(List<string> args, string user)
