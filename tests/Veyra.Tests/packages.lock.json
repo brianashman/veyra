@@ -322,6 +322,9 @@
           "Veyra.Replay": "[1.0.0, )"
         }
       },
+      "veyra.labs": {
+        "type": "Project"
+      },
       "veyra.replay": {
         "type": "Project",
         "dependencies": {
