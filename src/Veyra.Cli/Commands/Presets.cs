@@ -10,7 +10,7 @@ namespace Veyra.Cli.Commands;
 /// <summary>A named set of `generate` options. Options given on the command line always win over the preset.</summary>
 internal sealed record Preset(
     string Name,
-    string Audience,
+    string Purpose,
     string Description,
     string Scenario,
     int Employees,
@@ -30,13 +30,13 @@ internal static class PresetStore
 
     public static ImmutableArray<Preset> BuiltIn { get; } =
     [
-        Make("quick", "everyone", "Smallest run: one administrator session, finished in about a second", "admin-discovery-troubleshooting", 8, 3, 1, null, ["native:evtx-xml", "native:zeek-tsv", "native:syslog-file"], [], []),
-        Make("student", "students", "One investigation to solve alone; includes CSV files that open in a spreadsheet", "rdp-password-spray", 12, 7, 1, null, ["native:evtx-xml", "native:csv-flat", "native:zeek-tsv", "native:syslog-file"], [], []),
-        Make("lockouts", "students", "Beginner case: why does this account keep locking?", "stale-mobile-lockouts", 10, 5, 1, null, ["native:evtx-xml", "native:csv-flat", "native:zeek-tsv", "native:syslog-file"], [], []),
-        Make("classroom", "instructors", "Ready to hand out: builds a learner ZIP and an instructor ZIP", "rdp-password-spray", 25, 7, 3, null, ["native:evtx-xml", "native:csv-flat", "native:zeek-tsv", "native:syslog-file"], ["learner", "instructor"], []),
-        Make("homelab", "experimenters", "JSON lines with the richest logging, for loading into your own SIEM or scripts", "rdp-password-spray", 15, 7, 1, "verbose-lab", ["enriched:winlog-jsonl", "enriched:zeek-json", "enriched:syslog-file"], [], []),
-        Make("challenge", "advanced", "Harder: default Windows logging only, two weeks of noise and a longer attack", "rdp-password-spray", 40, 14, 3, "windows-default", ["native:evtx-xml", "native:zeek-tsv", "native:syslog-file"], [], ["nights=3"]),
-        Make("large", "advanced", "The largest supported run: 60 employees for 30 days (about 200 MB)", "rdp-password-spray", 60, 30, 3, null, ["native:evtx-xml", "native:zeek-tsv", "native:syslog-file"], [], []),
+        Make("minimal", "fastest run", "Smallest run: one administrator session, finished in about a second", "admin-discovery-troubleshooting", 8, 3, 1, null, ["native:evtx-xml", "native:zeek-tsv", "native:syslog-file"], [], []),
+        Make("password-spray", "sign-in case", "One sign-in investigation, a good first case; includes CSV files that open in a spreadsheet", "rdp-password-spray", 12, 7, 1, null, ["native:evtx-xml", "native:csv-flat", "native:zeek-tsv", "native:syslog-file"], [], []),
+        Make("account-lockouts", "lockout case", "Why does this account keep locking?", "stale-mobile-lockouts", 10, 5, 1, null, ["native:evtx-xml", "native:csv-flat", "native:zeek-tsv", "native:syslog-file"], [], []),
+        Make("handout-bundles", "ZIPs to share", "Builds a learner ZIP and an instructor ZIP", "rdp-password-spray", 25, 7, 3, null, ["native:evtx-xml", "native:csv-flat", "native:zeek-tsv", "native:syslog-file"], ["learner", "instructor"], []),
+        Make("siem-json", "log ingestion", "JSON lines with the richest logging, for loading into your own SIEM or scripts", "rdp-password-spray", 15, 7, 1, "verbose-lab", ["enriched:winlog-jsonl", "enriched:zeek-json", "enriched:syslog-file"], [], []),
+        Make("low-visibility", "limited logging", "Default Windows logging only, two weeks of noise and a longer attack", "rdp-password-spray", 40, 14, 3, "windows-default", ["native:evtx-xml", "native:zeek-tsv", "native:syslog-file"], [], ["nights=3"]),
+        Make("max-size", "largest run", "The largest supported run: 60 employees for 30 days (about 200 MB)", "rdp-password-spray", 60, 30, 3, null, ["native:evtx-xml", "native:zeek-tsv", "native:syslog-file"], [], []),
     ];
 
     public static bool IsValidName(string name) => name.Length is > 0 and <= 40 && name.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-') && name[0] != '-';
@@ -89,7 +89,7 @@ internal static class PresetStore
     {
         j.WriteStartObject();
         j.WriteString("name", p.Name);
-        j.WriteString("audience", p.Audience);
+        j.WriteString("purpose", p.Purpose);
         j.WriteString("description", p.Description);
         j.WriteString("scenario", p.Scenario);
         j.WriteNumber("employees", p.Employees);
@@ -112,8 +112,8 @@ internal static class PresetStore
         j.WriteEndObject();
     }
 
-    private static Preset Make(string name, string audience, string description, string scenario, int employees, int days, int warmUpDays, string? posture, ImmutableArray<string> exports, ImmutableArray<string> bundles, ImmutableArray<string> parameters)
-        => new(name, audience, description, scenario, employees, days, warmUpDays, posture, exports, bundles, parameters, null, true);
+    private static Preset Make(string name, string purpose, string description, string scenario, int employees, int days, int warmUpDays, string? posture, ImmutableArray<string> exports, ImmutableArray<string> bundles, ImmutableArray<string> parameters)
+        => new(name, purpose, description, scenario, employees, days, warmUpDays, posture, exports, bundles, parameters, null, true);
 
     private static void WriteList(Utf8JsonWriter j, string name, ImmutableArray<string> values)
     {
@@ -128,7 +128,7 @@ internal static class PresetStore
 
     private static Preset Read(JsonElement e) => new(
         e.GetProperty("name").GetString()!,
-        e.GetProperty("audience").GetString()!,
+        e.TryGetProperty("purpose", out JsonElement purpose) ? purpose.GetString()! : "saved",
         e.GetProperty("description").GetString()!,
         e.GetProperty("scenario").GetString()!,
         e.GetProperty("employees").GetInt32(),

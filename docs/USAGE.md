@@ -6,29 +6,29 @@ Linux/cloud sources, user content packs (`content install`, `--content` for runs
 ## Start here (students and experimenters)
 After building (section 1) or installing (section 9), two commands are enough:
 ```powershell
-veyra quickstart      # makes a small investigation (preset `student`) in about a second
+veyra quickstart      # makes a small investigation (preset `password-spray`) in about a second
 veyra study           # prints the briefing and the questions
 ```
-Work through the logs in the run's `exports` folder: `cd "$(veyra runs path)"`. The `student` preset includes CSV files that open in a spreadsheet.
+Work through the logs in the run's `exports` folder: `cd "$(veyra runs path)"`. The `password-spray` preset includes CSV files that open in a spreadsheet.
 Stuck: `veyra study --hints`. Finished: `veyra study --answers` (spoilers).
 
 **Presets** are ready-made settings, so you do not need to know the options:
 
-| Preset | For | Makes |
+| Preset | Purpose | Makes |
 |---|---|---|
-| `quick` | everyone | the smallest run: 8 people, 3 days |
-| `student` | students | one password-spray investigation, with CSV |
-| `lockouts` | students | a beginner case: why does this account keep locking? |
-| `classroom` | instructors | a run plus a learner ZIP and an instructor ZIP |
-| `homelab` | experimenters | JSON lines with verbose logging, for your own SIEM or scripts |
-| `challenge` | advanced | 40 people, 14 days, default Windows logging only |
-| `large` | advanced | 60 people, 30 days (about 200 MB) |
+| `minimal` | fastest run | the smallest run: 8 people, 3 days |
+| `password-spray` | sign-in case | one investigation, a good first case, with CSV |
+| `account-lockouts` | lockout case | why does this account keep locking? |
+| `handout-bundles` | ZIPs to share | a run plus a learner ZIP and an instructor ZIP |
+| `siem-json` | log ingestion | JSON lines with verbose logging, for your own SIEM or scripts |
+| `low-visibility` | limited logging | 40 people, 14 days, default Windows logging only |
+| `max-size` | largest run | 60 people, 30 days (about 200 MB) |
 
 ```powershell
 veyra preset list
-veyra preset show homelab                          # the full command it stands for
-veyra quickstart lockouts
-veyra generate --preset student --employees 20     # your options override the preset
+veyra preset show siem-json                        # the full command it stands for
+veyra quickstart account-lockouts
+veyra generate --preset password-spray --employees 20  # your options override the preset
 veyra preset save my-lab --description "My setup"  # save the settings of the last run
 veyra preset save my-lab-fixed --keep-seed         # also keep the seed: always the same data
 veyra preset delete my-lab

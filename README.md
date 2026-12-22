@@ -18,7 +18,7 @@ dotnet build Veyra.slnx -c Release
 Set-Alias veyra .\src\Veyra.Cli\bin\Release\net10.0\veyra.exe
 veyra quickstart      # makes a small investigation
 veyra study           # shows the briefing and questions
-veyra preset list     # settings for students, classrooms, home labs and more
+veyra preset list     # ready-made settings, by purpose
 ```
 
 You do not need a server, a SIEM or a large network. The [usage guide](docs/USAGE.md) covers the rest.

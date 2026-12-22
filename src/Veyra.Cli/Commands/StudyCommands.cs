@@ -17,7 +17,7 @@ internal static class StudyCommands
 {
     public static Command Quickstart(GlobalOptions globals, Func<RootCommand> root)
     {
-        var preset = new Argument<string>("preset") { Description = "Preset to use (see `veyra preset list`)", DefaultValueFactory = _ => "student" };
+        var preset = new Argument<string>("preset") { Description = "Preset to use (see `veyra preset list`)", DefaultValueFactory = _ => "password-spray" };
         var command = new Command("quickstart", "Make your first run with one command and see what to do next");
         command.Arguments.Add(preset);
         command.SetAction(result =>
@@ -214,17 +214,17 @@ internal static class StudyCommands
                 {
                     var table = new Table();
                     table.AddColumn(new TableColumn("Preset").NoWrap());
-                    table.AddColumn(new TableColumn("For").NoWrap());
+                    table.AddColumn(new TableColumn("Purpose").NoWrap());
                     table.AddColumn(new TableColumn("Size").NoWrap());
                     table.AddColumn("What you get");
                     foreach (Preset p in presets)
                     {
-                        table.AddRow(Text.Escape(p.Name), Text.Escape(p.Audience), $"{p.Employees} people, {p.Days} d", Text.Escape(p.Description));
+                        table.AddRow(Text.Escape(p.Name), Text.Escape(p.Purpose), $"{p.Employees} people, {p.Days} d", Text.Escape(p.Description));
                     }
 
                     ctx.Console.Write(table);
-                    CliContext.Line("Use one:  veyra generate --preset student");
-                    CliContext.Line("Change it: veyra generate --preset student --employees 20");
+                    CliContext.Line("Use one:  veyra generate --preset password-spray");
+                    CliContext.Line("Change it: veyra generate --preset password-spray --employees 20");
                 });
         });
         return command;
@@ -313,7 +313,7 @@ internal static class StudyCommands
             RunSpecification spec = SpecReader.Read(found.Value.Directory);
             var preset = new Preset(
                 wanted,
-                "you",
+                "saved",
                 result.GetValue(description) is { Length: > 0 } text ? text : "Saved from " + found.Value.Entry.Folder,
                 spec.ScenarioId,
                 spec.Employees,

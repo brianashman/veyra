@@ -18,7 +18,7 @@ CI run 50907240358 on commit a358d72 (421 tests): all 6 jobs green; the previous
 - 424 tests pass locally on Windows, and the commands were tried on a win-x64 AOT binary. Not yet run in CI.
 - Known defects found while testing, not fixed:
   - `stale-mobile-lockouts` with `windows-default` always fails SCH-04 (6 of 6 seeds). The check hardcodes "at least 4 sources" and this combination yields 3, although the scenario lists the posture as supported.
-  - `briefing.md` always lists `windows.sysmon` as a source, although `windows-default` does not deploy Sysmon. This affects the `challenge` preset.
+  - `briefing.md` always lists `windows.sysmon` as a source, although `windows-default` does not deploy Sysmon. This affects the `low-visibility` preset.
 
 ## What changed in this milestone (content system)
 
