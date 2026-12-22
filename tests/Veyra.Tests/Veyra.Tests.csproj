@@ -10,6 +10,7 @@
     <ProjectReference Include="../../src/Veyra.Replay/Veyra.Replay.csproj" />
     <ProjectReference Include="../../src/Veyra.Application/Veyra.Application.csproj" />
     <ProjectReference Include="../../src/Veyra.Infrastructure/Veyra.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/Veyra.Labs/Veyra.Labs.csproj" />
     <ProjectReference Include="../../src/Veyra.Cli/Veyra.Cli.csproj" />
     <ProjectReference Include="../../src/Veyra.Gui/Veyra.Gui.csproj" />
   </ItemGroup>

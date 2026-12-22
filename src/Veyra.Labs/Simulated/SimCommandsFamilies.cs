@@ -1,0 +1,149 @@
+using Veyra.Labs.Environments;
+
+namespace Veyra.Labs.Simulated;
+
+/// <summary>Commands for people, groups and the backup timer.</summary>
+public sealed partial class SimCommands
+{
+    private static int Number(string name) => name switch
+    {
+        "root" => 0, "sudo" => 27, LabService.User => 998, BackupJob.User => 997, SimMachine.Learner => 1000,
+        TeamShare.Group => 1100, _ => 1001 + Math.Max(0, Array.IndexOf(TeamShare.People, name)),
+    };
+
+    private Result Membership(string command, List<string> args, string user)
+    {
+        string? person = null, group = null;
+        var add = true;
+        if (command == "usermod" && args is ["-aG" or "-a", var g, var p]) (group, person) = (g, p);
+        else if (command == "usermod" && args is ["-a", "-G", var g2, var p2]) (group, person) = (g2, p2);
+        else if (command == "gpasswd" && args is ["-a" or "-d", var p3, var g3]) (person, group, add) = (p3, g3, args[0] == "-a");
+        if (person is null || group is null)
+            return Fail(command == "usermod" ? "usage here: usermod -aG GROUP USER" : "usage: gpasswd -a|-d USER GROUP");
+        if (user != "root") return Fail($"{command}: Permission denied.");
+        if (!machine.Groups.TryGetValue(person, out var groups)) return Fail($"{command}: user '{person}' does not exist", 6);
+        if (!machine.GroupExists(group)) return Fail($"{command}: group '{group}' does not exist", 6);
+        if (add) groups.Add(group);
+        else if (!groups.Remove(group)) return Fail($"gpasswd: user '{person}' is not a member of '{group}'", 3);
+        return new Result("");
+    }
+
+    private Result Test(List<string> args, string user)
+    {
+        if (args is not [var flag, var target] || flag is not ("-r" or "-w" or "-x" or "-e" or "-f" or "-d"))
+            return Fail("usage: test -r|-w|-x|-e|-f|-d PATH", 2);
+        var path = Full(target);
+        if (!machine.Files.TryGetValue(path, out var file) || !Reachable(path, user)) return new Result("", 1);
+        var ok = flag switch
+        {
+            "-r" => machine.Allows(file, user, 4),
+            "-w" => machine.Allows(file, user, 2),
+            // Even root can only run a file that has an execute bit.
+            "-x" => machine.Allows(file, user, 1) && (file.IsDirectory || (file.Mode & 0b001_001_001) != 0),
+            "-f" => !file.IsDirectory,
+            "-d" => file.IsDirectory,
+            _ => true,
+        };
+        return new Result("", ok ? 0 : 1);
+    }
+
+    private Result Compare(List<string> operands, List<string> flags, string user)
+    {
+        if (operands.Count != 2) return Fail("usage: cmp [-s] FILE1 FILE2", 2);
+        var contents = new string[2];
+        for (var i = 0; i < 2; i++)
+        {
+            var path = Full(operands[i]);
+            if (!machine.Files.TryGetValue(path, out var file) || file.IsDirectory) return Fail($"cmp: {operands[i]}: No such file or directory", 2);
+            if (!Reachable(path, user) || !machine.Allows(file, user, 4)) return Fail($"cmp: {operands[i]}: Permission denied", 2);
+            contents[i] = file.Content;
+        }
+        if (contents[0] == contents[1]) return new Result("");
+        return new Result(flags.Contains("-s") ? "" : $"{operands[0]} {operands[1]} differ\n", 1);
+    }
+
+    private Result Touch(List<string> operands, string user)
+    {
+        foreach (var name in operands)
+        {
+            var path = Full(name);
+            if (machine.Files.ContainsKey(path)) continue;
+            if (Write(path, "", user) is { } why) return Fail($"touch: cannot touch '{name}': {why}");
+        }
+        return new Result("");
+    }
+
+    private Result Remove(List<string> operands, string user, bool force)
+    {
+        foreach (var name in operands)
+        {
+            var path = Full(name);
+            if (!machine.Files.TryGetValue(path, out var file))
+            {
+                if (force) continue;
+                return Fail($"rm: cannot remove '{name}': No such file or directory");
+            }
+            if (file.IsDirectory) return Fail($"rm: cannot remove '{name}': Is a directory");
+            if (!Reachable(path, user) || !machine.Allows(machine.Files[Parent(path)], user, 2)) return Fail($"rm: cannot remove '{name}': Permission denied");
+            machine.Files.Remove(path);
+        }
+        return new Result("");
+    }
+
+    /// <summary>systemctl for the backup job, or null when the command is about something else.</summary>
+    private Result? BackupUnit(List<string> operands, List<string> flags, List<string> args, string user)
+    {
+        if (!machine.Files.ContainsKey(BackupJob.TimerPath)) return null;
+        var verb = operands[0];
+        var next = machine.Files[BackupJob.TimerPath].Content.Contains("*-*-01 ")
+            ? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1) : DateTime.Today.AddDays(1);
+        if (verb == "list-timers")
+            return new Result(machine.TimerActive
+                ? $"NEXT                        UNIT                ACTIVATES\n{next.AddHours(2):ddd yyyy-MM-dd HH:mm:ss}     veyra-backup.timer  veyra-backup.service\n\n1 timers listed.\n"
+                : "0 timers listed.\n");
+        if ((verb == "--failed" || verb == "list-units" || flags.Contains("--failed")) && machine.BackupFailed && !machine.Failed)
+            return new Result("● veyra-backup.service loaded failed failed Nightly data backup\n");
+        var unit = operands.Skip(1).FirstOrDefault(o => o.StartsWith(BackupJob.Name, StringComparison.Ordinal));
+        if (unit is null) return null;
+        var timer = unit.EndsWith(".timer", StringComparison.Ordinal);
+        if (unit is not (BackupJob.Name or BackupJob.Name + ".service" or BackupJob.Name + ".timer")) return Fail($"Unit {unit} could not be found.", 4);
+        if (verb is "start" or "stop" or "restart" or "enable" or "disable" && user != "root")
+            return Fail($"Failed to {verb} {unit}: Interactive authentication required.");
+        var path = timer ? BackupJob.TimerPath : BackupJob.ServicePath;
+        switch (verb)
+        {
+            case "start" or "restart" when timer: machine.TimerActive = true; return new Result("");
+            case "start" or "restart":
+                return machine.RunBackup() ? new Result("")
+                    : Fail("Job for veyra-backup.service failed because the control process exited with error code.");
+            case "stop":
+                if (timer) machine.TimerActive = false;
+                return new Result("");
+            case "enable" or "disable":
+                if (!timer) return Fail("The unit files have no installation config. The timer is what gets enabled.");
+                machine.TimerEnabled = verb == "enable";
+                if (flags.Contains("--now")) machine.TimerActive = machine.TimerEnabled;
+                return new Result(machine.TimerEnabled
+                    ? $"Created symlink /etc/systemd/system/timers.target.wants/{unit} → {path}.\n"
+                    : $"Removed \"/etc/systemd/system/timers.target.wants/{unit}\".\n");
+            case "is-active":
+                var state = timer ? machine.TimerActive ? "active" : "inactive" : machine.BackupFailed ? "failed" : "inactive";
+                return new Result(state + "\n", state == "active" ? 0 : 3);
+            case "is-enabled":
+                if (!timer) return new Result("static\n");
+                return new Result(machine.TimerEnabled ? "enabled\n" : "disabled\n", machine.TimerEnabled ? 0 : 1);
+            case "cat": return new Result($"# {path}\n{machine.Files[path].Content}");
+            case "show" when args.Contains("-p"):
+                return new Result(args.Contains("--value") ? BackupJob.User + "\n" : $"User={BackupJob.User}\n");
+            case "status":
+                var active = timer
+                    ? machine.TimerActive ? "active (waiting)" : "inactive (dead)"
+                    : machine.BackupFailed ? "failed (Result: exit-code)" : "inactive (dead)";
+                var loaded = timer ? $"{path}; {(machine.TimerEnabled ? "enabled" : "disabled")}" : $"{path}; static";
+                var recent = timer ? "" : "\n" + Join(machine.Journal.Where(l => l.Contains(BackupJob.Name)).TakeLast(5));
+                return new Result($"{(timer && machine.TimerActive ? "●" : "○")} {(timer ? unit : BackupJob.Name + ".service")}\n     Loaded: loaded ({loaded})\n     Active: {active}\n{recent}",
+                    timer && machine.TimerActive ? 0 : 3);
+            default: return Fail($"Unknown command verb {verb}.");
+        }
+    }
+}

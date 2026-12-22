@@ -4,6 +4,7 @@
     <Nullable>enable</Nullable>
     <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
     <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <VeyraTracksPublicApi>false</VeyraTracksPublicApi>
     <VeyraIsDeterministic>false</VeyraIsDeterministic>
   </PropertyGroup>
