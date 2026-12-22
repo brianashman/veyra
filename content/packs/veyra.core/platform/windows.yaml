@@ -26,6 +26,9 @@ spec:
     - { key: systeminfo, path: 'C:\Windows\System32\systeminfo.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: System Information, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: sysinfo.exe }
     - { key: quser, path: 'C:\Windows\System32\quser.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: Query User Utility, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: quser.exe }
     - { key: ping, path: 'C:\Windows\System32\PING.EXE', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: TCP/IP Ping Command, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: ping.exe }
+    - { key: schtasks, path: 'C:\Windows\System32\schtasks.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: Task Scheduler Configuration Tool, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: schtasks.exe }
+    - { key: sc, path: 'C:\Windows\System32\sc.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: Service Control Manager Configuration Tool, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: sc.exe }
+    - { key: wevtutil, path: 'C:\Windows\System32\wevtutil.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: Eventing Command Line Utility, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: wevtutil.exe }
     - { key: taskmgr, path: 'C:\Windows\System32\Taskmgr.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: Task Manager, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: Taskmgr.exe }
     - { key: mmc, path: 'C:\Windows\System32\mmc.exe', fileVersion: '10.0.22621.1 (WinBuild.160101.0800)', description: Microsoft Management Console, product: 'Microsoft® Windows® Operating System', company: Microsoft Corporation, originalFileName: MMC.EXE }
     - { key: chrome, path: 'C:\Program Files\Google\Chrome\Application\chrome.exe', fileVersion: 124.0.6367.119, description: Google Chrome, product: Google Chrome, company: Google LLC, originalFileName: chrome.exe }
@@ -36,5 +39,5 @@ spec:
     - { parent: winlogon, children: [userinit] }
     - { parent: userinit, children: [explorer] }
     - { parent: explorer, children: [cmd, chrome, outlook, excel, winword, taskmgr, mmc] }
-    - { parent: cmd, children: [whoami, ipconfig, hostname, nltest, net, nslookup, ping, systeminfo, quser] }
+    - { parent: cmd, children: [whoami, ipconfig, hostname, nltest, net, nslookup, ping, systeminfo, quser, schtasks, sc, wevtutil] }
     - { parent: net, children: [net1] }

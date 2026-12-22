@@ -1,0 +1,143 @@
+apiVersion: veyra/v1
+kind: Scenario
+metadata:
+  id: veyra.core/intruder-stays
+  version: 1.0.0
+  title: Overnight remote desktop logon with persistence and log clearing
+  summary: >-
+    An external actor signs in over an exposed remote desktop port between 01:00 and 04:00 local time, runs discovery
+    commands, creates a scheduled task for persistence, and clears an event log.
+  tags: [initial-access, discovery, persistence, defense-evasion, windows, active-directory]
+spec:
+  family: password-spraying
+  benignTwin: veyra.core/admin-discovery-troubleshooting
+  difficulty:
+    base: 3
+    factors: [noise, sensorPosture, windowLength]
+  objectives:
+    - Identify an unauthorized overnight remote desktop logon without preceding failed-logon volume.
+    - Recognize persistence via scheduled task creation and defense evasion via event log clearing.
+  narrative:
+    briefing: >-
+      Monitoring flagged unusual process activity on the remote desktop server during the night. Review the logs and
+      determine who connected, from where, and what actions they took.
+    background: >-
+      An IT contractor forwarded the remote desktop port to the office server months ago. An external actor with a
+      stolen password connects between 01:00 and 04:00 local time, runs discovery commands, registers a harmless
+      placeholder scheduled task, and clears an event log before disconnecting.
+  attack:
+    version: "18"
+  compatibility:
+    blueprints: [veyra.core/small-business]
+    sensorPostures:
+      supported: [windows-default, baseline-recommended, verbose-lab]
+      recommended: baseline-recommended
+  bindings:
+    target:
+      select: host
+      where: { roles: { contains: RemoteDesktopHost } }
+      pick: { count: 1 }
+    victim:
+      select: account
+      where:
+        kind: User
+        enabled: true
+        administrator: false
+        owner: { exists: true }
+        password: { strength: { in: [KnownWeak, Weak] } }
+        entitlements: { contains: { userRight: SeRemoteInteractiveLogonRight, on: "binding:target" } }
+      pick: { count: 1 }
+      fallback:
+        select: account
+        where:
+          kind: User
+          enabled: true
+          administrator: false
+          owner: { exists: true }
+          entitlements: { contains: { userRight: SeRemoteInteractiveLogonRight, on: "binding:target" } }
+        pick: { count: 1 }
+        then: m-weak-password
+    attacker:
+      external:
+        kind: adversary
+        infrastructure: { addressFrom: synthetic-internet, hosting: vps, addresses: 1 }
+        clientProfile: rdp-spray-tool-a
+  worldModifications:
+    - id: m-expose-rdp
+      when: { before: warmUp, effectiveFrom: { anchor: window.start, offset: "-P240D" } }
+      change:
+        natPortForward:
+          device: { edgeOf: "binding:target" }
+          externalPort: 3389
+          internal: { host: "binding:target", port: 3389 }
+          createdBy: { externalParty: it-contractor }
+      misconfiguration: net.rdp-exposed-to-internet
+    - id: m-weak-password
+      when: { before: warmUp, effectiveFrom: { anchor: window.start, offset: "-P60D" } }
+      appliesIf: { bindingUsedFallback: victim }
+      change:
+        password: { account: "binding:victim", strength: KnownWeak, patternFamily: SeasonYear }
+      misconfiguration: identity.weak-password-pattern
+  timeline:
+    - id: initial-access
+      activity: adversary.remote-session.rdp
+      actor: "binding:attacker"
+      at: { day: 1, local: { between: ["01:00", "04:00"] } }
+      with:
+        target: "binding:target"
+        credential: "binding:victim"
+        sessionLength: { dist: lognormal, median: PT18M, sigma: 0.5 }
+      attack: [T1133, T1078.002, T1021.001]
+    - id: discovery
+      activity: adversary.discovery.commands
+      actor: "binding:attacker"
+      at:
+        after: "step:initial-access"
+        delay: { dist: lognormal, median: PT50S, sigma: 0.4 }
+      within: "step:initial-access"
+      with:
+        target: "binding:target"
+        account: "binding:victim"
+        shell: cmd
+        commands:
+          - { tool: whoami, args: "/all" }
+          - { tool: quser }
+          - { tool: net, args: "user /domain" }
+          - { tool: ipconfig, args: "/all" }
+          - { tool: schtasks, args: "/create /tn ExampleCheck /tr C:\\Temp\\example-check.cmd /sc daily /st 03:00" }
+          - { tool: wevtutil, args: "cl ExampleLog" }
+        thinkTime: { dist: lognormal, median: PT12S, sigma: 0.7 }
+      attack: [T1033, T1087.002, T1016]
+  expectations:
+    - id: e-remote-logon
+      step: initial-access
+      source: windows.security
+      host: "binding:target"
+      match: { eventId: 4624, fields: { LogonType: "10", IpAddress: "{{ bindings.attacker.address }}" } }
+      count: { eq: 1 }
+      required: true
+    - id: e-rdp-session
+      step: initial-access
+      source: windows.terminalservices
+      host: "binding:target"
+      match: { eventId: 21 }
+      count: { eq: 1 }
+    - id: e-discovery-processes
+      step: discovery
+      source: windows.sysmon
+      host: "binding:target"
+      match: { eventId: 1, fields: { OriginalFileName: { in: [whoami.exe, quser.exe, net.exe, net1.exe, ipconfig.exe, schtasks.exe, wevtutil.exe] } } }
+      count: { gte: 6 }
+  detections:
+    - id: d-discovery-burst
+      title: Several discovery utilities started from one session within minutes
+      techniques: [T1033, T1087.002, T1016]
+      sources: [windows.sysmon, windows.security]
+      match: { processStart: { originalFileName: { in: [whoami.exe, net.exe, quser.exe, ipconfig.exe, schtasks.exe, wevtutil.exe] } } }
+      aggregate: { groupBy: [host, logonSession], window: PT10M, count: { gte: 3 } }
+      expect: { hits: { gte: 1 } }
+  tests:
+    - blueprint: veyra.core/small-business
+      seeds: [101, 202]
+      window: P7D
+      postures: [windows-default, baseline-recommended, verbose-lab]

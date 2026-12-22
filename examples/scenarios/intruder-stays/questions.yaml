@@ -1,0 +1,25 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/intruder-stays/questions
+  scenario: veyra.core/intruder-stays
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-compromised-account
+      prompt: Which account was used for the overnight remote desktop session?
+      answer: { type: account, ref: compromisedAccount, accept: [samAccountName, downLevelLogonName, userPrincipalName] }
+      hints:
+        - { level: 1, text: Look for a successful logon type 10 event from an external address. }
+    - id: q-operator-address
+      prompt: From which external IP address did the session originate?
+      answer: { type: ipAddress, ref: operatorAddress }
+    - id: q-persistence
+      prompt: What follow-on action did the operator take to maintain access?
+      answer:
+        type: singleChoice
+        ref: persistenceAction
+        options:
+          - { id: task, text: Created a scheduled task with schtasks.exe }
+          - { id: svc, text: Installed a new kernel driver }
+          - { id: share, text: Mounted an external file share }

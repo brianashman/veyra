@@ -1,0 +1,19 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/intruder-stays/answer-key
+  scenario: veyra.core/intruder-stays
+spec:
+  answers:
+    compromisedAccount: { account: "binding:victim" }
+    operatorAddress: { value: "{{ bindings.attacker.address }}" }
+    persistenceAction:
+      choice: task
+      evidence: { expectation: e-discovery-processes, select: last }
+      explanation: "The session created a scheduled task using schtasks.exe and attempted to clear ExampleLog using wevtutil.exe."
+  timeline:
+    include: [initial-access, discovery]
+    granularity: step
+  instructorNotes: >-
+    Use process creation telemetry to spot schtasks.exe and wevtutil.exe alongside discovery utilities in the same
+    remote desktop session.
