@@ -69,4 +69,27 @@ public sealed class InvestigationLibraryTests
             second.Records[i].Fields.Should().Equal(first.Records[i].Fields);
         }
     }
+
+    [Fact]
+    [Trait("Category", "Application")]
+    [Trait("Speed", "Medium")]
+    public void Generate_PopulatesMaliciousRecordIdsAndSteps()
+    {
+        var sprayRequest = new InvestigationRequest(ScenarioIds.RdpPasswordSpray, Seed: 42, Days: 5, Employees: 10);
+        Investigation spray = InvestigationLibrary.Generate(sprayRequest, TestContext.Current.CancellationToken);
+
+        spray.MaliciousRecordIds.Should().NotBeEmpty();
+        spray.Steps.Length.Should().BeGreaterThanOrEqualTo(3);
+
+        var sprayRecordIds = spray.Records.Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (string maliciousId in spray.MaliciousRecordIds)
+        {
+            sprayRecordIds.Should().Contain(maliciousId);
+        }
+
+        var adminRequest = new InvestigationRequest(ScenarioIds.AdminDiscovery, Seed: 42, Days: 5, Employees: 10);
+        Investigation admin = InvestigationLibrary.Generate(adminRequest, TestContext.Current.CancellationToken);
+
+        admin.MaliciousRecordIds.Should().BeEmpty();
+    }
 }

@@ -74,6 +74,21 @@ public sealed record InvestigationRecord(
     int EventId,
     ImmutableArray<InvestigationField> Fields);
 
+/// <summary>A timeline step from a generated investigation scenario.</summary>
+/// <param name="Id">Step identifier.</param>
+/// <param name="Label">Ground-truth label (Benign, BenignSuspicious or Malicious).</param>
+/// <param name="Start">Start of the step (UTC, ISO 8601).</param>
+/// <param name="End">End of the step (UTC, ISO 8601).</param>
+/// <param name="Outcome">Outcome name, or <c>skipped</c>.</param>
+/// <param name="Attack">ATT&amp;CK technique identifiers.</param>
+public sealed record InvestigationStep(
+    string Id,
+    string Label,
+    string Start,
+    string End,
+    string Outcome,
+    ImmutableArray<string> Attack);
+
 /// <summary>A generated investigation bundle without record-level provenance.</summary>
 /// <param name="Briefing">Learner briefing text.</param>
 /// <param name="Organization">Generated organization name.</param>
@@ -97,7 +112,17 @@ public sealed record Investigation(
     string Background,
     ImmutableArray<string> Objectives,
     ImmutableArray<InvestigationQuestion> Questions,
-    ImmutableArray<InvestigationRecord> Records);
+    ImmutableArray<InvestigationRecord> Records)
+{
+    /// <summary>Gets identifiers of records whose provenance label is <see cref="CausalLabel.Malicious"/>.</summary>
+    public ImmutableArray<string> MaliciousRecordIds { get; init; } = [];
+
+    /// <summary>Gets identifiers of records whose provenance label is <see cref="CausalLabel.BenignSuspicious"/>.</summary>
+    public ImmutableArray<string> SuspiciousRecordIds { get; init; } = [];
+
+    /// <summary>Gets the scenario timeline steps.</summary>
+    public ImmutableArray<InvestigationStep> Steps { get; init; } = [];
+}
 
 /// <summary>Public entry point for listing scenarios and generating investigations.</summary>
 public static class InvestigationLibrary
@@ -187,7 +212,12 @@ public static class InvestigationLibrary
             Background: report.Background,
             Objectives: report.Objectives,
             Questions: questions.ToImmutable(),
-            Records: records);
+            Records: records)
+        {
+            MaliciousRecordIds = [.. collector.MaliciousRecordIds],
+            SuspiciousRecordIds = [.. collector.SuspiciousRecordIds],
+            Steps = [.. report.Steps.Select(s => new InvestigationStep(s.Id, s.Label, s.Start, s.End, s.Outcome, s.Attack))],
+        };
     }
 
     private static string FormatInstant(SimInstant instant) =>
@@ -201,6 +231,10 @@ public static class InvestigationLibrary
     {
         public List<InvestigationRecord> Records { get; } = [];
 
+        public List<string> MaliciousRecordIds { get; } = [];
+
+        public List<string> SuspiciousRecordIds { get; } = [];
+
         public void DeclareSink(SinkInfo sink)
         {
         }
@@ -208,6 +242,14 @@ public static class InvestigationLibrary
         public void Write(SinkInfo sink, SequencedRecord<TelemetryRecord> record, ProvenanceEntry provenance)
         {
             string id = record.Id.ToString();
+            if (provenance.Label == CausalLabel.Malicious)
+            {
+                MaliciousRecordIds.Add(id);
+            }
+            else if (provenance.Label == CausalLabel.BenignSuspicious)
+            {
+                SuspiciousRecordIds.Add(id);
+            }
             string time = FormatInstant(record.Record.Timestamp);
             string source = record.Record.Source;
             string host = sink.Host;

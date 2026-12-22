@@ -267,3 +267,31 @@ Veyra.Application.Investigations.InvestigationPack
 Veyra.Application.Investigations.InvestigationPack.Generate(Veyra.Application.Investigations.InvestigationRequest! request, System.Threading.CancellationToken cancellation = default(System.Threading.CancellationToken)) -> Veyra.Application.Investigations.Investigation!
 Veyra.Application.Investigations.InvestigationPack.ListScenarios() -> System.Collections.Immutable.ImmutableArray<Veyra.Core.Definitions.ScenarioListing!>
 static Veyra.Application.Investigations.InvestigationPack.Load(string! scenarioFolder) -> Veyra.Application.Investigations.InvestigationPack!
+Veyra.Application.Investigations.Investigation.MaliciousRecordIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Application.Investigations.Investigation.MaliciousRecordIds.init -> void
+Veyra.Application.Investigations.Investigation.Steps.get -> System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationStep!>
+Veyra.Application.Investigations.Investigation.Steps.init -> void
+Veyra.Application.Investigations.Investigation.SuspiciousRecordIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Application.Investigations.Investigation.SuspiciousRecordIds.init -> void
+Veyra.Application.Investigations.InvestigationStep
+Veyra.Application.Investigations.InvestigationStep.<Clone>$() -> Veyra.Application.Investigations.InvestigationStep!
+Veyra.Application.Investigations.InvestigationStep.Attack.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Application.Investigations.InvestigationStep.Attack.init -> void
+Veyra.Application.Investigations.InvestigationStep.Deconstruct(out string! Id, out string! Label, out string! Start, out string! End, out string! Outcome, out System.Collections.Immutable.ImmutableArray<string!> Attack) -> void
+Veyra.Application.Investigations.InvestigationStep.End.get -> string!
+Veyra.Application.Investigations.InvestigationStep.End.init -> void
+Veyra.Application.Investigations.InvestigationStep.Equals(Veyra.Application.Investigations.InvestigationStep? other) -> bool
+Veyra.Application.Investigations.InvestigationStep.Id.get -> string!
+Veyra.Application.Investigations.InvestigationStep.Id.init -> void
+Veyra.Application.Investigations.InvestigationStep.InvestigationStep(string! Id, string! Label, string! Start, string! End, string! Outcome, System.Collections.Immutable.ImmutableArray<string!> Attack) -> void
+Veyra.Application.Investigations.InvestigationStep.Label.get -> string!
+Veyra.Application.Investigations.InvestigationStep.Label.init -> void
+Veyra.Application.Investigations.InvestigationStep.Outcome.get -> string!
+Veyra.Application.Investigations.InvestigationStep.Outcome.init -> void
+Veyra.Application.Investigations.InvestigationStep.Start.get -> string!
+Veyra.Application.Investigations.InvestigationStep.Start.init -> void
+override Veyra.Application.Investigations.InvestigationStep.Equals(object? obj) -> bool
+override Veyra.Application.Investigations.InvestigationStep.GetHashCode() -> int
+override Veyra.Application.Investigations.InvestigationStep.ToString() -> string!
+static Veyra.Application.Investigations.InvestigationStep.operator !=(Veyra.Application.Investigations.InvestigationStep? left, Veyra.Application.Investigations.InvestigationStep? right) -> bool
+static Veyra.Application.Investigations.InvestigationStep.operator ==(Veyra.Application.Investigations.InvestigationStep? left, Veyra.Application.Investigations.InvestigationStep? right) -> bool
