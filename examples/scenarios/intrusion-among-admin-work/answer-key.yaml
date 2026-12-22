@@ -1,0 +1,20 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/intrusion-among-admin-work/answer-key
+  scenario: veyra.core/intrusion-among-admin-work
+spec:
+  answers:
+    compromisedAccount: { account: "binding:victim" }
+    attackerAddress: { value: "{{ bindings.attacker.address }}" }
+    operatorAddress: { value: "{{ bindings.attacker.secondaryAddress }}" }
+    hostileCommands:
+      choice: external
+      evidence: { expectation: e-discovery-processes, select: first }
+      explanation: "The hostile discovery commands ran in the overnight session from {{ bindings.attacker.secondaryAddress }} under {{ bindings.victim.samAccountName }}, whereas the daytime session came from {{ bindings.source.name }}."
+  timeline:
+    include: [spray, initial-access, discovery, admin-session, admin-discovery]
+    granularity: step
+  instructorNotes: >-
+    Both sessions execute similar discovery utilities. Correlate logon type 10 source addresses, timing, and the
+    preceding external password spray to distinguish the intrusion from routine administrator troubleshooting.

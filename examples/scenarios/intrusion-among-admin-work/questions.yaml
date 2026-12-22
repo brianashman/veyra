@@ -1,0 +1,29 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/intrusion-among-admin-work/questions
+  scenario: veyra.core/intrusion-among-admin-work
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-compromised-account
+      prompt: Which account was broken into?
+      answer: { type: account, ref: compromisedAccount, accept: [samAccountName, downLevelLogonName, userPrincipalName] }
+      hints:
+        - { level: 1, text: Look for a successful remote interactive logon from an external IP address. }
+    - id: q-attacker-address
+      prompt: From which address did the password spray originate?
+      answer: { type: ipAddress, ref: attackerAddress }
+      hints:
+        - { level: 1, text: Filter the remote desktop server's Security log to event 4625 and group by IpAddress. }
+    - id: q-operator-address
+      prompt: From which address did the interactive break-in session connect?
+      answer: { type: ipAddress, ref: operatorAddress }
+    - id: q-hostile-commands
+      prompt: Which of the two sets of discovery commands was hostile?
+      answer:
+        type: singleChoice
+        ref: hostileCommands
+        options:
+          - { id: admin, text: "The daytime session originating from the administrator's workstation" }
+          - { id: external, text: "The overnight session originating from the external IP address" }

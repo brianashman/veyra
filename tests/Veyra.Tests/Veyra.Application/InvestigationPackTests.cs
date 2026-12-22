@@ -95,7 +95,8 @@ public sealed class InvestigationPackTests
         var pack = InvestigationPack.Load(examplesFolder);
         ImmutableArray<ScenarioListing> scenarios = pack.ListScenarios();
 
-        scenarios.Should().HaveCount(4);
+        int exampleCount = Directory.GetDirectories(examplesFolder).Length;
+        scenarios.Should().HaveCount(3 + exampleCount);
         scenarios.Select(s => s.Id).Should().Contain("after-hours-maintenance");
 
         var request = new InvestigationRequest("after-hours-maintenance", Seed: 42, Days: 5, Employees: 10);
@@ -109,6 +110,25 @@ public sealed class InvestigationPackTests
             {
                 recordIds.Should().Contain(evidenceId);
             }
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Application")]
+    [Trait("Speed", "Slow")]
+    public void Load_ExamplesScenarios_IntrusionAmongAdminWork_Seeds1To20HaveMaliciousAndSuspiciousRecords()
+    {
+        string repoRoot = FindRepoRoot();
+        string examplesFolder = Path.Combine(repoRoot, "examples", "scenarios");
+        var pack = InvestigationPack.Load(examplesFolder);
+
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var request = new InvestigationRequest("intrusion-among-admin-work", Seed: seed, Days: 7, Employees: 12);
+            Investigation investigation = pack.Generate(request, TestContext.Current.CancellationToken);
+
+            investigation.MaliciousRecordIds.Should().NotBeEmpty($"seed {seed} should produce malicious records");
+            investigation.SuspiciousRecordIds.Should().NotBeEmpty($"seed {seed} should produce suspicious records");
         }
     }
 
