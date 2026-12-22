@@ -132,6 +132,27 @@ public sealed class InvestigationPackTests
         }
     }
 
+    [Theory]
+    [InlineData("spray-that-failed")]
+    [InlineData("stolen-password")]
+    [Trait("Category", "Application")]
+    [Trait("Speed", "Slow")]
+    public void Load_ExamplesScenarios_Seeds1To20Generate(string scenarioId)
+    {
+        string repoRoot = FindRepoRoot();
+        string examplesFolder = Path.Combine(repoRoot, "examples", "scenarios");
+        var pack = InvestigationPack.Load(examplesFolder);
+
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var request = new InvestigationRequest(scenarioId, Seed: seed, Days: 7, Employees: 12);
+            Investigation investigation = pack.Generate(request, TestContext.Current.CancellationToken);
+
+            investigation.Records.Should().NotBeEmpty($"seed {seed} should produce records");
+            investigation.MaliciousRecordIds.Should().NotBeEmpty($"seed {seed} should produce malicious records");
+        }
+    }
+
     private static string FindRepoRoot()
     {
         string? directory = AppContext.BaseDirectory;

@@ -1,0 +1,111 @@
+apiVersion: veyra/v1
+kind: Scenario
+metadata:
+  id: veyra.core/spray-that-failed
+  version: 1.0.0
+  title: Failed external authentication wave against remote desktop
+  summary: >-
+    An Internet-exposed remote desktop host receives a password spray over two nights, but no account is compromised
+    and no interactive session follows.
+  tags: [credential-access, windows, active-directory]
+spec:
+  family: password-spraying
+  benignTwin: veyra.core/stale-mobile-lockouts
+  difficulty:
+    base: 2
+    factors: [noise, sensorPosture, windowLength]
+  objectives:
+    - Identify an external password spray in Windows authentication logs.
+    - Verify whether any authentication attempt succeeded in obtaining an interactive session.
+  narrative:
+    briefing: >-
+      Network monitoring flagged repeated inbound connections to the remote desktop port over two evenings. Review
+      the logs and determine what happened and whether any account was compromised.
+    background: >-
+      An IT contractor forwarded the remote desktop port to the office server months ago. An external actor sprays
+      common passwords across likely usernames, but none of the attempts succeed and no interactive logon occurs.
+  attack:
+    version: "18"
+  compatibility:
+    blueprints: [veyra.core/small-business]
+    sensorPostures:
+      supported: [windows-default, baseline-recommended, verbose-lab]
+      recommended: baseline-recommended
+  parameters:
+    nights: { default: 2, min: 1, max: 4, description: Nights on which the actor sprays }
+    roundsPerNight: { default: 4, min: 2, max: 8, description: Password rounds per night }
+    sprayListSize: { default: 45, min: 15, max: 120, description: Number of account names tried per round (limited by the directory size) }
+    includeUnknownUsers: { default: true, description: Mix in names that do not exist in the directory }
+  bindings:
+    target:
+      select: host
+      where: { roles: { contains: RemoteDesktopHost } }
+      pick: { count: 1 }
+    sprayList:
+      usernames:
+        fromDirectory: { fraction: 0.7 }
+        generic: { catalog: sprayAccountNames, fraction: 0.3 }
+        size: "param:sprayListSize"
+        unknownUsers: "param:includeUnknownUsers"
+    attacker:
+      external:
+        kind: adversary
+        infrastructure: { addressFrom: synthetic-internet, hosting: vps, addresses: 1 }
+        clientProfile: rdp-spray-tool-a
+  worldModifications:
+    - id: m-expose-rdp
+      when: { before: warmUp, effectiveFrom: { anchor: window.start, offset: "-P240D" } }
+      change:
+        natPortForward:
+          device: { edgeOf: "binding:target" }
+          externalPort: 3389
+          internal: { host: "binding:target", port: 3389 }
+          createdBy: { externalParty: it-contractor }
+      misconfiguration: net.rdp-exposed-to-internet
+  timeline:
+    - id: spray
+      activity: adversary.credential-spray.rdp-nla
+      actor: "binding:attacker"
+      at: { day: 1, local: { between: ["19:30", "21:30"] } }
+      with:
+        target: "binding:target"
+        users: "binding:sprayList"
+        nights: "param:nights"
+        roundsPerNight: "param:roundsPerNight"
+        passwordsPerRound: 1
+      attack: [T1110.003]
+  noise:
+    - { behavior: benign.stale-mobile-credentials, probability: 0.6 }
+  expectations:
+    - id: e-firewall-inbound
+      step: spray
+      source: firewall.pfsense
+      match: { fields: { action: pass, direction: in, destinationPort: 3389, sourceAddress: "{{ bindings.attacker.address }}" } }
+      count: { gte: 1 }
+      required: true
+    - id: e-spray-failures
+      step: spray
+      source: windows.security
+      host: "binding:target"
+      match: { eventId: 4625, fields: { LogonType: "3", IpAddress: "{{ bindings.attacker.address }}" } }
+      count: { gte: 40 }
+      required: true
+    - id: e-dc-validation
+      step: spray
+      source: windows.security
+      host: { role: DomainController }
+      match: { eventId: 4776 }
+      count: { gte: 30 }
+  detections:
+    - id: d-spray-volume
+      title: One external address fails network logons for many accounts
+      techniques: [T1110.003]
+      sources: [windows.security]
+      match: { eventId: 4625, fields: { LogonType: "3" } }
+      aggregate: { groupBy: [IpAddress], window: PT15M, distinctCount: TargetUserName, threshold: { gte: 10 } }
+      expect: { hits: { gte: 1 } }
+  tests:
+    - blueprint: veyra.core/small-business
+      seeds: [101, 202]
+      window: P7D
+      postures: [windows-default, baseline-recommended, verbose-lab]

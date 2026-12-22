@@ -1,0 +1,26 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/spray-that-failed/questions
+  scenario: veyra.core/spray-that-failed
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-attacker-address
+      prompt: Which external IP address conducted the authentication attempts?
+      answer: { type: ipAddress, ref: attackerAddress }
+      hints:
+        - { level: 1, text: Filter the remote desktop server's Security log to event 4625 and group by IpAddress. }
+    - id: q-target-count
+      prompt: How many distinct account names were tried by that address?
+      answer: { type: integer, ref: attemptedAccountCount, tolerance: 0 }
+      hints:
+        - { level: 1, text: Count distinct TargetUserName values for the external address. }
+    - id: q-compromised
+      prompt: Was any account compromised during this activity?
+      answer:
+        type: singleChoice
+        ref: compromised
+        options:
+          - { id: y, text: "Yes, the external actor logged on successfully" }
+          - { id: n, text: "No, all attempts failed and no interactive session followed" }

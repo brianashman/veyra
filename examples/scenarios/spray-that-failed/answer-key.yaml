@@ -1,0 +1,19 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/spray-that-failed/answer-key
+  scenario: veyra.core/spray-that-failed
+spec:
+  answers:
+    attackerAddress: { value: "{{ bindings.attacker.address }}" }
+    attemptedAccountCount: { value: "{{ steps.spray.outputs.distinctUsernames }}" }
+    compromised:
+      choice: n
+      evidence: { expectation: e-spray-failures, select: first }
+      explanation: "The spray from {{ bindings.attacker.address }} produced repeated 4625 failures with no subsequent successful logon."
+  timeline:
+    include: [spray]
+    granularity: step
+  instructorNotes: >-
+    Even though the spray failed, the exposed RDP port (net.rdp-exposed-to-internet) remains a high-risk finding that
+    should be closed.

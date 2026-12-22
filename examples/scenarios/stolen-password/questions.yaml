@@ -1,0 +1,26 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/stolen-password/questions
+  scenario: veyra.core/stolen-password
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-compromised-account
+      prompt: Which account was used for the overnight remote desktop session?
+      answer: { type: account, ref: compromisedAccount, accept: [samAccountName, downLevelLogonName, userPrincipalName] }
+      hints:
+        - { level: 1, text: Look for a successful logon type 10 event from an external address. }
+    - id: q-operator-address
+      prompt: From which external IP address did the session originate?
+      answer: { type: ipAddress, ref: operatorAddress }
+    - id: q-first-action
+      prompt: What did the operator do first after signing in?
+      answer:
+        type: singleChoice
+        ref: firstAction
+        options:
+          - { id: a, text: Created a new local administrator account }
+          - { id: b, text: Checked the account's identity and privileges }
+          - { id: c, text: Copied files from a network share }
+          - { id: d, text: Cleared the Security event log }

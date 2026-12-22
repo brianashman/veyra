@@ -1,0 +1,19 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/stolen-password/answer-key
+  scenario: veyra.core/stolen-password
+spec:
+  answers:
+    compromisedAccount: { account: "binding:victim" }
+    operatorAddress: { value: "{{ bindings.attacker.address }}" }
+    firstAction:
+      choice: b
+      evidence: { expectation: e-discovery-processes, select: first }
+      explanation: "The first process in the session is {{ steps.discovery.outputs.firstCommandLine }}."
+  timeline:
+    include: [initial-access, discovery]
+    granularity: step
+  instructorNotes: >-
+    There is no preceding password spray in this scenario. Detection relies on the external logon type 10 source
+    address, overnight timing, and the discovery burst.
