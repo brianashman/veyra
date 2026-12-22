@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <VeyraTracksPublicApi>false</VeyraTracksPublicApi>
+    <VeyraIsDeterministic>false</VeyraIsDeterministic>
+  </PropertyGroup>
+</Project>

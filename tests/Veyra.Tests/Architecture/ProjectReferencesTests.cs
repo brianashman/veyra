@@ -20,6 +20,7 @@ public sealed class ProjectReferencesTests
             ["Veyra.Infrastructure"] = new(StringComparer.Ordinal) { "Veyra.Core", "Veyra.Content", "Veyra.Exporters", "Veyra.Replay", "Veyra.Application" },
             ["Veyra.Cli"] = new(StringComparer.Ordinal) { "Veyra.Application", "Veyra.Infrastructure" },
             ["Veyra.Gui"] = new(StringComparer.Ordinal) { "Veyra.Application", "Veyra.Infrastructure" },
+            ["Veyra.Labs"] = new(StringComparer.Ordinal),
         };
 
     [Fact]
