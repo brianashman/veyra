@@ -3,7 +3,10 @@
 Simulates a small company and writes the logs of an incident (.NET 11, C#). Veyra Labs (`../VeyraLabs`) builds against
 it for those logs and for its practice servers. To add something, read this page and **one** recipe.
 
-Before opening source files, use `outline` (`E:\Projects\tools\bin\outline.exe`, where it exists): `outline . --map` for an overview, `<folder>` to list types and members, `--find NAME`, `--refs NAME`, `--changed [git ref]`, and `<file> --body NAME --with-calls`.
+Use `outline` (`E:\Projects\tools\bin\outline.exe`, where it exists) to explore C# and TypeScript code before opening files: `outline . --map` (overview),
+`outline <path>` (types and members), `--find NAME`, `<file> --body NAME --with-calls` (source),
+`--refs NAME` (uses, matched by name), `--changed [git ref]`. Path comes first. TypeScript results
+are approximate (exports only). Open the whole file when you edit it or `outline` shows too little.
 
 ## Where things are
 
