@@ -86,6 +86,7 @@ public sealed partial class SimCommands(SimMachine machine)
         switch (command)
         {
             case "sudo":
+                if (rest is ["-l", ..]) return SudoList(rest[1..], user);
                 var runAs = "root";
                 while (rest.Count > 0 && rest[0].StartsWith('-'))
                 {

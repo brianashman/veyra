@@ -168,7 +168,7 @@ public sealed partial class SimMachine
                 Files[LabService.ProgramPath].Mode = Octal(a["mode"]);
                 break;
             default:
-                ApplyFamily(step);
+                if (!ApplyAccess(step)) ApplyFamily(step);
                 break;
         }
     }
