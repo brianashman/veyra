@@ -10,6 +10,7 @@ spec:
     - { id: T1018, name: Remote System Discovery, tactics: [discovery] }
     - { id: T1021.001, name: Remote Desktop Protocol, tactics: [lateral-movement] }
     - { id: T1033, name: System Owner/User Discovery, tactics: [discovery] }
+    - { id: T1071.004, name: DNS, tactics: [command-and-control] }
     - { id: T1069.002, name: Domain Groups, tactics: [discovery] }
     - { id: T1078.002, name: Domain Accounts, tactics: [defense-evasion, persistence, privilege-escalation, initial-access] }
     - { id: T1082, name: System Information Discovery, tactics: [discovery] }

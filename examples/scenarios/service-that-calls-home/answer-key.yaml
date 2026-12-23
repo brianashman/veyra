@@ -1,0 +1,20 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/service-that-calls-home/answer-key
+  scenario: veyra.core/service-that-calls-home
+spec:
+  answers:
+    serviceName: { value: "{{ steps.persistence.outputs.serviceName }}" }
+    compromisedAccount: { account: "binding:victim" }
+    operatorAddress: { value: "{{ bindings.attacker.address }}" }
+    domain: { value: "{{ steps.beacon.outputs.domain }}" }
+    rhythm:
+      choice: b
+      evidence: { expectation: e-beacon, select: first }
+      explanation: "A steady rhythm that carries on after the session ends is a program checking in, not a person."
+  timeline:
+    include: [initial-access, discovery, persistence, beacon]
+    granularity: step
+  instructorNotes: >-
+    Removing the service is not enough on its own: the password that let them in has to be changed and the port closed.

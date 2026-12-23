@@ -70,6 +70,7 @@ internal static class ActivityCatalog
             new DiscoveryCommandsActivity("benign.discovery.commands", CausalLabel.BenignSuspicious),
             new StaleMobileCredentialsActivity(),
             new HelpdeskUnlockActivity(),
+            new DnsBeaconActivity("adversary.command-and-control.dns-beacon", CausalLabel.Malicious),
             new ServiceInstallActivity("adversary.persistence.service", CausalLabel.Malicious),
             new ServiceInstallActivity("benign.software.service-install", CausalLabel.BenignSuspicious),
         ];
@@ -242,6 +243,50 @@ internal sealed class RemoteSessionActivity : Activity
             new RdpConnectAction(target.Id, account.SamAccountName, CredentialGuess.Correct, address, clientName, viaInternet, length, DisconnectOnly: adversary),
             context.NewCause());
         return Result(context, context.Start + length + TimeSpan.FromSeconds(3), "success", ("account", account.SamAccountName), ("sourceAddress", address), ("sessionLength", Number((long)length.TotalSeconds)));
+    }
+}
+
+/// <summary>A program left on a host asks for the same outside name at a steady interval.</summary>
+internal sealed class DnsBeaconActivity : Activity
+{
+    private readonly string _id;
+    private readonly CausalLabel _label;
+
+    public DnsBeaconActivity(string id, CausalLabel label)
+    {
+        _id = id;
+        _label = label;
+    }
+
+    public override string Id => _id;
+
+    public override CausalLabel Label => _label;
+
+    public override ImmutableArray<string> Parameters { get; } = ["target", "domain", "interval", "count"];
+
+    public override ImmutableArray<string> Required { get; } = ["target", "domain", "count"];
+
+    public override string ActorKind => "any";
+
+    public override ImmutableArray<string> Produces { get; } = [SourceIdsText.WindowsSysmon, SourceIdsText.DnsZeek];
+
+    public override StepResult Plan(ActivityContext context)
+    {
+        WorldHost target = context.Args.Host("target");
+        string domain = context.Args.Text("domain", "updates.example");
+        int count = context.Args.Int("count", 12);
+        Distribution interval = context.Args.Dist("interval", Distribution.Uniform(570, 630));
+        CausalContext cause = context.NewCause();
+        SimInstant at = context.Start;
+        SimInstant last = context.Start;
+        for (int i = 0; i < count; i++)
+        {
+            context.Schedule(at, new BackgroundDnsAction(target.Id, domain), cause);
+            last = at;
+            at += Seconds(Math.Max(1, interval.Sample(context.Random)));
+        }
+
+        return Result(context, last, "success", ("domain", domain), ("lookups", Number(count)));
     }
 }
 
@@ -427,4 +472,5 @@ internal static class SourceIdsText
     public const string WindowsSystem = "windows.system";
     public const string WindowsTerminalServices = "windows.terminalservices";
     public const string Firewall = "firewall.pfsense";
+    public const string DnsZeek = "dns.zeek";
 }

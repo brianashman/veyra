@@ -1,0 +1,36 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/service-that-calls-home/questions
+  scenario: veyra.core/service-that-calls-home
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-service-name
+      prompt: What is the name of the service that was added?
+      answer: { type: text, ref: serviceName }
+      hints:
+        - { level: 1, text: The System log records every new service with event ID 7045. }
+    - id: q-compromised-account
+      prompt: Which account was signed in when the service was installed?
+      answer: { type: account, ref: compromisedAccount, accept: [samAccountName, downLevelLogonName, userPrincipalName] }
+    - id: q-operator-address
+      prompt: From which external IP address did that session come?
+      answer: { type: ipAddress, ref: operatorAddress }
+      hints:
+        - { level: 1, text: Look for the successful logon type 10 shortly before the service appeared. }
+    - id: q-domain
+      prompt: Which outside name does the server keep asking for afterwards?
+      answer: { type: text, ref: domain }
+      hints:
+        - { level: 1, text: "Search the DNS records from the server after the service appeared, and count by name." }
+    - id: q-rhythm
+      prompt: What stands out about those lookups?
+      answer:
+        type: singleChoice
+        ref: rhythm
+        options:
+          - { id: a, text: "They happen only when a person is signed in" }
+          - { id: b, text: "They repeat about every ten minutes, with nobody signed in" }
+          - { id: c, text: "They all fail with the same error" }
+          - { id: d, text: "They go to the company's own file server" }
