@@ -1,5 +1,5 @@
 # Exercises install.ps1 / uninstall.ps1 in temporary folders with a file standing in for the user PATH. The real PATH and registry are never touched.
-param([string]$Source = (Join-Path (Split-Path $PSScriptRoot -Parent | Split-Path -Parent) 'src\Veyra.Cli\bin\Release\net10.0\veyra.exe'))
+param([string]$Source = (Join-Path (Split-Path $PSScriptRoot -Parent | Split-Path -Parent) 'src\Veyra.Cli\bin\Release\net11.0\veyra.exe'))
 $ErrorActionPreference = 'Stop'
 $scripts = Split-Path $PSScriptRoot -Parent
 $root = Join-Path ([IO.Path]::GetTempPath()) ("veyra-inst " + [guid]::NewGuid().ToString('N'))   # contains a space

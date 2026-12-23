@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Superseded by [ADR-0025](0025-target-dotnet-11.md) |
 | Date | 2026-12-21 |
 | Deciders | Project owner (approval pending) |
 | Related | [`global.json`](../../global.json), [`Directory.Build.props`](../../Directory.Build.props), [dependency evaluation §9](../architecture/07-dependency-evaluation.md#9-verification-plan) |

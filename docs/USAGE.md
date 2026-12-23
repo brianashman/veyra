@@ -42,12 +42,12 @@ git clone https://github.com/vylera/Veyra.git; cd Veyra
 git checkout feat/phase-1
 dotnet build Veyra.slnx -c Release
 ```
-Run from source: `dotnet run -c Release --project src/Veyra.Cli -- <command>`. Or use the built `src\Veyra.Cli\bin\Release\net10.0\veyra.exe`. Optional AOT build:
+Run from source: `dotnet run -c Release --project src/Veyra.Cli -- <command>`. Or use the built `src\Veyra.Cli\bin\Release\net11.0\veyra.exe`. Optional AOT build:
 ```powershell
 $env:PATH = "C:\Program Files (x86)\Microsoft Visual Studio\Installer;" + $env:PATH
 ./eng/scripts/aot-smoke.ps1 -Rid win-x64     # writes artifacts\aot\win-x64\veyra.exe
 ```
-Examples assume `veyra` is an alias for the executable: `Set-Alias veyra .\src\Veyra.Cli\bin\Release\net10.0\veyra.exe` (after `dotnet build`) or `.\artifacts\aot\win-x64\veyra.exe` (AOT build).
+Examples assume `veyra` is an alias for the executable: `Set-Alias veyra .\src\Veyra.Cli\bin\Release\net11.0\veyra.exe` (after `dotnet build`) or `.\artifacts\aot\win-x64\veyra.exe` (AOT build).
 
 ## 2. Commands
 `veyra --help` and `veyra <command> --help` list everything. Top level: `quickstart`, `preset` (list, show, save, delete), `study`, `generate` (alias `gen`), `export`, `bundle`, `validate`, `runs` (list, show, path, verify, regenerate, delete, reindex, tag),
