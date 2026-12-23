@@ -3,7 +3,7 @@
 [![CI](https://github.com/vylera/Veyra/actions/workflows/ci.yml/badge.svg?branch=feat/phase-1)](https://github.com/vylera/Veyra/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Part of the V Suite by Vylera: [VeyraLabs](https://github.com/vylera/veyra-labs), Veyra, [Vyko SDK](https://github.com/vylera/vyko-sdk) and
+Part of the V Suite by Vylera: [Veyra Labs](https://github.com/vylera/veyra-labs), Veyra, [Vyko SDK](https://github.com/vylera/vyko-sdk) and
 [Vyko Lang](https://github.com/vylera/vyko-lang).
 
 **A complete, solvable cyber investigation in 0.3 seconds. No lab, no servers, no real data.**
