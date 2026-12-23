@@ -1,0 +1,19 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/calls-for-updates/answer-key
+  scenario: veyra.core/calls-for-updates
+spec:
+  answers:
+    domain: { value: "{{ steps.updates.outputs.domain }}" }
+    administrator: { account: "binding:admin" }
+    sourceHost: { value: "{{ bindings.source.name }}" }
+    verdict:
+      choice: n
+      evidence: { expectation: e-internal-logon, select: first }
+      explanation: "The name appears only after the administrator, from their own workstation, installed a backup agent, and it is asked a few times a day."
+  timeline:
+    include: [session, discovery, install, updates]
+    granularity: step
+  instructorNotes: >-
+    A new repeating name is not an incident by itself. What was installed just before it, and by whom, decides it.

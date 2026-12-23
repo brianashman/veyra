@@ -1,0 +1,29 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/calls-for-updates/questions
+  scenario: veyra.core/calls-for-updates
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-domain
+      prompt: Which new name is the server asking for?
+      answer: { type: text, ref: domain }
+      hints:
+        - { level: 1, text: "Search the DNS records from the server after the middle of the morning, and count by name." }
+    - id: q-account
+      prompt: Which account installed the software that is asking?
+      answer: { type: account, ref: administrator }
+    - id: q-source-host
+      prompt: Which workstation did that session come from?
+      answer: { type: host, ref: sourceHost }
+      hints:
+        - { level: 1, text: Look at the source address of the logon type 10 before the new name appeared. }
+    - id: q-verdict
+      prompt: Should these lookups be escalated as an intrusion?
+      answer:
+        type: singleChoice
+        ref: verdict
+        options:
+          - { id: y, text: "Yes, a program is taking orders from an intruder" }
+          - { id: n, text: "No, software the administrator installed is checking for updates" }

@@ -71,6 +71,7 @@ internal static class ActivityCatalog
             new StaleMobileCredentialsActivity(),
             new HelpdeskUnlockActivity(),
             new DnsBeaconActivity("adversary.command-and-control.dns-beacon", CausalLabel.Malicious),
+            new DnsBeaconActivity("benign.software.update-check", CausalLabel.BenignSuspicious),
             new ServiceInstallActivity("adversary.persistence.service", CausalLabel.Malicious),
             new ServiceInstallActivity("benign.software.service-install", CausalLabel.BenignSuspicious),
         ];
