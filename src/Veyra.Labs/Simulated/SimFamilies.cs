@@ -42,6 +42,13 @@ public sealed partial class SimMachine
             case OperationCatalog.InstallPage:
                 Put(ProjectNames.PageSource, ProjectNames.Page(a["team"]));
                 break;
+            case OperationCatalog.InstallSite:
+                Groups.TryAdd(ProjectNames.SiteUser, []);
+                Put("/srv/www/index.html", ProjectNames.Page(a["team"]));
+                Put(ProjectNames.SiteUnitPath, ProjectNames.SiteUnit(a["port"], a["bind"]));
+                ReloadUnits();
+                Units["status-page.service"] = Units["status-page.service"] with { Enabled = true, Active = true };
+                break;
             case OperationCatalog.InstallData:
                 Put(BackupJob.Source(a["data"]), BackupJob.CurrentData);
                 break;

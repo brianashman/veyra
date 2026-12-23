@@ -10,7 +10,7 @@ public sealed partial class SimCommands(SimMachine machine)
     public static readonly string[] Names =
     [
         "cat", "cd", "chage", "chgrp", "chmod", "chown", "clear", "curl", "echo", "exit", "getent", "gpasswd", "grep", "groups", "head",
-        "cmp", "cp", "groupadd", "help", "history", "hostname", "id", "journalctl", "ls", "mkdir", "nano", "nft", "passwd", "ping", "ps", "pwd", "rm", "sed",
+        "cmp", "cp", "groupadd", "help", "history", "hostname", "id", "journalctl", "ls", "mkdir", "nano", "nft", "passwd", "ping", "printf", "ps", "pwd", "rm", "sed",
         "sha256sum", "ss", "stat", "sudo", "systemctl", "tail", "tee", "test", "touch", "useradd", "usermod", "whoami",
     ];
 
@@ -127,6 +127,8 @@ public sealed partial class SimCommands(SimMachine machine)
             case "hostname": return new Result(SimMachine.HostName + "\n");
             case "pwd": return new Result(Cwd + "\n");
             case "echo": return new Result(string.Join(' ', rest.Where(a => a != "-e")) + "\n");
+            // Only a plain format: enough to write a short file with a pipe into tee.
+            case "printf": return new Result(rest.FirstOrDefault()?.Replace("\\n", "\n").Replace("\\t", "\t") ?? "");
             case "cd": return ChangeDirectory(operands.FirstOrDefault() ?? "~", user);
             case "ls": return List(operands, flags, user);
             case "cat": return operands.Count == 0 ? new Result(stdin) : ReadAll(operands, user, "cat");

@@ -10,6 +10,10 @@ public static class ProjectNames
     public static string TeamFolder(string team) => $"/srv/teams/{team}";
     public static string PageHeading(string team) => $"{team} status: all systems normal";
     public static string Page(string team) => $"<h1>{PageHeading(team)}</h1>\n";
+    public const string SiteUser = "webpage";
+    public const string SiteUnitPath = "/etc/systemd/system/status-page.service";
+    public static string SiteUnit(string port, string bind) =>
+        $"[Unit]\nDescription=Team status page\n\n[Service]\nUser={SiteUser}\nExecStart=/usr/bin/python3 -m http.server --bind {bind} --directory /srv/www {port}\n\n[Install]\nWantedBy=multi-user.target\n";
     public static string Script(string data) => $"/usr/local/bin/backup-{data}.sh";
     public static string Copy(string data) => $"/var/backups/{data}/{data}.csv";
 }
@@ -19,6 +23,8 @@ public static partial class OperationCatalog
     public const string InstallTeam = "install_team";
     public const string InstallPage = "install_page_source";
     public const string InstallData = "install_data_export";
+    /// <summary>The team's page already served by a service, listening where "bind" says.</summary>
+    public const string InstallSite = "install_status_site";
 
     private static bool ValidateProject(StepSpec step)
     {
@@ -26,6 +32,11 @@ public static partial class OperationCatalog
         {
             case InstallTeam: break;
             case InstallPage: Arg(step, "team", TeamPattern()); break;
+            case InstallSite:
+                Arg(step, "team", TeamPattern());
+                Arg(step, "port", SitePort());
+                Arg(step, "bind", SiteBind());
+                break;
             case InstallData: Arg(step, "data", DataPattern()); break;
             default: return false;
         }
@@ -38,12 +49,21 @@ public static partial class OperationCatalog
             .Concat(TeamShare.People.Select(p => $"id {p} >/dev/null 2>&1 || useradd --user-group --no-create-home --shell /usr/sbin/nologin {p}"))),
         InstallPage => string.Join('\n', "set -e", "install -d -m 755 /srv/incoming",
             Put(ProjectNames.PageSource, ProjectNames.Page(step.Args["team"])), $"chmod 644 {ProjectNames.PageSource}"),
+        InstallSite => string.Join('\n', "set -e",
+            $"id {ProjectNames.SiteUser} >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin {ProjectNames.SiteUser}",
+            "install -d -m 755 /srv/www",
+            Put("/srv/www/index.html", ProjectNames.Page(step.Args["team"])), "chmod 644 /srv/www/index.html",
+            Put(ProjectNames.SiteUnitPath, ProjectNames.SiteUnit(step.Args["port"], step.Args["bind"])),
+            "systemctl daemon-reload", "systemctl enable --now status-page"),
         InstallData => string.Join('\n', "set -e", "install -d -m 755 /srv/data",
             Put(BackupJob.Source(step.Args["data"]), BackupJob.CurrentData), $"chmod 644 {BackupJob.Source(step.Args["data"])}"),
         _ => throw new InvalidDataException(step.Op),
     };
 
     [GeneratedRegex(@"\A(design|finance|support)\z")] private static partial Regex TeamPattern();
+    [GeneratedRegex(@"\A80[89][0-9]\z")] private static partial Regex SitePort();
+    // Only the IPv6 loopback: the fault of a service that answers one kind of address and not the other.
+    [GeneratedRegex(@"\A::1\z")] private static partial Regex SiteBind();
 }
 
 public static partial class CheckCatalog

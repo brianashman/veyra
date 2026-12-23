@@ -57,6 +57,8 @@ public sealed partial class SimMachine
     {
         if (WebServers().FirstOrDefault(s => s.Port == port) is not { } server || Resolve(host) is not { } address || !address.StartsWith("127."))
             return null;
+        // Listening on the IPv6 loopback only, it cannot be reached at 127.0.0.1; "localhost" tries both.
+        if (server.Address == "::1" && host is not ("localhost" or "::1")) return null;
         var file = server.Directory + (path.EndsWith('/') ? path + "index.html" : path);
         return !file.Contains("..", StringComparison.Ordinal) && CanReach(file, server.User)
             && Files.TryGetValue(file, out var found) && !found.IsDirectory && Allows(found, server.User, 4)
