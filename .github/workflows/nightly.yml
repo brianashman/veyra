@@ -53,6 +53,11 @@ jobs:
       - name: Build solution (Release)
         run: dotnet build Veyra.slnx --no-restore -c Release
 
+      # CI leaves macOS out of pushes and pull requests, so its full test run happens here.
+      - name: Run tests (macOS)
+        if: matrix.rid == 'osx-arm64'
+        run: dotnet test --project tests/Veyra.Tests/Veyra.Tests.csproj --no-build -c Release
+
       - name: Run determinism matrix (Windows)
         if: runner.os == 'Windows'
         shell: pwsh

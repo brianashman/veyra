@@ -3,6 +3,11 @@
 # Policy TEL-3: runner egress should allow only the NuGet feed during restore and
 # deny outbound network access during build and test. Configure runner firewall
 # rules or an egress-filtering action once hosted runners/policies are provisioned.
+#
+# macOS (osx-arm64) does not run on pushes or pull requests: GitHub often has no free
+# hosted macOS runner, which failed runs with no test having failed. The nightly
+# workflow runs the macOS tests, determinism matrix and Native AOT smoke check, and a
+# manual run of this workflow includes macOS.
 
 name: CI
 
@@ -35,13 +40,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-latest
-            rid: win-x64
-          - os: ubuntu-latest
-            rid: linux-x64
-          - os: macos-latest
-            rid: osx-arm64
+        include: >-
+          ${{ fromJSON(github.event_name == 'workflow_dispatch'
+          && '[{"os":"windows-latest","rid":"win-x64"},{"os":"ubuntu-latest","rid":"linux-x64"},{"os":"macos-latest","rid":"osx-arm64"}]'
+          || '[{"os":"windows-latest","rid":"win-x64"},{"os":"ubuntu-latest","rid":"linux-x64"}]') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -80,13 +82,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-latest
-            rid: win-x64
-          - os: ubuntu-latest
-            rid: linux-x64
-          - os: macos-latest
-            rid: osx-arm64
+        include: >-
+          ${{ fromJSON(github.event_name == 'workflow_dispatch'
+          && '[{"os":"windows-latest","rid":"win-x64"},{"os":"ubuntu-latest","rid":"linux-x64"},{"os":"macos-latest","rid":"osx-arm64"}]'
+          || '[{"os":"windows-latest","rid":"win-x64"},{"os":"ubuntu-latest","rid":"linux-x64"}]') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
