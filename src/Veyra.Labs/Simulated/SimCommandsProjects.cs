@@ -160,7 +160,9 @@ public sealed partial class SimCommands
     {
         var unit = machine.Units[name];
         var oneShot = SimMachine.Setting(unit, "Type") == "oneshot";
-        var fault = name.EndsWith(".timer") ? TimerFault(name, unit) : ServiceFault(unit, oneShot);
+        // A new collector process opens a new file, and the deleted one is gone with the old process.
+        if (name == Collector.Unit) machine.Files.Remove(SimMachine.CollectorOutput);
+        var fault = name == Collector.Unit ? null : name.EndsWith(".timer") ? TimerFault(name, unit) : ServiceFault(unit, oneShot);
         machine.Units[name] = unit with { Active = fault is null && !oneShot, Failed = fault is not null };
         var label = name.Split('.')[0];
         if (fault is null) machine.Log("systemd[1]", $"{(oneShot ? "Finished" : "Started")} {name}.");

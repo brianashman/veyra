@@ -131,6 +131,9 @@ public sealed partial class SimMachine
                 if (a["member"] == "true") Groups[a["user"]].Add(a["group"]);
                 else Groups[a["user"]].Remove(a["group"]);
                 break;
+            default:
+                ApplyStorage(step);
+                break;
         }
     }
 

@@ -9,7 +9,7 @@ public sealed partial class SimCommands(SimMachine machine)
 {
     public static readonly string[] Names =
     [
-        "cat", "cd", "chage", "chgrp", "chmod", "chown", "clear", "curl", "df", "du", "echo", "exit", "getent", "gpasswd", "grep", "groups", "head",
+        "cat", "cd", "find", "truncate", "chage", "chgrp", "chmod", "chown", "clear", "curl", "df", "du", "echo", "exit", "getent", "gpasswd", "grep", "groups", "head",
         "cmp", "cp", "groupadd", "help", "history", "hostname", "id", "journalctl", "ls", "mkdir", "nano", "nft", "passwd", "ping", "printf", "ps", "pwd", "rm", "sed",
         "sha256sum", "ss", "stat", "sudo", "systemctl", "tail", "tee", "test", "touch", "useradd", "usermod", "whoami",
     ];
@@ -119,7 +119,9 @@ public sealed partial class SimCommands(SimMachine machine)
                 return Test([option, target], user);
             case "cmp": return Compare(operands, flags, user);
             case "touch": return Touch(operands, user);
-            case "rm": return Remove(operands, user, flags.Any(f => f.Contains('f')));
+            case "rm": return Remove([.. operands.SelectMany(Expand)], user, flags.Any(f => f.Contains('f')));
+            case "find": return Find(rest, user);
+            case "truncate": return Truncate(rest, user);
             case "mkdir": return MakeDirectory(rest, user);
             case "cp": return Copy(operands, user);
             case "groupadd": return GroupAdd(rest, user);
@@ -131,6 +133,7 @@ public sealed partial class SimCommands(SimMachine machine)
             case "printf": return new Result(rest.FirstOrDefault()?.Replace("\\n", "\n").Replace("\\t", "\t") ?? "");
             // Only the filesystem the backup copies are on has a size worth modelling.
             case "df":
+                if (StorageDf(operands, flags) is { } storage) return storage;
                 var full = machine.Files.ContainsKey(BackupJob.Leftover);
                 return new Result("Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda2        25G  6.1G   18G  26% /\n"
                     + (machine.Files.ContainsKey(BackupJob.Destination)
@@ -174,6 +177,7 @@ public sealed partial class SimCommands(SimMachine machine)
                                   Join(machine.WebServers().Select((s, i) => $"{s.User}     {1500 + i} /usr/bin/python3 -m http.server --bind {s.Address} --directory {s.Directory} {s.Port}")) +
                                   (machine.Units.GetValueOrDefault(Runaway.Unit) is { Active: true }
                                       ? $"nobody     1900 /bin/sh -c {Runaway.Loop}   (99% of a processor)\n" : "") +
+                                  (machine.Units.GetValueOrDefault(Collector.Unit) is { Active: true } ? "root       2100 sleep infinity   (metrics-collector)\n" : "") +
                                   $"{SimMachine.Learner}    2001 -bash\n");
             case "systemctl": return Systemctl(operands, flags, rest, user);
             case "journalctl": return Journalctl(rest, user);
@@ -221,6 +225,7 @@ public sealed partial class SimCommands(SimMachine machine)
         if (path == "/dev/null") return null;
         lock (machine.Gate)
         {
+            if (machine.NoRoom(path, !machine.Files.ContainsKey(path))) return "No space left on device";
             if (machine.Files.TryGetValue(path, out var file))
             {
                 if (file.IsDirectory) return "Is a directory";
@@ -278,7 +283,7 @@ public sealed partial class SimCommands(SimMachine machine)
         foreach (var entry in entries)
         {
             var item = machine.Files[entry];
-            text.Append($"{Symbolic(item)} 1 {item.Owner,-8} {item.Group,-8} {(item.IsDirectory ? 4096 : Encoding.UTF8.GetByteCount(item.Content)),6} {Name(entry)}\n");
+            text.Append($"{Symbolic(item)} 1 {item.Owner,-8} {item.Group,-8} {(item.IsDirectory ? 4096 : Encoding.UTF8.GetByteCount(item.Content)),6} {Name(entry)}{(entry == SimMachine.CollectorOutput ? $" -> {Collector.Log} (deleted)" : "")}\n");
         }
         return new Result(text.ToString());
     }

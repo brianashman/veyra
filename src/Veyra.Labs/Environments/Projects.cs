@@ -58,7 +58,7 @@ public static partial class OperationCatalog
             "systemctl daemon-reload", "systemctl enable --now status-page"),
         InstallData => string.Join('\n', "set -e", "install -d -m 755 /srv/data",
             Put(BackupJob.Source(step.Args["data"]), BackupJob.CurrentData), $"chmod 644 {BackupJob.Source(step.Args["data"])}"),
-        _ => throw new InvalidDataException(step.Op),
+        _ => StorageScript(step),
     };
 
     [GeneratedRegex(@"\A(design|finance|support)\z")] private static partial Regex TeamPattern();
@@ -155,7 +155,7 @@ public static partial class CheckCatalog
                 // The copy is removed first, so only what the service does now can pass.
                 return new($"rm -f {ProjectNames.Copy(data)} && systemctl start {Unit()} && cmp -s {BackupJob.Source(data)} {ProjectNames.Copy(data)} && echo yes", Yes);
             }
-            default: throw new InvalidDataException($"Check '{check.Type}' is not in the approved catalog.");
+            default: return StorageProbe(check);
         }
     }
 
