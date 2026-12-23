@@ -64,7 +64,7 @@ public sealed class ScaleTests
     {
         string root = FindRoot();
         string configuration = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}", StringComparison.Ordinal) ? "Debug" : "Release";
-        string harness = Path.Combine(root, "benchmarks", "Veyra.Benchmarks", "bin", configuration, "net10.0", "Veyra.Benchmarks.dll");
+        string harness = Path.Combine(root, "benchmarks", "Veyra.Benchmarks", "bin", configuration, "net11.0", "Veyra.Benchmarks.dll");
         File.Exists(harness).Should().BeTrue("the solution must be built before the scale tests run: " + harness);
         var info = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         foreach (string argument in new[] { harness, "scale", "--employees", employees.ToString(CultureInfo.InvariantCulture), "--days", days.ToString(CultureInfo.InvariantCulture), "--formats", "evtx-xml" })
