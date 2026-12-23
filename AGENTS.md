@@ -3,6 +3,8 @@
 Simulates a small company and writes the logs of an incident (.NET 11, C#). Veyra Labs (`../VeyraLabs`) builds against
 it for those logs and for its practice servers. To add something, read this page and **one** recipe.
 
+Before opening source files, list them with `E:\Projects\tools\bin\outline.exe <folder>` (also `--find NAME`, and `<file> --body NAME`), where that tool exists.
+
 ## Where things are
 
 - `src/Veyra.Labs`: lab operations, checks and the simulated server (used by Veyra Labs).
