@@ -1,6 +1,6 @@
 # Veyra
 
-[![CI](https://github.com/vylera/Veyra/actions/workflows/ci.yml/badge.svg?branch=feat/phase-1)](https://github.com/vylera/Veyra/actions/workflows/ci.yml)
+[![CI](https://github.com/vylera/Veyra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vylera/Veyra/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Part of the V Suite by Vylera: [Veyra Labs](https://github.com/vylera/veyra-labs), Veyra, [Vyko SDK](https://github.com/vylera/vyko-sdk) and
@@ -90,7 +90,6 @@ You need Git and the [.NET SDK 11](https://dotnet.microsoft.com/download/dotnet/
 ```powershell
 git clone https://github.com/vylera/Veyra.git
 cd Veyra
-git checkout feat/phase-1
 dotnet build Veyra.slnx -c Release
 .\scripts\install.ps1      # current user only, no administrator rights
 ```
