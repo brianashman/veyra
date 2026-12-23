@@ -72,7 +72,7 @@ veyra generate -s admin-discovery-troubleshooting --seed 7 --bundle learner --bu
 veyra generate -s rdp-password-spray --dry-run
 ```
 `--dry-run` prints a plan with a rough record estimate (within about a third of the actual count for the built-in presets) and writes nothing.
-Options: `--employees` 8-60, `--days` 1-30 (default 7; the spray needs about 6), `--warm-up-days`, `--start`, `--seed`, `--posture`, `-p name=value`, `--export profile:format`, `--bundle`, `--name`, `--allow-projected-versions`.
+Options: `--employees` 8-60, `--days` 1-30 (default 7; the spray needs about 6), `--warm-up-days`, `--start`, `--seed`, `--posture`, `-p name=value`, `--export profile:format`, `--bundle`, `--name`, `--allow-projected-versions`, `--natural-days`.
 The same seed and options give identical output. Check:
 ```powershell
 veyra runs regenerate last       # re-simulates from spec.json, compares digests, and creates a NEW run (it becomes `last`)
