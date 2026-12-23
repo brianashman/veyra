@@ -9,7 +9,7 @@ public sealed partial class SimCommands(SimMachine machine)
 {
     public static readonly string[] Names =
     [
-        "cat", "cd", "chage", "chgrp", "chmod", "chown", "clear", "curl", "echo", "exit", "getent", "gpasswd", "grep", "groups", "head",
+        "cat", "cd", "chage", "chgrp", "chmod", "chown", "clear", "curl", "df", "du", "echo", "exit", "getent", "gpasswd", "grep", "groups", "head",
         "cmp", "cp", "groupadd", "help", "history", "hostname", "id", "journalctl", "ls", "mkdir", "nano", "nft", "passwd", "ping", "printf", "ps", "pwd", "rm", "sed",
         "sha256sum", "ss", "stat", "sudo", "systemctl", "tail", "tee", "test", "touch", "useradd", "usermod", "whoami",
     ];
@@ -129,6 +129,16 @@ public sealed partial class SimCommands(SimMachine machine)
             case "echo": return new Result(string.Join(' ', rest.Where(a => a != "-e")) + "\n");
             // Only a plain format: enough to write a short file with a pipe into tee.
             case "printf": return new Result(rest.FirstOrDefault()?.Replace("\\n", "\n").Replace("\\t", "\t") ?? "");
+            // Only the filesystem the backup copies are on has a size worth modelling.
+            case "df":
+                var full = machine.Files.ContainsKey(BackupJob.Leftover);
+                return new Result("Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda2        25G  6.1G   18G  26% /\n"
+                    + (machine.Files.ContainsKey(BackupJob.Destination)
+                        ? $"tmpfs           2.0M  {(full ? "2.0M     0 100%" : "4.0K  2.0M   1%")} {BackupJob.Destination}\n" : ""));
+            case "du":
+                var folder = Full(operands.LastOrDefault() ?? ".").TrimEnd('/');
+                return new Result(Join(machine.Files.Where(f => !f.Value.IsDirectory && f.Key.StartsWith(folder + "/", StringComparison.Ordinal))
+                    .Select(f => $"{(f.Key == BackupJob.Leftover ? "2.0M" : "4.0K")}\t{f.Key}")));
             case "cd": return ChangeDirectory(operands.FirstOrDefault() ?? "~", user);
             case "ls": return List(operands, flags, user);
             case "cat": return operands.Count == 0 ? new Result(stdin) : ReadAll(operands, user, "cat");

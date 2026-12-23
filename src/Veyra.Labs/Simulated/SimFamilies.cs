@@ -99,6 +99,9 @@ public sealed partial class SimMachine
             case OperationCatalog.BackupOwner:
                 (Files[BackupJob.Destination].Owner, Files[BackupJob.Destination].Group) = (a["owner"], a["owner"]);
                 break;
+            case OperationCatalog.FillBackupDisk:
+                Put(BackupJob.Leftover, new string('0', 64));
+                break;
             case OperationCatalog.InstallLabUser:
                 string labUser = a["user"];
                 string labGroup = a["group"];
@@ -147,6 +150,7 @@ public sealed partial class SimMachine
         else if (!Files.TryGetValue(BackupJob.Destination, out var folder) || !Allows(folder, BackupJob.User, 3)
                  || (Files.TryGetValue(to, out var old) && !Allows(old, BackupJob.User, 2)))
             fault = $"cp: cannot create regular file '{to}': Permission denied";
+        else if (Files.ContainsKey(BackupJob.Leftover)) fault = $"cp: error writing '{to}': No space left on device";
         else Put(to, data.Content, BackupJob.User, BackupJob.User);
 
         BackupFailed = fault is not null;

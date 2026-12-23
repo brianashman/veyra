@@ -30,6 +30,8 @@ public static class BackupJob
     public static readonly string MonthlyTimerText = TimerText.Replace("*-*-* 02:00:00", "*-*-01 02:00:00");
 
     public static string OldSource(string data) => $"/srv/data/{data}-old.csv";
+    /// <summary>A leftover file that fills the small filesystem the copies are kept on.</summary>
+    public const string Leftover = Destination + "/debug-dump.bin";
     public const string CurrentData = "id,total\n1,120\n2,75\n";
     public const string OldData = "id,total\n1,95\n2,60\n";
 }
@@ -58,6 +60,7 @@ public static partial class OperationCatalog
     public const string ScriptSource = "set_script_source";
     public const string BackupMode = "set_backup_mode";
     public const string InstallLabUser = "install_lab_user";
+    public const string FillBackupDisk = "fill_backup_disk";
     public const string SetUserLocked = "set_user_locked";
     public const string SetUserExpired = "set_user_expired";
     public const string SetUserShell = "set_user_shell";
@@ -102,6 +105,7 @@ public static partial class OperationCatalog
             case BackupMode:
                 Arg(step, "mode", BackupModePattern());
                 break;
+            case FillBackupDisk: break;
             case InstallLabUser:
                 Arg(step, "user", LabUserPattern());
                 Arg(step, "group", LabGroupPattern());
@@ -176,6 +180,12 @@ public static partial class OperationCatalog
                 Put(BackupJob.Script, SourceScript(a["data"], a["source"])),
                 $"systemctl start {BackupJob.Name}.service"),
             BackupMode => $"set -e\nchmod {a["mode"]} {BackupJob.Destination}",
+            // The copies get a filesystem of their own, two megabytes of it, and a forgotten file takes all of it.
+            FillBackupDisk => string.Join('\n',
+                "set -e",
+                $"echo \"tmpfs {BackupJob.Destination} tmpfs size=2m,uid=$(id -u {BackupJob.User}),gid=$(id -g {BackupJob.User}),mode=755 0 0\" >> /etc/fstab",
+                $"mount {BackupJob.Destination}",
+                $"dd if=/dev/zero of={BackupJob.Leftover} bs=1M count=2 2>/dev/null || true"),
             InstallLabUser => string.Join('\n',
                 "set -e",
                 $"getent group {a["group"]} >/dev/null || groupadd {a["group"]}",
