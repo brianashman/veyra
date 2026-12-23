@@ -1,0 +1,29 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/tickets-to-crack/questions
+  scenario: veyra.core/tickets-to-crack
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-compromised-account
+      prompt: Which account was signed in to from outside?
+      answer: { type: account, ref: compromisedAccount, accept: [samAccountName, downLevelLogonName, userPrincipalName] }
+      hints:
+        - { level: 1, text: Look for a successful logon type 10 event from an external address. }
+    - id: q-operator-address
+      prompt: From which external IP address did the session come?
+      answer: { type: ipAddress, ref: operatorAddress }
+    - id: q-ticket-count
+      prompt: For how many different service accounts were tickets requested with encryption type 0x17?
+      answer: { type: integer, ref: ticketCount }
+    - id: q-why
+      prompt: What can someone do with these tickets?
+      answer:
+        type: singleChoice
+        ref: purpose
+        options:
+          - { id: a, text: Sign in to the domain controller with the ticket alone }
+          - { id: b, text: "Guess the service account passwords offline, where nothing is logged" }
+          - { id: c, text: Read the files on every server }
+          - { id: d, text: Reset the passwords of the service accounts }

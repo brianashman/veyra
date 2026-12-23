@@ -64,6 +64,9 @@ internal static class ActivityCatalog
         Activity[] activities =
         [
             new CredentialSprayActivity(),
+            new KerberoastingActivity(),
+            new OrdinaryTicketsActivity(),
+            new DomainAdminActivity(),
             new RemoteSessionActivity("adversary.remote-session.rdp", CausalLabel.Malicious),
             new RemoteSessionActivity("benign.remote-session.rdp", CausalLabel.BenignSuspicious),
             new DiscoveryCommandsActivity("adversary.discovery.commands", CausalLabel.Malicious),

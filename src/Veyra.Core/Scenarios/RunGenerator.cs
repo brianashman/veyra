@@ -136,6 +136,8 @@ public static class RunGenerator
         registry.Register(new StartProcessHandler(runtime));
         registry.Register(new ExitProcessHandler(runtime));
         registry.Register(new DirectoryAuthHandler(runtime));
+        registry.Register(new ServiceTicketHandler(runtime));
+        registry.Register(new AddDomainAdminHandler(runtime));
         registry.Register(new UnlockAccountHandler(runtime));
         registry.Register(new RebootHostHandler(runtime));
         registry.Register(new BootHostHandler());

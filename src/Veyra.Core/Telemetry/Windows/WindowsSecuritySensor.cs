@@ -74,6 +74,37 @@ internal sealed class WindowsSecuritySensor : WindowsChannelSensor, ISensor
                     "SubjectDomainName", _world.NetBiosDomain,
                     "SubjectLogonId", Hex.Lower(made.ActorLogonId)));
                 break;
+            // Field names as Microsoft documents event 4769 (version 0); 0x17 is RC4-HMAC, 0x12 is AES256.
+            // learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4769
+            case ServiceTicketRequested ticket when ticket.DomainController == _hostId && _policy.KerberosAuthentication:
+                Emit(observation, context, 4769, 0, 14337, AuditSuccess, Fields(
+                    "TargetUserName", ticket.AccountName + "@" + _world.DnsDomain.ToUpperInvariant(),
+                    "TargetDomainName", _world.DnsDomain.ToUpperInvariant(),
+                    "ServiceName", ticket.ServiceName,
+                    "ServiceSid", ticket.ServiceSid,
+                    "TicketOptions", "0x40810000",
+                    "TicketEncryptionType", ticket.EncryptionType,
+                    "IpAddress", "::ffff:" + ticket.SourceAddress,
+                    "IpPort", ticket.SourcePort.ToString(CultureInfo.InvariantCulture),
+                    "Status", "0x0",
+                    "LogonGuid", ticket.LogonGuid,
+                    "TransmittedServices", "-"));
+                break;
+            // 4728: added to a security-enabled global group. Microsoft documents its fields with 4732's; Domain Admins is RID 512.
+            // learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4732
+            case DomainAdminAdded added when added.DomainController == _hostId && _policy.AccountManagement:
+                Emit(observation, context, 4728, 0, 13826, AuditSuccess, Fields(
+                    "MemberName", added.MemberName,
+                    "MemberSid", added.MemberSid,
+                    "TargetUserName", "Domain Admins",
+                    "TargetDomainName", _world.NetBiosDomain,
+                    "TargetSid", _world.DomainSid + "-512",
+                    "SubjectUserSid", added.ActorSid,
+                    "SubjectUserName", added.ActorName,
+                    "SubjectDomainName", _world.NetBiosDomain,
+                    "SubjectLogonId", Hex.Lower(added.ActorLogonId),
+                    "PrivilegeList", "-"));
+                break;
             // 1102 is written whatever the audit policy says, by the event log service itself.
             case SecurityLogCleared cleared when cleared.Host == _hostId:
                 LogCleared(observation, context, cleared);

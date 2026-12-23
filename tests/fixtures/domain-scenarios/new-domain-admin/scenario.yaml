@@ -1,0 +1,131 @@
+apiVersion: veyra/v1
+kind: Scenario
+metadata:
+  id: veyra.core/new-domain-admin
+  version: 1.0.0
+  title: An account added to Domain Admins after a night sign-in
+  summary: >-
+    An intruder holding an administrator password signs in at night and puts an ordinary account into Domain Admins.
+  tags: [persistence, privilege-escalation, windows, active-directory]
+spec:
+  family: password-spraying
+  benignTwin: veyra.core/admin-discovery-troubleshooting
+  difficulty:
+    base: 3
+    factors: [noise, sensorPosture, windowLength]
+  objectives:
+    - Notice a change to a privileged group.
+    - Tie the change to the session and sign-in that made it.
+  narrative:
+    briefing: >-
+      Someone noticed an unfamiliar name among the domain administrators. Review the logs and determine who put it there, when, and how they got in.
+    background: >-
+      An outside actor holding the administrator password signs in over remote desktop at night, looks around, and adds an ordinary user account to Domain Admins to keep control of the domain.
+  attack:
+    version: "18"
+  compatibility:
+    blueprints: [veyra.core/small-business]
+    sensorPostures:
+      supported: [baseline-recommended, verbose-lab]
+      recommended: baseline-recommended
+  bindings:
+    target:
+      select: host
+      where: { roles: { contains: RemoteDesktopHost } }
+      pick: { count: 1 }
+    victim:
+      select: account
+      where:
+        kind: User
+        enabled: true
+        administrator: true
+      pick: { count: 1 }
+    member:
+      select: account
+      where:
+        kind: User
+        enabled: true
+        administrator: false
+        owner: { exists: true }
+      pick: { count: 1 }
+    attacker:
+      external:
+        kind: adversary
+        infrastructure: { addressFrom: synthetic-internet, hosting: vps, addresses: 1 }
+        clientProfile: rdp-spray-tool-a
+  worldModifications:
+    - id: m-expose-rdp
+      when: { before: warmUp, effectiveFrom: { anchor: window.start, offset: "-P240D" } }
+      change:
+        natPortForward:
+          device: { edgeOf: "binding:target" }
+          externalPort: 3389
+          internal: { host: "binding:target", port: 3389 }
+          createdBy: { externalParty: it-contractor }
+      misconfiguration: net.rdp-exposed-to-internet
+  timeline:
+    - id: initial-access
+      activity: adversary.remote-session.rdp
+      actor: "binding:attacker"
+      at: { day: 1, local: { between: ["01:00", "04:00"] } }
+      with:
+        target: "binding:target"
+        credential: "binding:victim"
+        sessionLength: { dist: lognormal, median: PT18M, sigma: 0.3 }
+      attack: [T1133, T1078.002, T1021.001]
+    - id: discovery
+      activity: adversary.discovery.commands
+      actor: "binding:attacker"
+      at:
+        after: "step:initial-access"
+        delay: { dist: lognormal, median: PT50S, sigma: 0.3 }
+      within: "step:initial-access"
+      with:
+        target: "binding:target"
+        account: "binding:victim"
+        shell: cmd
+        commands:
+          - { tool: whoami, args: "/all" }
+          - { tool: net, args: "group \"Domain Admins\" /domain" }
+          - { tool: net, args: "user /domain" }
+        thinkTime: { dist: lognormal, median: PT12S, sigma: 0.5 }
+      attack: [T1033, T1069.002]
+    - id: add-admin
+      activity: adversary.persistence.domain-admin
+      actor: "binding:attacker"
+      at:
+        after: "step:discovery"
+        delay: { dist: lognormal, median: PT1M, sigma: 0.3 }
+      within: "step:initial-access"
+      with:
+        target: "binding:target"
+        account: "binding:victim"
+        member: "binding:member"
+      attack: [T1098.007]
+  expectations:
+    - id: e-remote-logon
+      step: initial-access
+      source: windows.security
+      host: "binding:target"
+      match: { eventId: 4624, fields: { LogonType: "10", IpAddress: "{{ bindings.attacker.address }}" } }
+      count: { eq: 1 }
+      required: true
+    - id: e-group-add
+      step: add-admin
+      source: windows.security
+      host: { role: DomainController }
+      match: { eventId: 4728, fields: { TargetUserName: "Domain Admins" } }
+      count: { eq: 1 }
+      required: true
+  detections:
+    - id: d-domain-admin-add
+      title: A member is added to Domain Admins
+      techniques: [T1098.007]
+      sources: [windows.security]
+      match: { eventId: 4728 }
+      expect: { hits: { gte: 1 } }
+  tests:
+    - blueprint: veyra.core/small-business
+      seeds: [101, 202]
+      window: P7D
+      postures: [baseline-recommended, verbose-lab]

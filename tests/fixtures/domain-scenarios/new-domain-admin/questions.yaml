@@ -1,0 +1,21 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/new-domain-admin/questions
+  scenario: veyra.core/new-domain-admin
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-compromised-account
+      prompt: Which account was signed in to from outside?
+      answer: { type: account, ref: compromisedAccount, accept: [samAccountName, downLevelLogonName, userPrincipalName] }
+      hints:
+        - { level: 1, text: Look for a successful logon type 10 event from an external address. }
+    - id: q-operator-address
+      prompt: From which external IP address did the session come?
+      answer: { type: ipAddress, ref: operatorAddress }
+    - id: q-added-account
+      prompt: Which account was added to Domain Admins?
+      answer: { type: account, ref: addedAccount, accept: [samAccountName, downLevelLogonName, userPrincipalName] }
+      hints:
+        - { level: 1, text: "Event 4728 on the domain controller. MemberName says who was added." }

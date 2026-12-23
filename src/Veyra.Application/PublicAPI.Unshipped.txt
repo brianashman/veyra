@@ -299,3 +299,54 @@ Veyra.Application.Investigations.InvestigationRequest.NaturalDays.get -> bool
 Veyra.Application.Investigations.InvestigationRequest.NaturalDays.init -> void
 Veyra.Application.Investigations.InvestigationRequest.SensorPosture.get -> string?
 Veyra.Application.Investigations.InvestigationRequest.SensorPosture.init -> void
+Veyra.Application.Detections.DetectionEpisode.Id.get -> string!
+Veyra.Application.Detections.DetectionEpisode.Id.init -> void
+Veyra.Application.Detections.DetectionEpisode
+override Veyra.Application.Detections.DetectionEpisode.ToString() -> string!
+static Veyra.Application.Detections.DetectionEpisode.operator !=(Veyra.Application.Detections.DetectionEpisode? left, Veyra.Application.Detections.DetectionEpisode? right) -> bool
+Veyra.Application.Detections.DetectionEpisode.Day.get -> int
+Veyra.Application.Detections.DetectionEpisode.Day.init -> void
+Veyra.Application.Detections.DetectionEpisode.Attack.get -> bool
+static Veyra.Application.Detections.DetectionEpisode.operator ==(Veyra.Application.Detections.DetectionEpisode? left, Veyra.Application.Detections.DetectionEpisode? right) -> bool
+Veyra.Application.Detections.DetectionEpisode.Attack.init -> void
+Veyra.Application.Detections.DetectionDays
+override Veyra.Application.Detections.DetectionEpisode.GetHashCode() -> int
+override Veyra.Application.Detections.DetectionEpisode.Equals(object? obj) -> bool
+override Veyra.Application.Detections.DetectionDays.ToString() -> string!
+Veyra.Application.Detections.DetectionDays.Organization.get -> string!
+Veyra.Application.Detections.DetectionEpisode.Equals(Veyra.Application.Detections.DetectionEpisode? other) -> bool
+static Veyra.Application.Detections.DetectionDays.operator !=(Veyra.Application.Detections.DetectionDays? left, Veyra.Application.Detections.DetectionDays? right) -> bool
+Veyra.Application.Detections.DetectionEpisode.<Clone>$() -> Veyra.Application.Detections.DetectionEpisode!
+Veyra.Application.Detections.DetectionDays.Organization.init -> void
+static Veyra.Application.Detections.DetectionDays.operator ==(Veyra.Application.Detections.DetectionDays? left, Veyra.Application.Detections.DetectionDays? right) -> bool
+override Veyra.Application.Detections.DetectionDays.GetHashCode() -> int
+Veyra.Application.Detections.DetectionEpisode.Deconstruct(out string! Id, out int Day, out bool Attack, out string! Title, out System.Collections.Immutable.ImmutableArray<string!> RecordIds) -> void
+Veyra.Application.Detections.DetectionEpisode.RecordIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Veyra.Application.Detections.DetectionDays.Equals(object? obj) -> bool
+Veyra.Application.Detections.DetectionEpisode.RecordIds.init -> void
+Veyra.Application.Detections.DetectionDays.Equals(Veyra.Application.Detections.DetectionDays? other) -> bool
+Veyra.Application.Detections.DetectionDays.<Clone>$() -> Veyra.Application.Detections.DetectionDays!
+Veyra.Application.Detections.DetectionDays.Deconstruct(out string! Organization, out string! DnsDomain, out string! WindowStart, out int Days, out System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationRecord!> Records, out System.Collections.Immutable.ImmutableArray<Veyra.Application.Detections.DetectionEpisode!> Episodes) -> void
+Veyra.Application.Detections.DetectionDays.DnsDomain.get -> string!
+Veyra.Application.Detections.DetectionDays.DnsDomain.init -> void
+Veyra.Application.Detections.DetectionDays.WindowStart.get -> string!
+Veyra.Application.Detections.DetectionDays.WindowStart.init -> void
+Veyra.Application.Detections.DetectionEpisode.Title.get -> string!
+Veyra.Application.Detections.DetectionEpisode.Title.init -> void
+Veyra.Application.Detections.DetectionDays.Days.get -> int
+Veyra.Application.Detections.DetectionDays.Days.init -> void
+Veyra.Application.Detections.DetectionDays.Records.get -> System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationRecord!>
+Veyra.Application.Detections.DetectionDays.Episodes.get -> System.Collections.Immutable.ImmutableArray<Veyra.Application.Detections.DetectionEpisode!>
+Veyra.Application.Detections.DetectionDays.Records.init -> void
+Veyra.Application.Detections.DetectionDays.Episodes.init -> void
+const Veyra.Application.Detections.DetectionDaysLibrary.FailedLogons = "failed-logons" -> string!
+const Veyra.Application.Detections.DetectionDaysLibrary.RegularLookups = "regular-lookups" -> string!
+const Veyra.Application.Detections.DetectionDaysLibrary.DiscoveryCommands = "discovery-commands" -> string!
+Veyra.Application.Detections.DetectionDaysLibrary
+Veyra.Application.Detections.DetectionEpisode.DetectionEpisode(string! Id, int Day, bool Attack, string! Title, System.Collections.Immutable.ImmutableArray<string!> RecordIds) -> void
+static Veyra.Application.Detections.DetectionDaysLibrary.Signals.get -> System.Collections.Immutable.ImmutableArray<string!>
+Veyra.Application.Detections.DetectionDays.DetectionDays(string! Organization, string! DnsDomain, string! WindowStart, int Days, System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationRecord!> Records, System.Collections.Immutable.ImmutableArray<Veyra.Application.Detections.DetectionEpisode!> Episodes) -> void
+static Veyra.Application.Detections.DetectionDaysLibrary.Generate(string! signal, ulong seed) -> Veyra.Application.Detections.DetectionDays!
+Veyra.Application.Linux.LinuxInvestigationLibrary
+static Veyra.Application.Linux.LinuxInvestigationLibrary.Generate(string! scenarioId, ulong seed) -> Veyra.Application.Investigations.Investigation!
+static Veyra.Application.Linux.LinuxInvestigationLibrary.ScenarioIds.get -> System.Collections.Immutable.ImmutableArray<string!>
