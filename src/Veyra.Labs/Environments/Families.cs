@@ -227,6 +227,14 @@ public static partial class OperationCatalog
 
 public static partial class CheckCatalog
 {
+    /// <summary>The "Account expires" date that chage -l prints, such as "Jan 01, 1970" or "never".</summary>
+    private static string? Expiry(string chage) => chage.Split('\n')
+        .FirstOrDefault(l => l.StartsWith("Account expires", StringComparison.Ordinal))?.Split(':', 2)[^1].Trim();
+
+    // An account stops working on the day it expires.
+    private static bool Passed(string date) => DateTime.TryParseExact(date, "MMM dd, yyyy", System.Globalization.CultureInfo.InvariantCulture,
+        System.Globalization.DateTimeStyles.None, out var day) && day <= DateTime.UtcNow.Date;
+
     // Each is one command, or one command and "&& echo", because a real VM runs it behind a single sudo.
     // Access is tested with bash's own "[": the test program in Ubuntu 26.04 ignores a person's extra groups.
     private static CheckProbe FamilyProbe(ConditionSpec check)
@@ -260,6 +268,11 @@ public static partial class CheckCatalog
             "backup_current" => new($"cmp -s {BackupJob.Source(Data())} {BackupJob.Destination}/{Data()}.csv && echo yes", Yes),
             "backup_user" => new($"systemctl show -p User --value {BackupJob.Name}.service", o => o.Trim() == BackupJob.User),
             "backup_not_writable_by_all" => new($"stat -c %a {BackupJob.Destination}", o => Mode(o) is { Length: >= 3 } m && m[^1] is '0' or '1' or '4' or '5'),
+            // Expired, not only locked: a locked password still lets an SSH key in.
+            "account_expired" => new($"chage -l {Person()}", o => Expiry(o) is { } when && when != "never" && Passed(when)),
+            "account_not_expired" => new($"chage -l {Person()}", o => Expiry(o) is { } when && (when == "never" || !Passed(when))),
+            "left_share_group" => new($"id -nG {Person()}", o => o.Split((char[])[' ', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } groups
+                && !groups.Contains(TeamShare.Group)),
             "user_unlocked" => new($"passwd -S {LabAccount()}", o => o.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries) is [_, var status, ..] && status != "L"),
             "user_not_expired" => new($"chage -l {LabAccount()}", o => o.Split('\n').Any(l => l.StartsWith("Account expires", StringComparison.Ordinal) && l.Contains("never", StringComparison.Ordinal))),
             "user_shell_bash" => new($"getent passwd {LabAccount()}", o => o.Trim().Split(':') is { Length: >= 7 } parts && parts[6] == LabUser.BashShell),

@@ -217,6 +217,16 @@ public static partial class CheckCatalog
                 return check.Type == "firewall_kept"
                     ? new(rules, o => AtBoot(o) && NetworkFaults.StillGuards(o))
                     : new(rules, o => !AtBoot(o) || !NetworkFaults.Blocks(o, int.Parse(watched)));
+            // The secret is closed to others, and still open to the account that needs it.
+            case "config_readable_by_service":
+                return new($"sudo -u {LabService.User} bash -c '[ -r {LabService.ConfigPath} ]' && echo yes", o => o.Trim() == "yes");
+            // What starts at boot, the saved rules and the rules in force now all have to let only SSH in.
+            case "firewall_default_drop":
+                var closed = check.Args.GetValueOrDefault("port", "");
+                if (!Port().IsMatch(closed)) throw new InvalidDataException("firewall_default_drop needs a valid port.");
+                return new($"systemctl is-enabled {NetworkFaults.Unit}; sudo cat {NetworkFaults.ConfigPath}; echo {RulesDivider}; sudo nft list ruleset", o =>
+                    o.Split(RulesDivider) is [var saved, var live] && saved.TrimStart().StartsWith("enabled", StringComparison.Ordinal)
+                    && NetworkFaults.OnlySshGetsIn(saved, int.Parse(closed)) && NetworkFaults.OnlySshGetsIn(live, int.Parse(closed)));
             case "rival_not_at_boot":
                 return RivalGone(check, "is-enabled", o => o != "enabled");
             case "name_resolves_locally":
@@ -240,6 +250,8 @@ public static partial class CheckCatalog
             || o.Split('\n').LastOrDefault(l => l.StartsWith("ExecStart=", StringComparison.Ordinal)) is { } start
             && !Regex.IsMatch(start, $@"\b{port}\b"));
     }
+
+    private const string RulesDivider = "==== rules in force ====";
 
     [GeneratedRegex(@"\A[0-9]{2,5}\z")] private static partial Regex Port();
 }
