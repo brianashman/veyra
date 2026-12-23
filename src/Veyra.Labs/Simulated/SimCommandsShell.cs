@@ -43,6 +43,21 @@ public sealed partial class SimCommands
     private sealed record Stream(Sink Sink, string Path = "", bool Append = false);
 
     /// <summary>One command of a pipeline, with its redirections applied from left to right.</summary>
+    private Result Guarded(List<string> args, string stdin, string user)
+    {
+        try
+        {
+            return Execute(args, stdin, user);
+        }
+#pragma warning disable CA1031 // A fault in one command is that command's error; the rest of the line still runs.
+        catch (Exception fault)
+#pragma warning restore CA1031
+        {
+            var name = args.Count > 1 && args[0] == "sudo" ? args[1] : args.Count > 0 ? args[0] : "bash";
+            return Fail(Explain(name, fault), 2);
+        }
+    }
+
     private Result Stage(List<Token> tokens, string stdin, string user, bool piped = false)
     {
         var args = new List<string>();
@@ -84,7 +99,7 @@ public sealed partial class SimCommands
             else if (!machine.Files.ContainsKey(Follow(path))) Write(path, "", user, append: true);
 
         _toTerminal = Interactive && !piped && output.Sink == Sink.Out;
-        var result = Execute(args, stdin, user);
+        var result = Guarded(args, stdin, user);
         _toTerminal = false;
         var shown = new StringBuilder();
         var complaints = new StringBuilder();
@@ -337,6 +352,7 @@ public sealed partial class SimCommands
             || (c == 'a' && flags.Contains("--all")) || (c == 'A' && flags.Contains("--almost-all"))
             || (c == 'd' && flags.Contains("--directory")) || (c == 'h' && flags.Contains("--human-readable"));
         var self = Has('d');
+        var recurse = Has('R') || flags.Contains("--recursive");
         var names = operands.Count == 0 ? ["."] : operands;
         var errors = new StringBuilder();
         var code = 0;
@@ -358,9 +374,11 @@ public sealed partial class SimCommands
             else files.Add((name, path));
         }
         var text = new StringBuilder();
-        if (files.Count > 0) text.Append(Describe(files, Has, total: false));
-        foreach (var (name, path) in folders)
+        if (files.Count > 0) text.Append(Describe(Ordered(files, Has), Has, total: false));
+        var waiting = new Stack<(string Name, string Path)>(Ordered(folders, Has).AsEnumerable().Reverse());
+        while (waiting.TryPop(out var folder))
         {
+            var (name, path) = folder;
             if (!machine.Allows(machine.Files[path], user, 4))
             {
                 errors.Append($"ls: cannot open directory '{name}': Permission denied\n");
@@ -368,13 +386,29 @@ public sealed partial class SimCommands
                 continue;
             }
             if (text.Length > 0) text.Append('\n');
-            if (names.Count > 1) text.Append(name).Append(":\n");
+            if (names.Count > 1 || recurse) text.Append(name).Append(":\n");
             var entries = Children(path).Select(c => (Name: c[(c.LastIndexOf('/') + 1)..], Path: c)).ToList();
             if (Has('a')) entries.InsertRange(0, [(".", path), ("..", Parent(path))]);
             else if (!Has('A')) entries.RemoveAll(e => e.Name.StartsWith('.'));
+            entries = Ordered(entries, Has);
             text.Append(Describe(entries, Has, total: true));
+            if (!recurse) continue;
+            // Depth first, in the order just listed; links are not followed.
+            foreach (var (child, at) in Enumerable.Reverse(entries))
+                if (child is not ("." or "..") && machine.Files[at] is { IsDirectory: true, Link: null })
+                    waiting.Push((name.TrimEnd('/') + "/" + child, at));
         }
         return new Result(text.ToString(), code, errors.ToString());
+    }
+
+    /// <summary>The order ls -t, -S and -r ask for; names are already in order.</summary>
+    private List<(string Name, string Path)> Ordered(List<(string Name, string Path)> entries, Func<char, bool> has)
+    {
+        var sorted = has('S') ? entries.OrderByDescending(e => Bytes(machine.Files[e.Path]) is var size && machine.Files[e.Path].IsDirectory ? 4096 : size).ThenBy(e => e.Name, StringComparer.Ordinal).ToList()
+            : has('t') ? entries.OrderByDescending(e => machine.Files[e.Path].Modified).ThenBy(e => e.Name, StringComparer.Ordinal).ToList()
+            : entries.ToList();
+        if (has('r')) sorted.Reverse();
+        return sorted;
     }
 
     private string Describe(List<(string Name, string Path)> entries, Func<char, bool> has, bool total)
@@ -456,7 +490,13 @@ public sealed partial class SimCommands
     }
 
     /// <summary>The folder a path's filesystem is mounted on.</summary>
-    private static string Mount(string path) => new[] { Collector.Folder, Sessions.Folder, BackupJob.Destination }
+    private string Mount(string path) => new[]
+        {
+            machine.Files.ContainsKey(Collector.Script) ? Collector.Folder : null,
+            machine.Files.ContainsKey(Sessions.Script) ? Sessions.Folder : null,
+            HasSmallDisk ? BackupJob.Destination : null,
+        }
+        .OfType<string>()
         .FirstOrDefault(m => path == m || path.StartsWith(m + "/", StringComparison.Ordinal)) ?? "/";
 
     private Result RemoveFolder(List<string> args, string user)

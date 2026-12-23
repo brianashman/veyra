@@ -487,9 +487,10 @@ public sealed partial class SimCommands
         {
             var match = Regex.Match(key, @"\A(\d+)(?:\.\d+)?([bfhnr]*)(?:,(\d+)(?:\.\d+)?([bfhnr]*))?\z");
             if (!match.Success) return Fail($"sort: invalid number at field start: invalid count at start of ‘{key}’", 2);
-            var first = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+            static int FieldNumber(string digits) => int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : int.MaxValue;
+            var first = FieldNumber(match.Groups[1].Value);
             if (first < 1) return Fail($"sort: field number is zero: invalid field specification ‘{key}’", 2);
-            var last = match.Groups[3].Success ? int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture) : int.MaxValue;
+            var last = match.Groups[3].Success ? FieldNumber(match.Groups[3].Value) : int.MaxValue;
             var modifiers = match.Groups[2].Value + match.Groups[4].Value;
             // A key with modifiers of its own ignores the global ones, as GNU sort does.
             parsed.Add(modifiers.Length == 0
@@ -505,12 +506,15 @@ public sealed partial class SimCommands
             var text = string.Join(separator ?? "", fields.Skip(key.First).Take(Math.Max(0, key.Last - key.First)));
             return key.Blanks || separator is null && (key.Numeric || key.Human) ? text.TrimStart() : text;
         }
-        static double Number(string text, bool human)
+        // As GNU sort -h does it: the sign and the suffix decide first, the number only between equals.
+        static (int Unit, double Value) Number(string text, bool human)
         {
-            var m = Regex.Match(text, @"\A\s*(-?(?:\d+(?:\.\d*)?|\.\d+))([KMGTPE]?)");
-            if (!m.Success) return 0;
+            var m = Regex.Match(text, @"\A\s*(-?(?:\d+(?:\.\d*)?|\.\d+))([kKMGTPE]?)");
+            if (!m.Success) return (0, 0);
             var n = double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
-            return human && m.Groups[2].Value != "" ? n * Math.Pow(1024, "KMGTPE".IndexOf(m.Groups[2].Value, StringComparison.Ordinal) + 1) : n;
+            var suffix = m.Groups[2].Value;
+            var unit = !human || suffix.Length == 0 || n == 0 ? 0 : "KMGTPE".IndexOf(char.ToUpperInvariant(suffix[0])) + 1;
+            return (Math.Sign(n) * unit, n);
         }
         int Compare(string x, string y, SortKey key)
         {
@@ -940,9 +944,26 @@ public sealed partial class SimCommands
         return new Result(output.ToString(), errors.Length > 0 || batchFailed ? 1 : 0, errors.ToString());
     }
 
-    private static Regex Glob(string pattern, bool ignoreCase) =>
-        new(@"\A" + Regex.Escape(pattern).Replace(@"\*", ".*").Replace(@"\?", ".").Replace(@"\[", "[").Replace(@"\]", "]") + @"\z",
+    private static Regex Glob(string pattern, bool ignoreCase)
+    {
+        var expression = new StringBuilder(@"\A");
+        for (var i = 0; i < pattern.Length; i++)
+        {
+            var c = pattern[i];
+            // A "]" right after the opening bracket belongs to the set; a "[" that is never closed is itself.
+            var close = c == '[' && i + 2 < pattern.Length ? pattern.IndexOf(']', i + 2) : -1;
+            if (close > 0)
+            {
+                var set = pattern[(i + 1)..close];
+                var negated = set[0] is '!' or '^';
+                expression.Append(negated ? "[^" : "[").Append(set[(negated ? 1 : 0)..].Replace(@"\", @"\\").Replace("[", @"\[")).Append(']');
+                i = close;
+            }
+            else expression.Append(c == '*' ? ".*" : c == '?' ? "." : Regex.Escape(c.ToString()));
+        }
+        return new(expression.Append(@"\z").ToString(),
             (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None) | RegexOptions.Singleline, TimeSpan.FromMilliseconds(100));
+    }
 
     // ---- awk, nl, column -----------------------------------------------------------------------
 
@@ -977,7 +998,7 @@ public sealed partial class SimCommands
         string[] Fields(string line) => separator is null or " " ? line.Split((char[])[' ', '\t'], StringSplitOptions.RemoveEmptyEntries)
             : line.Length == 0 ? []
             : separator.Length == 1 || separator == "\\t" ? line.Split(separator == "\\t" ? '\t' : separator[0])
-            : Regex.Split(line, Regex.Escape(separator));
+            : Regex.Split(line, PosixRegex(separator, true, out _) ?? Regex.Escape(separator), RegexOptions.None, TimeSpan.FromMilliseconds(100));
         string Value(string term, string line, string[] fields, int number)
         {
             if (term[0] == '"') return term[1..^1].Replace("\\t", "\t").Replace("\\n", "\n").Replace("\\\"", "\"");

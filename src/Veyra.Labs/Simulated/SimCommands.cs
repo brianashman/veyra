@@ -42,6 +42,30 @@ public sealed partial class SimCommands(SimMachine machine)
     {
         lock (machine.Gate)
         {
+            try
+            {
+                return Interpret(line, user);
+            }
+#pragma warning disable CA1031 // Whatever was typed, the learner gets a message and the next prompt.
+            catch (Exception fault)
+#pragma warning restore CA1031
+            {
+                _status = 2;
+                return Fail(Explain("bash", fault), 2);
+            }
+        }
+    }
+
+    private static string Explain(string command, Exception fault) => fault switch
+    {
+        RegexMatchTimeoutException => $"{command}: this pattern takes too long to match on the simulated server",
+        ArgumentException => $"{command}: invalid pattern or argument",
+        OverflowException => $"{command}: number too large",
+        _ => $"{command}: the simulated server cannot run this",
+    };
+
+    private Result Interpret(string line, string user)
+    {
             var output = new StringBuilder();
             var errors = new StringBuilder();
             var code = 0;
@@ -68,7 +92,6 @@ public sealed partial class SimCommands(SimMachine machine)
                 start = i + 1;
             }
             return new Result(output.ToString(), code, errors.ToString());
-        }
     }
 
     private Result Pipeline(List<Token> tokens, string user)
@@ -200,13 +223,33 @@ public sealed partial class SimCommands(SimMachine machine)
     {
         if (path == "~" || path.StartsWith("~/")) path = $"/home/{SimMachine.Learner}" + path[1..];
         if (!path.StartsWith('/')) path = Cwd.TrimEnd('/') + "/" + path;
-        var parts = new List<string>();
-        foreach (var part in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        return Resolve(path, followLast: false);
+    }
+
+    /// <summary>
+    /// An absolute path without "." and "..", with the symbolic links on the way followed as the kernel does it.
+    /// The last name is followed only when asked, so rm, mv and ls -l can act on a link itself.
+    /// </summary>
+    private string Resolve(string path, bool followLast)
+    {
+        var ahead = new Stack<string>(path.Split('/', StringSplitOptions.RemoveEmptyEntries).Reverse());
+        var at = "";
+        var hops = 0;
+        while (ahead.TryPop(out var part))
         {
-            if (part == "..") { if (parts.Count > 0) parts.RemoveAt(parts.Count - 1); }
-            else if (part != ".") parts.Add(part);
+            if (part == ".") continue;
+            if (part == "..") { at = at.Length == 0 ? "" : at[..at.LastIndexOf('/')]; continue; }
+            var next = at + "/" + part;
+            if ((followLast || ahead.Count > 0) && hops < 40 && machine.Files.TryGetValue(next, out var file) && file.Link is { } target)
+            {
+                hops++;
+                if (target.StartsWith('/')) at = "";
+                foreach (var piece in target.Split('/', StringSplitOptions.RemoveEmptyEntries).Reverse()) ahead.Push(piece);
+                continue;
+            }
+            at = next;
         }
-        return "/" + string.Join('/', parts);
+        return at.Length == 0 ? "/" : at;
     }
 
     private bool Reachable(string path, string user)
@@ -223,6 +266,7 @@ public sealed partial class SimCommands(SimMachine machine)
     public (string? Content, string? Error) Read(string path, string user)
     {
         path = Follow(path);
+        if (path == "/dev/null") return ("", null);
         if (!machine.Files.TryGetValue(path, out var file)) return (null, "No such file or directory");
         if (file.IsDirectory) return (null, "Is a directory");
         if (!Reachable(path, user) || !machine.Allows(file, user, 4)) return (null, "Permission denied");

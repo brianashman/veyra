@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Veyra.Labs.Environments;
 using Veyra.Labs.Simulated;
 using Xunit;
 
@@ -68,7 +69,10 @@ public sealed class SimTextToolsTests
     public void Find_delete_empties_a_mount_point_but_cannot_remove_it()
     {
         // As on Ubuntu: the files go, then the mount point itself is busy.
-        SimCommands shell = new(new SimMachine()) { Interactive = false };
+        // The shop's filesystem is there when the machine has the shop's script, as df sees it.
+        SimMachine machine = new();
+        machine.Files[Sessions.Script] = new SimFile();
+        SimCommands shell = new(machine) { Interactive = false };
         shell.Run("sudo mkdir -p /var/lib/shop/sessions && sudo touch /var/lib/shop/sessions/a /var/lib/shop/settings.ini").Code.Should().Be(0);
         SimCommands.Result result = shell.Run("sudo find /var/lib/shop -delete");
         result.Code.Should().Be(1);
