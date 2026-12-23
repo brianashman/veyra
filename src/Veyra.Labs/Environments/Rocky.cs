@@ -73,7 +73,7 @@ public sealed partial class RockyCatalog : ILabCatalog
                     ProxyPass "/inventory/" "http://127.0.0.1:{Port()}/"
                     ProxyPassReverse "/inventory/" "http://127.0.0.1:{Port()}/"
                     """),
-                "setsebool -P httpd_can_network_connect off httpd_can_network_relay off",
+                "setsebool -P httpd_can_network_connect=off httpd_can_network_relay=off",
                 "systemctl restart httpd"),
             Upload => Script(
                 Web,
@@ -108,8 +108,11 @@ public sealed partial class RockyCatalog : ILabCatalog
                     baseurl=file://{RepoPath}s
                     enabled=0
                     gpgcheck=1
-                    gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-10
+                    gpgkey=file://KEYFILE
                     """),
+                // The distribution's own signing key, whichever of the family this is.
+                "key=$(ls /etc/pki/rpm-gpg/RPM-GPG-KEY-* | grep -E '(Rocky-10|AlmaLinux-10|redhat-release)$' | head -1)",
+                $"sed -i \"s#KEYFILE#$key#\" /etc/yum.repos.d/{RepoId}.repo",
                 $"sed -i '/^excludepkgs=/d; /^exclude=/d' /etc/dnf/dnf.conf",
                 $"echo 'excludepkgs={RepoPackage}*' >> /etc/dnf/dnf.conf",
                 "dnf -q clean all"),
@@ -137,20 +140,23 @@ public sealed partial class RockyCatalog : ILabCatalog
             "rocky_not_world_writable" => $"[ -z \"$(find {Path()} -perm -0002 -not -type l)\" ]",
             "rocky_boolean_permanent" =>
                 "semanage boolean -l | grep -Eq \"^httpd_can_network_(connect|relay) +\\(.*, +on\\)\"",
-            "rocky_upload_stays_narrow" => "getsebool httpd_unified | grep -q off$",
+            "rocky_upload_stays_narrow" => "getsebool httpd_unified | grep -q off$ && ! ls -Zd /var/www/html | grep -q httpd_sys_rw_content_t",
             "rocky_port_open" => PortOpen(Port()),
             "rocky_firewall_guards" =>
                 "systemctl is-active --quiet firewalld && systemctl is-enabled --quiet firewalld && "
-                + "i=$(ip -4 route show default | awk \"{print \\$5; exit}\"); [ -n \"$i\" ] || i=$(ip -o -4 addr show scope global | awk \"{print \\$2; exit}\"); "
+                + "{ i=$(ip -4 route show default | awk \"{print \\$5; exit}\"); [ -n \"$i\" ] || i=$(ip -o -4 addr show scope global | awk \"{print \\$2; exit}\"); "
                 + "z=$(firewall-cmd --get-zone-of-interface=$i 2>/dev/null || firewall-cmd --get-default-zone); "
                 + "[ \"$(firewall-cmd --permanent --zone=$z --get-target)\" != ACCEPT ] && "
-                + "! firewall-cmd --zone=$z --list-ports | tr \" \" \"\\n\" | grep -q \"^1-\"",
+                + "! { firewall-cmd --zone=$z --list-ports; firewall-cmd --permanent --zone=$z --list-ports; } | tr \" \" \"\\n\" | "
+                + "awk -F\"[-/]\" \"NF==3 && \\$2-\\$1>1000 {wide=1} END {exit !wide}\"; }",
             "rocky_repo_offers" => $"dnf -q repoquery {RepoPackage} 2>/dev/null | grep -q ^{RepoPackage}",
             "rocky_package_installed" => $"rpm -q {RepoPackage} >/dev/null",
             "rocky_signatures_checked" => "! grep -REiq \"^[[:space:]]*gpgcheck[[:space:]]*=[[:space:]]*(0|false|no)\" /etc/yum.repos.d /etc/dnf/dnf.conf",
-            "rocky_volume_size" => $"[ \"$(df -BM --output=size {VolumePath} | tail -1 | tr -dc 0-9)\" -ge {Arg(check.Args.GetValueOrDefault("atLeast", ""), check.Type)} ]",
+            "rocky_volume_size" => VolumeSize(Arg(check.Args.GetValueOrDefault("atLeast", ""), check.Type)),
             "rocky_volume_mounted" => $"[ \"$(findmnt -no SOURCE {VolumePath})\" = /dev/mapper/{VolumeGroup}-{Volume} ]",
-            "rocky_volume_at_boot" => $"findmnt --fstab --noheadings {VolumePath} >/dev/null && findmnt --verify >/dev/null 2>&1",
+            // An fstab line or an enabled mount unit, either of which mounts it at boot.
+            "rocky_volume_at_boot" => $"{{ {{ findmnt --fstab --noheadings {VolumePath} >/dev/null && ! findmnt --fstab -no OPTIONS {VolumePath} | grep -q noauto; }} "
+                + "|| [ \"$(systemctl is-enabled srv-reports.mount 2>/dev/null)\" = enabled ]; } && findmnt --verify >/dev/null 2>&1",
             "rocky_reports_intact" => $"echo \"{ReportsHash}  {VolumePath}/quarterly.txt\" | sha256sum -c --status",
             _ => throw new InvalidDataException($"'{check.Type}' is not an approved check."),
         };
@@ -165,6 +171,11 @@ public sealed partial class RockyCatalog : ILabCatalog
         + "open() { firewall-cmd $1 --zone=$z --query-port=" + port + "/tcp >/dev/null && return 0; "
         + "for s in $(firewall-cmd $1 --zone=$z --list-services); do firewall-cmd --permanent --info-service=$s | grep -Eq \"^ *ports:.* " + port + "/tcp\" && return 0; done; "
         + "firewall-cmd $1 --zone=$z --list-rich-rules | grep -q \"port=\\\"" + port + "\\\".*accept\"; }; open && open --permanent";
+
+    // XFS keeps part of a volume for itself, so the size asked for is the volume's, and the filesystem must have grown with it.
+    private static string VolumeSize(string megabytes) =>
+        $"[ \"$(lvs --noheadings --nosuffix --units m -o lv_size {VolumeGroup}/{Volume} | cut -d. -f1 | tr -dc 0-9)\" -ge {megabytes} ] && "
+        + $"[ \"$(df -BM --output=size {VolumePath} | tail -1 | tr -dc 0-9)\" -ge {int.Parse(megabytes) - 100} ]";
 
     private static string UrlOf(ConditionSpec check) =>
         check.Args.GetValueOrDefault("url", "") is { } url && SafeUrl().IsMatch(url) ? url : throw new InvalidDataException($"{check.Type} needs a url path.");
