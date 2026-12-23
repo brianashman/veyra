@@ -38,6 +38,7 @@ internal static class WindowsProviders
     public static readonly EventProvider TerminalLsm = new("Microsoft-Windows-TerminalServices-LocalSessionManager", "5d896912-022d-40aa-a3a8-4fa5515c76d7");
     public static readonly EventProvider KernelGeneral = new("Microsoft-Windows-Kernel-General", "a68ca8b7-004f-d7b6-a698-07e2de0f1f5d");
     public static readonly EventProvider EventLog = new("EventLog", "fc65ddd8-d6ef-4962-83d5-6e5cfe9ce148");
+    public static readonly EventProvider Eventlog = new("Microsoft-Windows-Eventlog", "fc65ddd8-d6ef-4962-83d5-6e5cfe9ce148");
     public static readonly EventProvider ServiceControlManager = new("Service Control Manager", "555908d1-a6d7-4695-8e1e-26931d2012f4");
 }
 

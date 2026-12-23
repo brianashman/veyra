@@ -74,6 +74,10 @@ internal sealed class WindowsSecuritySensor : WindowsChannelSensor, ISensor
                     "SubjectDomainName", _world.NetBiosDomain,
                     "SubjectLogonId", Hex.Lower(made.ActorLogonId)));
                 break;
+            // 1102 is written whatever the audit policy says, by the event log service itself.
+            case SecurityLogCleared cleared when cleared.Host == _hostId:
+                LogCleared(observation, context, cleared);
+                break;
             case AccountUnlocked unlocked when unlocked.DomainController == _hostId && _policy.AccountManagement:
                 Emit(observation, context, 4767, 0, 13824, AuditSuccess, Fields(
                     "TargetUserName", unlocked.AccountName,
@@ -358,5 +362,37 @@ internal sealed class WindowsSecuritySensor : WindowsChannelSensor, ISensor
             },
             writeTime);
         return latency;
+    }
+
+    private void LogCleared(in ObservationEnvelope observation, SensorContext context, SecurityLogCleared cleared)
+    {
+        SimInstant writeTime = observation.Time + Latency(context.Random, 200, 6000);
+        context.Write(
+            Sink,
+            new WindowsEventRecord
+            {
+                Source = SourceIds.WindowsSecurity,
+                Timestamp = Stamp(writeTime),
+                Provider = WindowsProviders.Eventlog,
+                EventId = 1102,
+                Version = 0,
+                Level = 4,
+                Task = 104,
+                Opcode = 0,
+                Keywords = 0x4020000000000000UL,
+                ExecutionProcessId = WriterProcessId,
+                ExecutionThreadId = (uint)context.Random.NextInt32(1000, 9000),
+                Channel = "Security",
+                Computer = Computer,
+                PayloadKind = EventPayloadKind.UserData,
+                UserDataElement = "LogFileCleared",
+                UserDataNamespace = "http://manifests.microsoft.com/win/2004/08/windows/eventlog",
+                Data = Fields(
+                    "SubjectUserSid", cleared.ActorSid,
+                    "SubjectUserName", cleared.ActorName,
+                    "SubjectDomainName", _world.NetBiosDomain,
+                    "SubjectLogonId", Hex.Lower(cleared.ActorLogonId)),
+            },
+            writeTime);
     }
 }

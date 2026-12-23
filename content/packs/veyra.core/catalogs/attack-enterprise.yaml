@@ -21,5 +21,6 @@ spec:
     - { id: T1110.003, name: Password Spraying, tactics: [credential-access] }
     - { id: T1110.004, name: Credential Stuffing, tactics: [credential-access] }
     - { id: T1133, name: External Remote Services, tactics: [persistence, initial-access] }
+    - { id: T1070.001, name: Clear Windows Event Logs, tactics: [defense-evasion] }
     - { id: T1136.001, name: Local Account, tactics: [persistence] }
     - { id: T1543.003, name: Windows Service, tactics: [persistence, privilege-escalation] }

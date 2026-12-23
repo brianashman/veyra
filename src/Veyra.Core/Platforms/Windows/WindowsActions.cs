@@ -550,6 +550,31 @@ internal sealed class CreateLocalAdministratorHandler : IActionHandler<CreateLoc
     }
 }
 
+/// <summary>Someone in a session empties the Security log.</summary>
+internal sealed record ClearSecurityLogAction(HostId Host, string Account) : ActionRequest
+{
+    public override string Kind => "windows.log.clear";
+}
+
+internal sealed class ClearSecurityLogHandler : IActionHandler<ClearSecurityLogAction>
+{
+    private readonly WindowsRuntime _runtime;
+
+    public ClearSecurityLogHandler(WindowsRuntime runtime) => _runtime = runtime;
+
+    public void Handle(ClearSecurityLogAction request, ActionContext context)
+    {
+        LogonSession? session = _runtime.Host(request.Host).Sessions.Values
+            .Where(s => string.Equals(s.Account.SamAccountName, request.Account, StringComparison.OrdinalIgnoreCase) && s.LogonType is 2 or 10)
+            .OrderBy(s => s.LogonId)
+            .FirstOrDefault();
+        if (session is not null)
+        {
+            context.Emit(new SecurityLogCleared(request.Host, session.Account.SamAccountName, session.Account.Sid, session.LogonId));
+        }
+    }
+}
+
 internal sealed class SessionCommandHandler : IActionHandler<SessionCommandAction>
 {
     private readonly WindowsRuntime _runtime;

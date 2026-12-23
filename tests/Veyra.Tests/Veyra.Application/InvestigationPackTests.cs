@@ -189,6 +189,24 @@ public sealed class InvestigationPackTests
         Times(request with { NaturalDays = true }).Should().NotEqual(Times(request));
     }
 
+    [Theory]
+    [InlineData("log-wiped", true)]
+    [InlineData("log-cleared-for-space", false)]
+    [Trait("Category", "Application")]
+    [Trait("Speed", "Slow")]
+    public void Load_ExamplesScenarios_ClearedLogIsRecorded(string scenarioId, bool attack)
+    {
+        var pack = InvestigationPack.Load(Path.Combine(FindRepoRoot(), "examples", "scenarios"));
+
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            Investigation investigation = pack.Generate(new InvestigationRequest(scenarioId, Seed: seed, Days: 7, Employees: 12) { NaturalDays = true }, TestContext.Current.CancellationToken);
+
+            investigation.Records.Count(r => r.EventId == 1102).Should().Be(1, $"seed {seed}");
+            investigation.MaliciousRecordIds.Any().Should().Be(attack, $"seed {seed}");
+        }
+    }
+
     private static string FindRepoRoot()
     {
         string? directory = AppContext.BaseDirectory;

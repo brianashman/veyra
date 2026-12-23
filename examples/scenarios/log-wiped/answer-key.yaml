@@ -1,0 +1,19 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/log-wiped/answer-key
+  scenario: veyra.core/log-wiped
+spec:
+  answers:
+    eventId: { value: "1102" }
+    compromisedAccount: { account: "binding:victim" }
+    operatorAddress: { value: "{{ bindings.attacker.address }}" }
+    purpose:
+      choice: b
+      evidence: { expectation: e-log-cleared, select: first }
+      explanation: "Records already copied to a collector are out of the reach of whoever clears the server's own log."
+  timeline:
+    include: [initial-access, discovery, persistence]
+    granularity: step
+  instructorNotes: >-
+    Restoring the log is not enough on its own: the password that let them in has to be changed and the port closed.

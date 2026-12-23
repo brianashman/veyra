@@ -1,0 +1,30 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/log-wiped/questions
+  scenario: veyra.core/log-wiped
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-event
+      prompt: Which event ID records that the Security log was cleared?
+      answer: { type: text, ref: eventId }
+      hints:
+        - { level: 1, text: Search the Security log of the server around the time of the report. }
+    - id: q-compromised-account
+      prompt: Which account was signed in when the log was cleared?
+      answer: { type: account, ref: compromisedAccount, accept: [samAccountName, downLevelLogonName, userPrincipalName] }
+    - id: q-operator-address
+      prompt: From which external IP address did that session come?
+      answer: { type: ipAddress, ref: operatorAddress }
+      hints:
+        - { level: 1, text: Look for the successful logon type 10 shortly before the log was cleared. }
+    - id: q-survived
+      prompt: Why can the earlier entries still be read after the log was cleared?
+      answer:
+        type: singleChoice
+        ref: purpose
+        options:
+          - { id: a, text: Clearing a log only hides it from view }
+          - { id: b, text: They had already been sent to a log collector }
+          - { id: c, text: Windows keeps deleted entries for thirty days }
