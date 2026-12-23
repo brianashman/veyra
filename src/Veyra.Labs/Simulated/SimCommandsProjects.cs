@@ -109,7 +109,13 @@ public sealed partial class SimCommands
             // Kept in the unit itself, where the simulator reads it; a real system writes a drop-in.
             case "set-property" when args[^1].StartsWith("CPUQuota=", StringComparison.Ordinal):
                 if (user != "root") return Fail($"Failed to set unit properties on {name}: Interactive authentication required.");
-                machine.Units[name] = unit with { Text = unit.Text.Replace("[Service]", "[Service]\n" + args[^1]) };
+                // With --runtime it goes to a file under /run, shown apart by "cat" and gone after a restart.
+                machine.Units[name] = unit with
+                {
+                    Text = flags.Contains("--runtime")
+                        ? $"{unit.Text.TrimEnd('\n')}\n\n# /run/systemd/system.control/{name}.d/50-CPUQuota.conf\n[Service]\n{args[^1]}\n"
+                        : unit.Text.Replace("[Service]", "[Service]\n" + args[^1]),
+                };
                 return new Result("");
             case "start" or "restart":
                 return verb == "start" && unit.Active ? new Result("")

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Veyra.Labs.Environments;
@@ -116,17 +117,20 @@ public static partial class CheckCatalog
                 return new($"cat {ProjectNames.PageSource}", o => o.Trim() == page);
             }
             // Calm means not running, or held to half a processor at most.
-            case "runaway_calm" or "runaway_calm_at_boot":
-            {
-                var verb = check.Type == "runaway_calm" ? "is-active" : "is-enabled";
-                var running = check.Type == "runaway_calm" ? "active" : "enabled";
-                return new($"systemctl {verb} {Runaway.Unit}; systemctl show -p CPUQuotaPerSecUSec --value {Runaway.Unit}", o =>
+            case "runaway_calm":
+                return new($"systemctl is-active {Runaway.Unit}; systemctl show -p CPUQuotaPerSecUSec --value {Runaway.Unit}", o =>
                 {
                     var lines = o.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-                    return lines.Length == 0 || lines[0] != running
+                    return lines.Length == 0 || lines[0] != "active"
                         || lines.Length > 1 && Regex.Match(lines[^1], @"\A(\d+)ms\z") is { Success: true } m && int.Parse(m.Groups[1].Value) <= 500;
                 });
-            }
+            // The service has to stay installed: deleting it takes it away from whoever owns it.
+            case "runaway_calm_at_boot":
+                return new($"test -f {Runaway.Path} && echo kept; systemctl is-enabled {Runaway.Unit}; systemctl cat {Runaway.Unit}", o =>
+                {
+                    var lines = o.Split('\n', StringSplitOptions.TrimEntries);
+                    return lines is ["kept", var state, ..] && (state != "enabled" || LastingQuota(o) is <= 50);
+                });
             // An old copy is overwritten first, so only what the job does now can pass. Not removed: a report file
             // created for the job and given to its account is a sound fix, and has to stay theirs.
             case "report_written":
@@ -153,5 +157,22 @@ public static partial class CheckCatalog
             }
             default: throw new InvalidDataException($"Check '{check.Type}' is not in the approved catalog.");
         }
+    }
+
+    /// <summary>
+    /// The CPUQuota= percentage that will still be there after a restart, from what "systemctl cat" prints. Files
+    /// under /run, where "set-property --runtime" writes, are gone by then.
+    /// </summary>
+    private static double? LastingQuota(string cat)
+    {
+        var (temporary, quota) = (false, (double?)null);
+        foreach (var line in cat.Split('\n', StringSplitOptions.TrimEntries))
+        {
+            if (line.StartsWith("# /", StringComparison.Ordinal)) temporary = line.StartsWith("# /run/", StringComparison.Ordinal);
+            else if (!temporary && line.StartsWith("CPUQuota=", StringComparison.Ordinal))
+                // systemd writes it back with decimals: CPUQuota=20.00%.
+                quota = double.TryParse(line["CPUQuota=".Length..].TrimEnd('%'), CultureInfo.InvariantCulture, out var share) ? share : null;
+        }
+        return quota;
     }
 }
