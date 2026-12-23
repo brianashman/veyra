@@ -22,7 +22,8 @@ public static partial class NetworkFaults
     /// <summary>Whether these rules stop a new connection to the port.</summary>
     public static bool Blocks(string ruleset, int port)
     {
-        var lines = ruleset.Split('\n').Select(l => l.Split('#')[0].Trim()).ToArray();
+        // A trailing comment or semicolon does not change what a rule does.
+        var lines = ruleset.Split('\n').Select(l => Regex.Replace(l.Split('#')[0], @"\s+comment\s+""[^""]*""", "").Trim().TrimEnd(';').Trim()).ToArray();
         // As the firewall does it: the first rule that decides about the port wins, and the policy covers the rest.
         foreach (var line in lines)
         {
