@@ -118,6 +118,7 @@ public sealed partial class WindowsCatalog : ILabCatalog
     /// <summary>
     /// Whether another computer could reach the port: an enabled rule for this network's profile allows it, by port
     /// or by program, and none blocks it. Traffic from the server to itself skips the firewall, so only rules can tell.
+    /// PowerShell reads -and and -or with equal weight, hence every pair in brackets.
     /// </summary>
     private static string PortOpen(string port) =>
         $$"""
@@ -127,7 +128,7 @@ public sealed partial class WindowsCatalog : ILabCatalog
             $r = $_; "$($r.Profile)" -eq 'Any' -or @($profiles | Where-Object { "$($r.Profile)" -match $_ }).Count })
         $hits = @($rules | Where-Object {
             $p = $_ | Get-NetFirewallPortFilter; $a = $_ | Get-NetFirewallApplicationFilter
-            $p.Protocol -in 'TCP', 'Any' -and (@($p.LocalPort) -contains '{{port}}' -and $a.Program -in 'Any', '{{ProgramPath}}' -or "$($p.LocalPort)" -eq 'Any' -and $a.Program -eq '{{ProgramPath}}') })
+            $p.Protocol -in 'TCP', 'Any' -and ((@($p.LocalPort) -contains '{{port}}' -and $a.Program -in 'Any', '{{ProgramPath}}') -or ("$($p.LocalPort)" -eq 'Any' -and $a.Program -eq '{{ProgramPath}}')) })
         @($hits | Where-Object Action -eq 'Allow').Count -gt 0 -and @($hits | Where-Object Action -eq 'Block').Count -eq 0
         """;
 
