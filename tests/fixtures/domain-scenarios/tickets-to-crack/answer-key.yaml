@@ -1,0 +1,19 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/tickets-to-crack/answer-key
+  scenario: veyra.core/tickets-to-crack
+spec:
+  answers:
+    compromisedAccount: { account: "binding:victim" }
+    operatorAddress: { value: "{{ bindings.attacker.address }}" }
+    ticketCount: { value: "6" }
+    purpose:
+      choice: b
+      evidence: { expectation: e-rc4-tickets, select: first }
+      explanation: "Part of each ticket is encrypted with the service account's password, and RC4 makes guessing it fast."
+  timeline:
+    include: [initial-access, tickets]
+    granularity: step
+  instructorNotes: >-
+    The other tickets of the day use 0x12 (AES). The burst uses 0x17 and comes from the server the outside session is on.

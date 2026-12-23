@@ -12,6 +12,8 @@ spec:
     - { id: T1033, name: System Owner/User Discovery, tactics: [discovery] }
     - { id: T1071.004, name: DNS, tactics: [command-and-control] }
     - { id: T1069.002, name: Domain Groups, tactics: [discovery] }
+    - { id: T1098.007, name: Additional Local or Domain Groups, tactics: [persistence, privilege-escalation] }
+    - { id: T1558.003, name: Kerberoasting, tactics: [credential-access] }
     - { id: T1078.002, name: Domain Accounts, tactics: [defense-evasion, persistence, privilege-escalation, initial-access] }
     - { id: T1082, name: System Information Discovery, tactics: [discovery] }
     - { id: T1087.002, name: Domain Account, tactics: [discovery] }

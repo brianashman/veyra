@@ -1,0 +1,15 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/new-domain-admin/answer-key
+  scenario: veyra.core/new-domain-admin
+spec:
+  answers:
+    compromisedAccount: { account: "binding:victim" }
+    operatorAddress: { value: "{{ bindings.attacker.address }}" }
+    addedAccount: { account: "binding:member" }
+  timeline:
+    include: [initial-access, discovery, add-admin]
+    granularity: step
+  instructorNotes: >-
+    4728 on the domain controller names the member; its SubjectLogonId matches a network logon from the server where the outside session ran the net group command.

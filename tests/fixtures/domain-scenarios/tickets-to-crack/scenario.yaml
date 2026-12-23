@@ -1,0 +1,117 @@
+apiVersion: veyra/v1
+kind: Scenario
+metadata:
+  id: veyra.core/tickets-to-crack
+  version: 1.0.0
+  title: Many service tickets from one session
+  summary: >-
+    After signing in with a stolen password, an intruder asks the domain controller for tickets to many service accounts with weak encryption.
+  tags: [credential-access, windows, active-directory]
+spec:
+  family: password-spraying
+  benignTwin: veyra.core/admin-discovery-troubleshooting
+  difficulty:
+    base: 3
+    factors: [noise, sensorPosture, windowLength]
+  objectives:
+    - Recognize a burst of RC4 service ticket requests from one account.
+    - Tell it apart from the ordinary ticket requests of a working day.
+  narrative:
+    briefing: >-
+      The domain controller recorded an unusual number of ticket requests one night. Review the logs and determine whether this is ordinary work, and if not, who is behind it and what they were after.
+    background: >-
+      An outside actor holding a valid password signs in over remote desktop at night and requests service tickets for every service account, encrypted with RC4, to crack their passwords offline.
+  attack:
+    version: "18"
+  compatibility:
+    blueprints: [veyra.core/small-business]
+    sensorPostures:
+      supported: [baseline-recommended, verbose-lab]
+      recommended: baseline-recommended
+  bindings:
+    target:
+      select: host
+      where: { roles: { contains: RemoteDesktopHost } }
+      pick: { count: 1 }
+    victim:
+      select: account
+      where:
+        kind: User
+        enabled: true
+        administrator: false
+        owner: { exists: true }
+        entitlements: { contains: { userRight: SeRemoteInteractiveLogonRight, on: "binding:target" } }
+      pick: { count: 1 }
+    attacker:
+      external:
+        kind: adversary
+        infrastructure: { addressFrom: synthetic-internet, hosting: vps, addresses: 1 }
+        clientProfile: rdp-spray-tool-a
+  worldModifications:
+    - id: m-expose-rdp
+      when: { before: warmUp, effectiveFrom: { anchor: window.start, offset: "-P240D" } }
+      change:
+        natPortForward:
+          device: { edgeOf: "binding:target" }
+          externalPort: 3389
+          internal: { host: "binding:target", port: 3389 }
+          createdBy: { externalParty: it-contractor }
+      misconfiguration: net.rdp-exposed-to-internet
+  timeline:
+    - id: ordinary-tickets
+      activity: benign.kerberos.service-tickets
+      actor: "binding:victim"
+      at: { day: 0, local: { between: ["08:00", "09:00"] } }
+      with:
+        services: ["FILE01$", "PRINT01$", "APP01$", svc-sql, svc-web, svc-report]
+        days: 3
+        perDay: 30
+    - id: initial-access
+      activity: adversary.remote-session.rdp
+      actor: "binding:attacker"
+      at: { day: 1, local: { between: ["01:00", "04:00"] } }
+      with:
+        target: "binding:target"
+        credential: "binding:victim"
+        sessionLength: { dist: lognormal, median: PT18M, sigma: 0.3 }
+      attack: [T1133, T1078.002, T1021.001]
+    - id: tickets
+      activity: adversary.credential-access.kerberoasting
+      actor: "binding:attacker"
+      at:
+        after: "step:initial-access"
+        delay: { dist: lognormal, median: PT2M, sigma: 0.3 }
+      within: "step:initial-access"
+      with:
+        account: "binding:victim"
+        source: "binding:target"
+        services: [svc-sql, svc-backup, svc-web, svc-report, svc-scan, svc-print]
+      attack: [T1558.003]
+  expectations:
+    - id: e-remote-logon
+      step: initial-access
+      source: windows.security
+      host: "binding:target"
+      match: { eventId: 4624, fields: { LogonType: "10", IpAddress: "{{ bindings.attacker.address }}" } }
+      count: { eq: 1 }
+      required: true
+    - id: e-rc4-tickets
+      step: tickets
+      source: windows.security
+      host: { role: DomainController }
+      match: { eventId: 4769, fields: { TicketEncryptionType: "0x17" } }
+      count: { eq: 6 }
+      required: true
+  detections:
+    - id: d-ticket-burst
+      title: One account asks for many RC4 service tickets within minutes
+      techniques: [T1558.003]
+      sources: [windows.security]
+      match: { eventId: 4769, fields: { TicketEncryptionType: "0x17" } }
+      aggregate: { groupBy: [TargetUserName], window: PT10M, distinctCount: ServiceName, threshold: { gte: 4 } }
+      expect: { hits: { gte: 1 } }
+  tests:
+    - blueprint: veyra.core/small-business
+      seeds: [101, 202]
+      window: P7D
+      postures: [baseline-recommended, verbose-lab]

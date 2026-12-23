@@ -82,6 +82,32 @@ internal sealed record LocalAdministratorCreated(
     public override ImmutableArray<HostId> LocalHosts => [Host];
 }
 
+/// <summary>The domain controller issued a ticket for a service.</summary>
+internal sealed record ServiceTicketRequested(
+    HostId DomainController,
+    string AccountName,
+    string ServiceName,
+    string ServiceSid,
+    string SourceAddress,
+    int SourcePort,
+    string EncryptionType,
+    string LogonGuid) : Observation
+{
+    public override ImmutableArray<HostId> LocalHosts => [DomainController];
+}
+
+/// <summary>An account was added to Domain Admins.</summary>
+internal sealed record DomainAdminAdded(
+    HostId DomainController,
+    string MemberName,
+    string MemberSid,
+    string ActorName,
+    string ActorSid,
+    ulong ActorLogonId) : Observation
+{
+    public override ImmutableArray<HostId> LocalHosts => [DomainController];
+}
+
 /// <summary>Someone emptied the Security log of a host.</summary>
 internal sealed record SecurityLogCleared(HostId Host, string ActorName, string ActorSid, ulong ActorLogonId) : Observation
 {
