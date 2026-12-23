@@ -297,3 +297,5 @@ static Veyra.Application.Investigations.InvestigationStep.operator !=(Veyra.Appl
 static Veyra.Application.Investigations.InvestigationStep.operator ==(Veyra.Application.Investigations.InvestigationStep? left, Veyra.Application.Investigations.InvestigationStep? right) -> bool
 Veyra.Application.Investigations.InvestigationRequest.NaturalDays.get -> bool
 Veyra.Application.Investigations.InvestigationRequest.NaturalDays.init -> void
+Veyra.Application.Investigations.InvestigationRequest.SensorPosture.get -> string?
+Veyra.Application.Investigations.InvestigationRequest.SensorPosture.init -> void

@@ -1,0 +1,16 @@
+apiVersion: veyra/v1
+kind: SensorProfile
+metadata:
+  id: veyra.core/windows-audit-names-only
+spec:
+  source: windows.security
+  audit:
+    logonSuccess: true
+    logonFailure: true
+    logoff: true
+    specialLogon: true
+    credentialValidation: false
+    kerberosAuthentication: false
+    accountManagement: true
+    processCreation: true
+    processCommandLine: false

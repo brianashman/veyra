@@ -32,6 +32,12 @@ public sealed record InvestigationRequest(
 {
     /// <summary>Gets a value indicating whether people have habits in the background activity. Off by default.</summary>
     public bool NaturalDays { get; init; }
+
+    /// <summary>
+    /// Gets the sensor posture identifier without the <c>veyra.core/</c> prefix, which decides what gets recorded.
+    /// Null uses the blueprint's default.
+    /// </summary>
+    public string? SensorPosture { get; init; }
 }
 
 /// <summary>An option for a single-choice investigation question.</summary>
@@ -153,7 +159,9 @@ public static class InvestigationLibrary
         TimeZoneRules timeZone = RunGenerator.HeadquartersTimeZone(model);
         DateOnly firstDay = request.FirstDay ?? _defaultFirstDay;
         SimInstant windowStart = timeZone.ToUtc(firstDay, TimeOnly.MinValue);
-        string postureId = RunGenerator.DefaultSensorPosture(model);
+        string postureId = request.SensorPosture is { } posture
+            ? "veyra.core/" + posture
+            : RunGenerator.DefaultSensorPosture(model);
 
         var specification = new RunSpecification(
             Seed: request.Seed,

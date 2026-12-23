@@ -1,0 +1,27 @@
+apiVersion: veyra/v1
+kind: SensorPosture
+metadata:
+  id: veyra.core/process-names-only
+  title: Process creation without command lines
+spec:
+  deployments:
+    - role: DomainController
+      profiles:
+        - veyra.core/windows-audit-dc-default
+        - veyra.core/windows-system-log
+    - role: RemoteDesktopHost
+      profiles:
+        - veyra.core/windows-audit-names-only
+        - veyra.core/windows-system-log
+        - veyra.core/windows-terminal-services
+    - role: Workstation
+      profiles:
+        - veyra.core/windows-audit-names-only
+        - veyra.core/windows-system-log
+        - veyra.core/windows-terminal-services
+    - role: Firewall
+      profiles:
+        - veyra.core/pfsense-filterlog
+    - role: NetworkSensor
+      profiles:
+        - veyra.core/zeek-dns
