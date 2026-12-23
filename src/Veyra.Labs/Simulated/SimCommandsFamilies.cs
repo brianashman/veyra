@@ -17,6 +17,12 @@ public sealed partial class SimCommands
         var add = true;
         if (command == "usermod" && args is ["-aG" or "-a", var g, var p]) (group, person) = (g, p);
         else if (command == "usermod" && args is ["-a", "-G", var g2, var p2]) (group, person) = (g2, p2);
+        else if (command == "usermod" && args is ["-e", var until, var ep])
+        {
+            if (user != "root") return Fail("usermod: Permission denied.");
+            if (!machine.Groups.ContainsKey(ep)) return Fail($"usermod: user '{ep}' does not exist", 6);
+            return Run($"sudo chage -E {(until.Trim('"').Length == 0 ? "-1" : until)} {ep}");
+        }
         else if (command == "usermod" && args is ["-s", var shell, var sp])
         {
             if (user != "root") return Fail("usermod: Permission denied.");
