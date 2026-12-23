@@ -23,7 +23,7 @@
     <Nullable>enable</Nullable>
     <!-- Explicit usings keep System.IO / System.Net.Http out of IO-free projects. -->
     <ImplicitUsings>disable</ImplicitUsings>
-    <Features>strict</Features>
+    <Features>strict;runtime-async=on</Features>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
