@@ -2,6 +2,7 @@ using System;
 using System.CommandLine;
 using System.Linq;
 using Veyra.Cli.Commands;
+using Veyra.Core.Scenarios;
 
 namespace Veyra.Cli;
 
@@ -21,7 +22,12 @@ internal static class Program
         {
             foreach (System.CommandLine.Parsing.ParseError error in parse.Errors)
             {
-                Console.Error.WriteLine("error VY2000: " + error.Message);
+                Console.Error.WriteLine("error VY2000: " + Readable(error.Message));
+            }
+
+            if (Suggest(args) is { } suggestion)
+            {
+                Console.Error.WriteLine("help: " + suggestion);
             }
 
             Console.Error.WriteLine("Run `veyra --help` for usage.");
@@ -29,6 +35,29 @@ internal static class Program
         }
 
         return parse.Invoke();
+    }
+
+    /// <summary>Parser messages name .NET types; say what to type instead.</summary>
+    internal static string Readable(string message)
+    {
+        int at = message.IndexOf(" as expected type 'System.", StringComparison.Ordinal);
+        if (at < 0)
+        {
+            return message;
+        }
+
+        string kind = message[at..].Contains("UInt", StringComparison.Ordinal) ? "a whole number, 0 or more"
+            : message[at..].Contains("Int", StringComparison.Ordinal) ? "a whole number" : "a valid value";
+        return $"{message[..at]}. It needs {kind}.";
+    }
+
+    /// <summary>The likely slip behind a parse error: a scenario named without its option.</summary>
+    internal static string? Suggest(string[] args)
+    {
+        int named = Array.FindIndex(args, a => ScenarioIds.All.Contains(a));
+        return args.Length > 1 && args[0] == "generate" && named > 0 && args[named - 1] != "--scenario"
+            ? $"Name the scenario with its option: veyra generate --scenario {args[named]}"
+            : null;
     }
 
     internal static RootCommand Build()
