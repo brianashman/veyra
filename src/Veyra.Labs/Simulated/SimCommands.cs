@@ -104,7 +104,7 @@ public sealed partial class SimCommands(SimMachine machine)
                 if (user is not ("root" or SimMachine.Learner)) return Fail($"{user} is not in the sudoers file.");
                 return rest.Count == 0 ? Fail("usage: sudo [-u USER] command") : Execute(rest, stdin, runAs);
             case "help":
-                return new Result("Simulated shell. Available commands:\n  " + string.Join(' ', Names) +
+                return new Result("Simulated shell. Available commands:\n  " + string.Join(' ', Names.Concat(TextNames).Concat(SystemNames).Concat(NetworkNames).Order()) +
                                   "\nPipes, >, >>, ; and && work. Edit files with: sudo nano FILE\n");
             case "passwd":
                 return Passwd(rest, user);
@@ -188,7 +188,9 @@ public sealed partial class SimCommands(SimMachine machine)
                                   $"{SimMachine.Learner}    2001 -bash\n");
             case "systemctl": return Systemctl(operands, flags, rest, user);
             case "journalctl": return Journalctl(rest, user);
-            default: return Fail($"{command}: command not found", 127);
+            default:
+                return TextTools(command, rest, stdin, user) ?? SystemTools(command, rest, stdin, user) ?? NetworkTools(command, rest, stdin, user)
+                    ?? Fail($"{command}: command not found", 127);
         }
     }
 
