@@ -189,6 +189,8 @@ internal static class RunCommands
             };
             Console.CancelKeyPress += handler;
             GeneratedRun run;
+            // A run made earlier with the same request has the same folder, and is not ours to remove.
+            bool existed = Directory.Exists(Path.Combine(ctx.RunsDirectory, RunService.FolderName(request)));
             try
             {
                 ctx.Step($"Simulating {scenarioId} (seed {seedValue})...");
@@ -196,12 +198,20 @@ internal static class RunCommands
             }
             catch (OperationCanceledException)
             {
-                DeletePartial(ctx, request);
+                if (!existed)
+                {
+                    DeletePartial(ctx, request);
+                }
+
                 return ctx.Fail(Cmd, ExitCodes.Cancelled, "VY1130", "Cancelled.");
             }
             catch (ScenarioPlanningException ex)
             {
-                DeletePartial(ctx, request);
+                if (!existed)
+                {
+                    DeletePartial(ctx, request);
+                }
+
                 return ctx.Fail(Cmd, ex.Code is "VY3102" or "VY2101" ? ExitCodes.Usage : ExitCodes.ValidationFailed, ex.Code, ex.Message[(ex.Code.Length + 2)..]);
             }
             finally
