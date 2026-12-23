@@ -16,7 +16,7 @@ public sealed partial class SimMachine
     public bool TimerActive;
     public bool BackupFailed;
 
-    public bool UserExists(string name) => name is "root" or Learner or LabService.User || Groups.ContainsKey(name)
+    public bool UserExists(string name) => name is "root" or "nobody" or Learner or LabService.User || Groups.ContainsKey(name)
         || (name == BackupJob.User && Files.ContainsKey(BackupJob.ServicePath));
 
     public bool GroupExists(string name) => UserExists(name) || NamedGroups.Contains(name) || Groups.Values.Any(g => g.Contains(name));

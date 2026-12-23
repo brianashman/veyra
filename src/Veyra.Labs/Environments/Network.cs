@@ -23,12 +23,25 @@ public static partial class NetworkFaults
     public static bool Blocks(string ruleset, int port)
     {
         var lines = ruleset.Split('\n').Select(l => l.Split('#')[0].Trim()).ToArray();
-        // A port can be named alone or inside a set: tcp dport { 22, 8081 } accept.
-        var named = new Regex($@"\btcp dport (?:{port}\b|\{{[^}}]*\b{port}\b[^}}]*\}})");
-        if (lines.Any(l => named.IsMatch(l) && (l.EndsWith("drop", StringComparison.Ordinal) || l.Contains("reject", StringComparison.Ordinal)))) return true;
-        return lines.Any(l => l.Contains("policy drop", StringComparison.Ordinal))
-            && !lines.Any(l => l.EndsWith("accept", StringComparison.Ordinal) && (named.IsMatch(l) || Loopback().IsMatch(l)));
+        // As the firewall does it: the first rule that decides about the port wins, and the policy covers the rest.
+        foreach (var line in lines)
+        {
+            var accepts = line.EndsWith("accept", StringComparison.Ordinal);
+            var refuses = line.EndsWith("drop", StringComparison.Ordinal) && !line.Contains("policy", StringComparison.Ordinal)
+                          || line.Contains("reject", StringComparison.Ordinal);
+            if (!accepts && !refuses) continue;
+            if (accepts && Loopback().IsMatch(line)) return false;
+            if (DestinationPort().Match(line) is { Success: true } match && Covers(match.Groups[1].Value, port)) return refuses;
+        }
+        return lines.Any(l => l.Contains("policy drop", StringComparison.Ordinal));
     }
+
+    /// <summary>One port, a range like 8000-9000, or a set of either: { 22, 8000-9000 }.</summary>
+    private static bool Covers(string ports, int port) => ports.Trim('{', '}').Split(',', StringSplitOptions.TrimEntries).Any(part =>
+        part.Split('-') is var ends && int.TryParse(ends[0], out var low)
+        && int.TryParse(ends[^1], out var high) && port >= low && port <= high);
+
+    [GeneratedRegex(@"\b(?:tcp|th) dport (\{[^}]*\}|\d+(?:-\d+)?)")] private static partial Regex DestinationPort();
 
     [GeneratedRegex(@"\A(iif|iifname) ""?lo""? accept\z")] private static partial Regex Loopback();
 

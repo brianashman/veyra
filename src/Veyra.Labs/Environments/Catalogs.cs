@@ -204,7 +204,7 @@ public static partial class CheckCatalog
                 var expected = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(LabService.Program)));
                 return new($"sha256sum {LabService.ProgramPath}", o => o.TrimStart().StartsWith(expected, StringComparison.Ordinal));
             case "rival_stopped":
-                return new($"systemctl is-active {UnitFaults.RivalUnit}", o => o.Trim() is "inactive" or "failed");
+                return RivalGone(check, "is-active", o => o is "inactive" or "failed");
             case "port_open_at_boot" or "firewall_kept":
                 var watched = check.Args.GetValueOrDefault("port", "");
                 if (check.Type == "port_open_at_boot" && !Port().IsMatch(watched)) throw new InvalidDataException("port_open_at_boot needs a valid port.");
@@ -215,12 +215,27 @@ public static partial class CheckCatalog
                     ? new(rules, o => AtBoot(o) && NetworkFaults.StillGuards(o))
                     : new(rules, o => !AtBoot(o) || !NetworkFaults.Blocks(o, int.Parse(watched)));
             case "rival_not_at_boot":
-                return new($"systemctl is-enabled {UnitFaults.RivalUnit}", o => o.Trim() != "enabled");
+                return RivalGone(check, "is-enabled", o => o != "enabled");
             case "name_resolves_locally":
                 return new($"getent hosts {LabService.DbHost}", o => o.TrimStart().StartsWith("127.", StringComparison.Ordinal));
             default:
                 return FamilyProbe(check);
         }
+    }
+
+    /// <summary>
+    /// Without a port the old server must be gone. With one, it only has to leave that port alone: moving it elsewhere
+    /// is as good a fix as turning it off.
+    /// </summary>
+    private static CheckProbe RivalGone(ConditionSpec check, string verb, Func<string, bool> gone)
+    {
+        var port = check.Args.GetValueOrDefault("port", "");
+        if (port.Length == 0) return new($"systemctl {verb} {UnitFaults.RivalUnit}", o => gone(o.Trim()));
+        if (!Port().IsMatch(port)) throw new InvalidDataException($"{check.Type} needs a valid port.");
+        return new($"systemctl {verb} {UnitFaults.RivalUnit}; systemctl cat {UnitFaults.RivalUnit}", o =>
+            gone(o.Split('\n')[0].Trim())
+            || o.Split('\n').LastOrDefault(l => l.StartsWith("ExecStart=", StringComparison.Ordinal)) is { } start
+            && !Regex.IsMatch(start, $@"\b{port}\b"));
     }
 
     [GeneratedRegex(@"\A[0-9]{2,5}\z")] private static partial Regex Port();

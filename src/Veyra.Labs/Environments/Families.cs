@@ -243,7 +243,8 @@ public static partial class CheckCatalog
             "backup_runs" => new($"systemctl start {BackupJob.Name}.service && echo yes", Yes),
             "backup_script_unchanged" => new($"sha256sum {BackupJob.Script}", o => o.TrimStart().StartsWith(Sha(BackupJob.ScriptText(Data())), StringComparison.Ordinal)),
             // Any time of night will do, as long as it is every day.
-            "timer_nightly" => new($"cat {BackupJob.TimerPath}", o => Regex.IsMatch(o, @"^OnCalendar=(daily|\*-\*-\* \d{1,2}:\d\d(:\d\d)?)[ \t\r]*$", RegexOptions.Multiline)),
+            // Through systemctl, so a drop-in made with "systemctl edit" counts as much as editing the unit.
+            "timer_nightly" => new($"systemctl cat {BackupJob.Name}.timer", o => Regex.IsMatch(o, @"^OnCalendar=(daily|\*-\*-\* \d{1,2}:\d\d(:\d\d)?)[ \t\r]*$", RegexOptions.Multiline)),
             "backup_current" => new($"cmp -s {BackupJob.Source(Data())} {BackupJob.Destination}/{Data()}.csv && echo yes", Yes),
             "backup_user" => new($"systemctl show -p User --value {BackupJob.Name}.service", o => o.Trim() == BackupJob.User),
             "backup_not_writable_by_all" => new($"stat -c %a {BackupJob.Destination}", o => Mode(o) is { Length: >= 3 } m && m[^1] is '0' or '1' or '4' or '5'),

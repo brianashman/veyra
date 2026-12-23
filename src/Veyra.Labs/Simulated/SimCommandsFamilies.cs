@@ -182,7 +182,9 @@ public sealed partial class SimCommands
             case "is-enabled":
                 if (!timer) return new Result("static\n");
                 return new Result(machine.TimerEnabled ? "enabled\n" : "disabled\n", machine.TimerEnabled ? 0 : 1);
-            case "cat": return new Result($"# {path}\n{machine.Files[path].Content}");
+            case "cat": return new Result($"# {path}\n{machine.Files[path].Content}"
+                + string.Concat(machine.Files.Keys.Where(p => p.StartsWith(path + ".d/", StringComparison.Ordinal)).Order()
+                    .Select(p => $"\n# {p}\n{machine.Files[p].Content}")));
             case "show" when args.Contains("-p"):
                 return new Result(args.Contains("--value") ? BackupJob.User + "\n" : $"User={BackupJob.User}\n");
             case "status":
