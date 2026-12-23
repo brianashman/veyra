@@ -64,6 +64,21 @@ public sealed class SimTextToolsTests
         shell.Run("find d -delete; ls d").Code.Should().Be(2);
     }
 
+    [Fact]
+    public void Find_delete_empties_a_mount_point_but_cannot_remove_it()
+    {
+        // As on Ubuntu: the files go, then the mount point itself is busy.
+        SimCommands shell = new(new SimMachine()) { Interactive = false };
+        shell.Run("sudo mkdir -p /var/lib/shop/sessions && sudo touch /var/lib/shop/sessions/a /var/lib/shop/settings.ini").Code.Should().Be(0);
+        SimCommands.Result result = shell.Run("sudo find /var/lib/shop -delete");
+        result.Code.Should().Be(1);
+        result.Error.Should().Be("find: cannot delete ‘/var/lib/shop’: Device or resource busy\n");
+        SimCommands.Result left = shell.Run("sudo ls -A /var/lib/shop");
+        left.Code.Should().Be(0);
+        left.Output.Should().BeEmpty();
+        shell.Run("sudo touch /var/lib/shop/x && sudo find /var/lib/shop -mindepth 1 -delete").Code.Should().Be(0);
+    }
+
     [Theory]
     [InlineData("find nope", "find: ‘nope’: No such file or directory\n")]
     [InlineData("find . -foo", "find: unknown predicate `-foo'\n")]

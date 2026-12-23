@@ -794,6 +794,7 @@ public sealed partial class SimCommands
                     {
                         if (f.Depth == 0 && f.Shown == ".") return true;
                         var why = f.File.IsDirectory && f.File.Link is null && Children(f.Path).Any() ? "Directory not empty"
+                            : f.File.IsDirectory && f.File.Link is null && (f.Path == "/" || Mount(f.Path) == f.Path) ? "Device or resource busy"
                             : !machine.Allows(machine.Files[Parent(f.Path)], user, 2) ? "Permission denied" : null;
                         if (why is not null) { errors.Append($"find: cannot delete ‘{f.Shown}’: {why}\n"); return false; }
                         machine.Files.Remove(f.Path);
