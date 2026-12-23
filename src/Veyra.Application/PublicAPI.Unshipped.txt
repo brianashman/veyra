@@ -347,3 +347,6 @@ Veyra.Application.Detections.DetectionEpisode.DetectionEpisode(string! Id, int D
 static Veyra.Application.Detections.DetectionDaysLibrary.Signals.get -> System.Collections.Immutable.ImmutableArray<string!>
 Veyra.Application.Detections.DetectionDays.DetectionDays(string! Organization, string! DnsDomain, string! WindowStart, int Days, System.Collections.Immutable.ImmutableArray<Veyra.Application.Investigations.InvestigationRecord!> Records, System.Collections.Immutable.ImmutableArray<Veyra.Application.Detections.DetectionEpisode!> Episodes) -> void
 static Veyra.Application.Detections.DetectionDaysLibrary.Generate(string! signal, ulong seed) -> Veyra.Application.Detections.DetectionDays!
+Veyra.Application.Linux.LinuxInvestigationLibrary
+static Veyra.Application.Linux.LinuxInvestigationLibrary.Generate(string! scenarioId, ulong seed) -> Veyra.Application.Investigations.Investigation!
+static Veyra.Application.Linux.LinuxInvestigationLibrary.ScenarioIds.get -> System.Collections.Immutable.ImmutableArray<string!>
