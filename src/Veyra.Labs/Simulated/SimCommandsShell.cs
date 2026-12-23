@@ -10,7 +10,7 @@ public sealed partial class SimCommands
 {
     private static bool IsListOperator(Token token) => token is { Operator: true, Text: ";" or "&&" or "||" };
 
-    private static bool IsRedirection(Token token) => token.Operator && (token.Text.Contains('>') || token.Text == "<");
+    private static bool IsRedirection(Token token) => token.Operator && (token.Text.Contains('>') || token.Text is "<" or "<<<");
 
     /// <summary>What bash would say about a badly formed line, or null when it is well formed.</summary>
     private static string? SyntaxError(List<Token> tokens)
@@ -18,6 +18,7 @@ public sealed partial class SimCommands
         for (var i = 0; i < tokens.Count; i++)
         {
             if (!tokens[i].Operator) continue;
+            if (tokens[i].Text == "&") return "background jobs are not supported on the simulated server";
             var next = i + 1 < tokens.Count ? tokens[i + 1] : (Token?)null;
             if (IsRedirection(tokens[i]))
             {
@@ -75,6 +76,7 @@ public sealed partial class SimCommands
             var names = Expand(tokens[++i].Text, user);
             if (names.Count != 1) return Fail($"bash: {Show(tokens[i].Text)}: ambiguous redirect");
             var name = names[0];
+            if (op == "<<<") { stdin = name + "\n"; continue; }
             var path = Full(name);
             if (op == "<")
             {
@@ -160,14 +162,41 @@ public sealed partial class SimCommands
 
     /// <summary>The word as it was typed, for messages.</summary>
     private static string Show(string word) =>
-        Regex.Replace(word, $"{VarMark}([^{VarEnd}]*){VarEnd}", "$$$1").Replace(StarMark, '*').Replace(AnyMark, '?').Replace(HomeMark, '~');
+        Regex.Replace(word, $"{VarMark}([^{VarEnd}]*){VarEnd}", "$$$1").Replace(StarMark, '*').Replace(AnyMark, '?').Replace(SetMark, '[').Replace(HomeMark, '~');
 
     /// <summary>Fills in the variables and ~ of a word, then matches any unquoted * or ? against the files.</summary>
+    /// <summary>Whether a word names files by pattern: an unquoted *, ? or a closed [set].</summary>
+    private static bool IsPattern(string word)
+    {
+        if (word.Contains(StarMark) || word.Contains(AnyMark)) return true;
+        var open = word.IndexOf(SetMark);
+        return open >= 0 && open + 2 < word.Length && word.IndexOf(']', open + 2) >= 0;
+    }
+
+    private static Regex Pattern(string part)
+    {
+        var expression = new StringBuilder(@"\A");
+        for (var i = 0; i < part.Length; i++)
+        {
+            var c = part[i];
+            var close = c == SetMark && i + 2 < part.Length ? part.IndexOf(']', i + 2) : -1;
+            if (close > 0)
+            {
+                var set = part[(i + 1)..close].Replace(SetMark, '[');
+                var negated = set[0] is '!' or '^';
+                expression.Append(negated ? "[^" : "[").Append(set[(negated ? 1 : 0)..].Replace(@"\", @"\\").Replace("[", @"\[")).Append(']');
+                i = close;
+            }
+            else expression.Append(c == StarMark ? ".*" : c == AnyMark ? "." : Regex.Escape(c == SetMark ? "[" : c.ToString()));
+        }
+        return new(expression.Append(@"\z").ToString(), RegexOptions.Singleline, TimeSpan.FromMilliseconds(100));
+    }
+
     private List<string> Expand(string word, string user)
     {
         word = Regex.Replace(word, $"{VarMark}([^{VarEnd}]*){VarEnd}", m => Value(m.Groups[1].Value, user))
             .Replace(HomeMark.ToString(), HomeOf(user));
-        if (!word.Contains(StarMark) && !word.Contains(AnyMark)) return [word];
+        if (!IsPattern(word)) return [word.Replace(SetMark, '[')];
         var found = new List<string> { word.StartsWith('/') ? "/" : "" };
         foreach (var part in word.Split('/', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -175,12 +204,11 @@ public sealed partial class SimCommands
             foreach (var prefix in found)
             {
                 var joined = prefix.Length == 0 || prefix.EndsWith('/') ? prefix : prefix + "/";
-                if (!part.Contains(StarMark) && !part.Contains(AnyMark)) { next.Add(joined + part); continue; }
+                if (!IsPattern(part)) { next.Add(joined + part.Replace(SetMark, '[')); continue; }
                 var folder = Follow(Full(prefix.Length == 0 ? "." : prefix));
                 // A folder the shell may not read matches nothing.
                 if (!machine.Files.TryGetValue(folder, out var dir) || !dir.IsDirectory || !machine.Allows(dir, user, 4) || !Reachable(folder, user)) continue;
-                var pattern = new Regex(@"\A" + Regex.Escape(part).Replace(StarMark.ToString(), ".*").Replace(AnyMark.ToString(), ".") + @"\z",
-                    RegexOptions.Singleline, TimeSpan.FromMilliseconds(100));
+                var pattern = Pattern(part);
                 // Hidden names only match a pattern that starts with a dot.
                 next.AddRange(Children(folder).Select(p => p[(p.LastIndexOf('/') + 1)..])
                     .Where(n => (part.StartsWith('.') || !n.StartsWith('.')) && pattern.IsMatch(n)).Select(n => joined + n));
@@ -191,7 +219,7 @@ public sealed partial class SimCommands
             ? found.Where(f => machine.Files.TryGetValue(Follow(Full(f)), out var d) && d.IsDirectory).Select(f => f + "/").ToList()
             : found.Where(f => machine.Files.ContainsKey(Full(f))).ToList();
         // With no match, bash hands the pattern on as it was typed.
-        return found.Count == 0 ? [word.Replace(StarMark, '*').Replace(AnyMark, '?')] : found;
+        return found.Count == 0 ? [word.Replace(StarMark, '*').Replace(AnyMark, '?').Replace(SetMark, '[')] : found;
     }
 
     // ---- errors ------------------------------------------------------------------------------
@@ -276,6 +304,7 @@ public sealed partial class SimCommands
         }
         if (!machine.Files.TryGetValue(Parent(path), out var dir) || !dir.IsDirectory) return Fail($"ln: failed to create {kind} '{name}': No such file or directory");
         if (!Reachable(path, user) || !machine.Allows(dir, user, 2)) return Fail($"ln: failed to create {kind} '{name}': Permission denied");
+        if (!symbolic && Mount(Follow(Full(target))) != Mount(path)) return Fail($"ln: failed to create hard link '{name}' => '{target}': Invalid cross-device link");
         // A hard link is the same file under a second name, so a change through one shows through the other.
         machine.Files[path] = symbolic
             ? new SimFile { Link = target, Owner = user, Group = user, Mode = SimMachine.Octal("777") }
@@ -516,8 +545,8 @@ public sealed partial class SimCommands
                 string? why = !machine.Files.TryGetValue(at, out var dir) ? "No such file or directory"
                     : !dir.IsDirectory || dir.Link is not null ? "Not a directory"
                     : Children(at).Any() ? "Directory not empty"
-                    : at == "/" || Mount(at) == at ? "Device or resource busy"
-                    : !Reachable(at, user) || !machine.Allows(machine.Files[Parent(at)], user, 2) ? "Permission denied" : null;
+                    : !Reachable(at, user) || !machine.Allows(machine.Files[Parent(at)], user, 2) ? "Permission denied"
+                    : at == "/" || Mount(at) == at ? "Device or resource busy" : null;
                 if (why is not null) { errors.Append($"rmdir: failed to remove '{shown}': {why}\n"); break; }
                 machine.Files.Remove(at);
                 // -p removes each folder named in the path, as far as the path goes.

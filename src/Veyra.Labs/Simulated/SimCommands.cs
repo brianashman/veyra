@@ -636,7 +636,7 @@ public sealed partial class SimCommands(SimMachine machine)
 
     // Marks the tokenizer leaves where the shell fills something in when the command runs; quoting is what stops a
     // mark being left. A variable is VarMark, its name, then VarEnd.
-    private const char VarMark = '\u0001', VarEnd = '\u0002', HomeMark = '\u0003', StarMark = '\u0004', AnyMark = '\u0005';
+    private const char VarMark = '\u0001', VarEnd = '\u0002', HomeMark = '\u0003', StarMark = '\u0004', AnyMark = '\u0005', SetMark = '\u0006';
 
     private static List<Token> Tokenize(string line)
     {
@@ -713,13 +713,21 @@ public sealed partial class SimCommands(SimMachine machine)
                 Operator(stream + (twice ? ">>" : ">"));
                 if (twice) i++;
             }
-            else if (c == '<') { Flush(); Operator("<"); }
+            else if (c == '<')
+            {
+                Flush();
+                if (Next(i, '<') && i + 2 < line.Length && line[i + 2] == '<') { Operator("<<<"); i += 2; }
+                else Operator("<");
+            }
+            // A "&" standing alone starts a background job. One inside a word, as in a web address, stays as typed.
+            else if (c == '&' && !started && (i + 1 >= line.Length || char.IsWhiteSpace(line[i + 1]))) Operator("&");
             else if (c == '#' && !started) break;
             else
             {
                 if (c == '$' && Variable(line, ref i) is { } mark) word.Append(mark);
                 else if (c == '*') word.Append(StarMark);
                 else if (c == '?') word.Append(AnyMark);
+                else if (c == '[') word.Append(SetMark);
                 // ~ alone or at the start of a path is the home folder; anywhere else it is a plain letter.
                 else if (c == '~' && !started && (i + 1 >= line.Length || line[i + 1] is '/' or ' ' or '\t' or ';' or '|' or '&' or '>' or '<')) word.Append(HomeMark);
                 else word.Append(c);
