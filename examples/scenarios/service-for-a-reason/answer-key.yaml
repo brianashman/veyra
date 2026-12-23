@@ -1,0 +1,19 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/service-for-a-reason/answer-key
+  scenario: veyra.core/service-for-a-reason
+spec:
+  answers:
+    serviceName: { value: "{{ steps.install.outputs.serviceName }}" }
+    administrator: { account: "binding:admin" }
+    sourceHost: { value: "{{ bindings.source.name }}" }
+    verdict:
+      choice: n
+      evidence: { expectation: e-internal-logon, select: first }
+      explanation: "The session came from {{ bindings.source.name }}, the administrator's own workstation, in working hours, and the program sits under Program Files."
+  timeline:
+    include: [session, discovery, install]
+    granularity: step
+  instructorNotes: >-
+    A new service alone is not an incident. Who installed it, from where and what it runs decide it.

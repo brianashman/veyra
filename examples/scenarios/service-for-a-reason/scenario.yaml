@@ -1,0 +1,117 @@
+apiVersion: veyra/v1
+kind: Scenario
+metadata:
+  id: veyra.core/service-for-a-reason
+  version: 1.0.0
+  title: A new service, installed by the administrator
+  summary: >-
+    The administrator signs in from their own workstation and installs a backup agent as a service. Benign look-alike
+    of persistence.
+  tags: [persistence, benign, false-positive, windows, active-directory]
+spec:
+  family: benign-false-positives
+  benignTwin: "exempt:benign-false-positive-family"
+  difficulty:
+    base: 2
+    factors: [sensorPosture]
+  objectives:
+    - Decide whether a newly installed service is persistence or ordinary administration.
+    - Correlate the install with who signed in, from where, and what the service runs.
+  narrative:
+    briefing: >-
+      A monthly review found a service on the remote desktop server that was not on the list. Work out when it
+      appeared, who installed it and whether it needs an incident response.
+    background: >-
+      The IT administrator signed in from their own workstation in the morning, checked the server and installed a
+      backup agent as a service, then signed out.
+  attack:
+    version: "18"
+  compatibility:
+    blueprints: [veyra.core/small-business]
+    sensorPostures:
+      supported: [windows-default, baseline-recommended, verbose-lab]
+      recommended: baseline-recommended
+  bindings:
+    admin:
+      select: account
+      where: { administrator: true }
+      pick: { count: 1 }
+    source:
+      select: host
+      where: { role: Workstation, owner: "binding:admin" }
+      pick: { count: 1 }
+    target:
+      select: host
+      where: { roles: { contains: RemoteDesktopHost } }
+      pick: { count: 1 }
+  timeline:
+    - id: session
+      activity: benign.remote-session.rdp
+      actor: "binding:admin"
+      at: { day: 1, local: { between: ["09:30", "11:30"] } }
+      with:
+        target: "binding:target"
+        credential: "binding:admin"
+        source: "binding:source"
+        sessionLength: { dist: uniform, min: PT35M, max: PT60M }
+    - id: discovery
+      activity: benign.discovery.commands
+      actor: "binding:admin"
+      at:
+        after: "step:session"
+        delay: { dist: uniform, min: PT30S, max: PT90S }
+      within: "step:session"
+      with:
+        target: "binding:target"
+        account: "binding:admin"
+        shell: cmd
+        commands:
+          - { tool: hostname }
+          - { tool: systeminfo }
+        thinkTime: { dist: lognormal, median: PT25S, sigma: 0.6 }
+    - id: install
+      activity: benign.software.service-install
+      actor: "binding:admin"
+      at:
+        after: "step:discovery"
+        delay: { dist: uniform, min: PT40S, max: PT3M }
+      within: "step:session"
+      with:
+        target: "binding:target"
+        account: "binding:admin"
+        serviceName: BackupAgent
+        imagePath: 'C:\Program Files\BackupAgent\agent.exe'
+  expectations:
+    - id: e-internal-logon
+      step: session
+      source: windows.security
+      host: "binding:target"
+      match: { eventId: 4624, fields: { LogonType: "10", IpAddress: "{{ bindings.source.address }}" } }
+      count: { eq: 1 }
+      required: true
+    - id: e-discovery-processes
+      step: discovery
+      source: windows.sysmon
+      host: "binding:target"
+      match: { eventId: 1, fields: { OriginalFileName: { in: [ipconfig.exe, ping.exe, nltestrk.exe, whoami.exe, net.exe, net1.exe, sysinfo.exe] } } }
+      count: { gte: 2 }
+    - id: e-service-installed
+      step: install
+      source: windows.system
+      host: "binding:target"
+      match: { eventId: 7045 }
+      count: { eq: 1 }
+      required: true
+  detections:
+    - id: d-new-service
+      title: A service was installed
+      techniques: [T1543.003]
+      sources: [windows.sysmon]
+      match: { processStart: { originalFileName: { in: [sc.exe] } } }
+      aggregate: { groupBy: [host, logonSession], window: PT10M, count: { gte: 1 } }
+      expect: { hits: { gte: 1 } }
+  tests:
+    - blueprint: veyra.core/small-business
+      seeds: [101, 202]
+      window: P5D
+      postures: [windows-default, baseline-recommended]

@@ -1,0 +1,29 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/service-for-a-reason/questions
+  scenario: veyra.core/service-for-a-reason
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-service-name
+      prompt: What is the name of the service that was added?
+      answer: { type: text, ref: serviceName }
+      hints:
+        - { level: 1, text: The System log records every new service with event ID 7045. }
+    - id: q-account
+      prompt: Which account was signed in when the service was installed?
+      answer: { type: account, ref: administrator }
+    - id: q-source-host
+      prompt: Which workstation did that session come from?
+      answer: { type: host, ref: sourceHost }
+      hints:
+        - { level: 1, text: Look at the source address of the logon type 10 before the service appeared. }
+    - id: q-verdict
+      prompt: Should this new service be escalated as an intrusion?
+      answer:
+        type: singleChoice
+        ref: verdict
+        options:
+          - { id: y, text: "Yes, an intruder left a way back in" }
+          - { id: n, text: "No, the administrator installed it from their own workstation" }
