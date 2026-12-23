@@ -157,7 +157,9 @@ public sealed partial class SimCommands(SimMachine machine)
                                   Join(machine.WebServers().Select(s => $"LISTEN  {s.Address}:{s.Port}{new string(' ', 8)}{(user == "root" ? "python3" : "")}")));
             case "ps":
                 return new Result("USER       PID COMMAND\nroot         1 /sbin/init\n" +
-                                  (machine.Active ? $"{LabService.User}  1412 /usr/bin/python3 {LabService.ProgramPath}\n" : "") + $"{SimMachine.Learner}    2001 -bash\n");
+                                  (machine.Active ? $"{LabService.User}  1412 /usr/bin/python3 {LabService.ProgramPath}\n" : "") +
+                                  Join(machine.WebServers().Select((s, i) => $"{s.User}     {1500 + i} /usr/bin/python3 -m http.server --bind {s.Address} --directory {s.Directory} {s.Port}")) +
+                                  $"{SimMachine.Learner}    2001 -bash\n");
             case "systemctl": return Systemctl(operands, flags, rest, user);
             case "journalctl": return Journalctl(rest, user);
             default: return Fail($"{command}: command not found", 127);
@@ -457,7 +459,9 @@ public sealed partial class SimCommands(SimMachine machine)
         if (BackupUnit(operands, flags, args, user) is { } backup) return backup;
         if (verb == "daemon-reload") return user == "root" ? new Result("") : Fail("Failed to reload daemon: Access denied");
         if (verb is "list-units" or "--failed")
-            return new Result(machine.Failed ? $"● {LabService.Unit}.service loaded failed failed Veyra inventory API\n" : "0 loaded units listed.\n");
+            return new Result((machine.Failed ? $"● {LabService.Unit}.service loaded failed failed Veyra inventory API\n" : "")
+                + (flags.Contains("--failed") || verb == "--failed" ? "" : Join(machine.Units.Where(u => u.Value.Active).Select(u => $"  {u.Key} loaded active running")))
+                + (machine.Failed || machine.Units.Any(u => u.Value.Active) ? "" : "0 loaded units listed.\n"));
         var property = args.IndexOf("-p");
         var names = operands.Skip(1).Where(o => property < 0 || o != args[property + 1]).ToList();
         if (names.Count == 0)
@@ -492,15 +496,16 @@ public sealed partial class SimCommands(SimMachine machine)
                 var state = machine.Active ? "active" : machine.Failed ? "failed" : "inactive";
                 return new Result(state + "\n", machine.Active ? 0 : 3);
             case "is-enabled": return new Result(machine.Enabled ? "enabled\n" : "disabled\n", machine.Enabled ? 0 : 1);
-            case "cat": return new Result($"# {LabService.UnitPath}\n{machine.Files[LabService.UnitPath].Content}");
+            case "cat": return new Result($"# {LabService.UnitPath}\n{machine.Files[LabService.UnitPath].Content}"
+                + string.Concat(machine.DropIns().Select(p => $"\n# {p}\n{machine.Files[p].Content}")));
             case "show" when property >= 0:
-                var unitUser = machine.Files[LabService.UnitPath].Content.Split('\n')
-                    .FirstOrDefault(l => l.StartsWith("User="))?[5..] ?? "";
+                var unitUser = machine.ServiceSettings().GetValueOrDefault("User", "");
                 return new Result(args.Contains("--value") ? unitUser + "\n" : $"User={unitUser}\n");
             case "status":
                 var text = new StringBuilder();
                 text.Append($"{(machine.Active ? "●" : machine.Failed ? "×" : "○")} {name}.service - Veyra inventory API\n");
                 text.Append($"     Loaded: loaded ({LabService.UnitPath}; {(machine.Enabled ? "enabled" : "disabled")}; preset: enabled)\n");
+                foreach (var dropIn in machine.DropIns()) text.Append($"    Drop-In: {dropIn}\n");
                 text.Append($"     Active: {(machine.Active ? "active (running)" : machine.Failed ? "failed (Result: exit-code)" : "inactive (dead)")}\n");
                 text.Append('\n').Append(Join(machine.Journal.TakeLast(6)));
                 return new Result(text.ToString(), machine.Active ? 0 : 3);

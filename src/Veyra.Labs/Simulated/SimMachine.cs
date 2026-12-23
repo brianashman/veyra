@@ -126,6 +126,19 @@ public sealed partial class SimMachine
                 settings.Content = string.Join('\n', settings.Content.Split('\n')
                     .Select(l => l.StartsWith(a["key"] + "=", StringComparison.Ordinal) ? $"{a["key"]}={a["value"]}" : l));
                 break;
+            case OperationCatalog.InstallRival:
+                Stop();
+                Put(UnitFaults.RivalPath, UnitFaults.Rival(int.Parse(a["port"])));
+                ReloadUnits();
+                Units[UnitFaults.RivalUnit] = Units[UnitFaults.RivalUnit] with { Enabled = true, Active = true };
+                Log("systemd[1]", $"Started {UnitFaults.RivalUnit} - Old inventory pages.");
+                break;
+            case OperationCatalog.UnitDropIn:
+                Put(UnitFaults.DropInPath, UnitFaults.DropIn(a["user"]));
+                break;
+            case OperationCatalog.UnitProgram:
+                Put(LabService.UnitPath, UnitFaults.UnitWithProgram(a["program"]));
+                break;
             case OperationCatalog.ProgramAccess:
                 Files[LabService.ProgramPath].Mode = Octal(a["mode"]);
                 break;
@@ -169,13 +182,16 @@ public sealed partial class SimMachine
         Stop();
         if (!Files.ContainsKey(LabService.UnitPath)) return;
         Log("systemd[1]", "Started veyra-inventory.service - Veyra inventory API.");
-        var unit = Parse(Files[LabService.UnitPath].Content);
+        var unit = ServiceSettings();
         var user = unit.GetValueOrDefault("User", "root");
 
         string? Fault()
         {
-            if (!Files.TryGetValue(LabService.ProgramPath, out var program) || !Allows(program, user, 4))
-                return $"python3: can't open file '{LabService.ProgramPath}'";
+            var path = unit.GetValueOrDefault("ExecStart", "").Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "";
+            if (!Files.TryGetValue(path, out var program))
+                return $"python3: can't open file '{path}': [Errno 2] No such file or directory";
+            if (!Allows(program, user, 4))
+                return $"python3: can't open file '{path}': [Errno 13] Permission denied";
             if (!Files.TryGetValue(LabService.ConfigPath, out var config))
                 return $"FileNotFoundError: [Errno 2] No such file or directory: '{LabService.ConfigPath}'";
             if (!Allows(config, user, 4))
@@ -183,6 +199,7 @@ public sealed partial class SimMachine
             var settings = Parse(config.Content);
             if (!int.TryParse(settings.GetValueOrDefault("PORT"), out var port)) return "KeyError: 'PORT'";
             if (!settings.TryGetValue("DB_HOST", out var db)) return "KeyError: 'DB_HOST'";
+            if (WebServers().Any(s => s.Port == port)) return "OSError: [Errno 98] Address already in use";
             (ListeningPort, _dbHost) = (port, db);
             return null;
         }

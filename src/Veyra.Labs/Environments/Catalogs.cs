@@ -113,7 +113,7 @@ public static partial class OperationCatalog
                 Arg(step, "mode", ProgramModePattern());
                 break;
             default:
-                if (ValidateFamily(step) || ValidateProject(step)) break;
+                if (ValidateFamily(step) || ValidateProject(step) || ValidateUnit(step)) break;
                 throw new InvalidDataException($"Operation '{step.Op}' is not in the approved catalog.");
         }
     }
@@ -148,6 +148,9 @@ public static partial class OperationCatalog
             // sed -i keeps the file's owner and mode.
             ConfigValue => $"set -e\nsed -i 's/^{a["key"]}=.*/{a["key"]}={a["value"]}/' {LabService.ConfigPath}",
             ProgramAccess => $"set -e\nchmod {a["mode"]} {LabService.ProgramPath}",
+            InstallRival => RivalScript(int.Parse(a["port"])),
+            UnitDropIn => DropInScript(a["user"]),
+            UnitProgram => UnitProgramScript(a["program"]),
             _ => FamilyScript(step),
         };
     }
@@ -198,6 +201,10 @@ public static partial class CheckCatalog
             case "program_unchanged":
                 var expected = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(LabService.Program)));
                 return new($"sha256sum {LabService.ProgramPath}", o => o.TrimStart().StartsWith(expected, StringComparison.Ordinal));
+            case "rival_stopped":
+                return new($"systemctl is-active {UnitFaults.RivalUnit}", o => o.Trim() is "inactive" or "failed");
+            case "rival_not_at_boot":
+                return new($"systemctl is-enabled {UnitFaults.RivalUnit}", o => o.Trim() != "enabled");
             case "name_resolves_locally":
                 return new($"getent hosts {LabService.DbHost}", o => o.TrimStart().StartsWith("127.", StringComparison.Ordinal));
             default:
