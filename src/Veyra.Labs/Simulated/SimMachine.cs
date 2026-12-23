@@ -164,6 +164,11 @@ public sealed partial class SimMachine
             case OperationCatalog.UnitProgram:
                 Put(LabService.UnitPath, UnitFaults.UnitWithProgram(a["program"]));
                 break;
+            case OperationCatalog.UnitSetting:
+                Stop();
+                Put(UnitSettings.Path(a["setting"]), UnitSettings.DropIn(a["setting"]));
+                Start();
+                break;
             case OperationCatalog.ProgramAccess:
                 Files[LabService.ProgramPath].Mode = Octal(a["mode"]);
                 break;
@@ -208,8 +213,15 @@ public sealed partial class SimMachine
 
     public void Start()
     {
+        StartError = null;
+        if (!Files.ContainsKey(LabService.UnitPath)) { Stop(); return; }
+        // Refused before anything happens: a service already running stays as it is.
+        if (MissingRequirement() is { } missing)
+        {
+            StartError = $"Failed to start {LabService.Unit}.service: Unit {missing} not found.";
+            return;
+        }
         Stop();
-        if (!Files.ContainsKey(LabService.UnitPath)) return;
         Log("systemd[1]", "Started veyra-inventory.service - Veyra inventory API.");
         var unit = ServiceSettings();
         var user = unit.GetValueOrDefault("User", "root");
@@ -233,6 +245,7 @@ public sealed partial class SimMachine
             return null;
         }
 
+        if (SetupFails(unit)) return;
         if (Fault() is { } fault)
         {
             Failed = true;

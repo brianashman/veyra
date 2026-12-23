@@ -512,9 +512,12 @@ public sealed partial class SimCommands(SimMachine machine)
         switch (verb)
         {
             case "start":
-                if (!machine.Active) machine.Start();
-                return new Result("");
-            case "restart": machine.Start(); return new Result("");
+                if (machine.Active) return new Result("");
+                machine.Start();
+                return machine.StartError is { } refused ? Fail(refused, 5) : new Result("");
+            case "restart":
+                machine.Start();
+                return machine.StartError is { } error ? Fail(error.Replace("to start", "to restart"), 5) : new Result("");
             case "stop": machine.Stop(); return new Result("");
             case "enable" or "disable":
                 machine.Enabled = verb == "enable";
@@ -537,7 +540,7 @@ public sealed partial class SimCommands(SimMachine machine)
                 text.Append($"{(machine.Active ? "●" : machine.Failed ? "×" : "○")} {name}.service - Veyra inventory API\n");
                 text.Append($"     Loaded: loaded ({LabService.UnitPath}; {(machine.Enabled ? "enabled" : "disabled")}; preset: enabled)\n");
                 foreach (var dropIn in machine.DropIns()) text.Append($"    Drop-In: {dropIn}\n");
-                text.Append($"     Active: {(machine.Active ? "active (running)" : machine.Failed ? "failed (Result: exit-code)" : "inactive (dead)")}\n");
+                text.Append($"     Active: {(machine.Active ? "active (running)" : machine.Failed ? $"failed (Result: {machine.FailureResult()})" : "inactive (dead)")}\n");
                 text.Append('\n').Append(Join(machine.Journal.TakeLast(6)));
                 return new Result(text.ToString(), machine.Active ? 0 : 3);
             default: return Fail($"Unknown command verb {verb}.");
