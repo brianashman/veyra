@@ -3,7 +3,7 @@
 Simulates a small company and writes the logs of an incident (.NET 11, C#). Veyra Labs (`../VeyraLabs`) builds against
 it for those logs and for its practice servers. To add something, read this page and **one** recipe.
 
-Before opening source files, list them with `E:\Projects\tools\bin\outline.exe <folder>` (also `--find NAME`, and `<file> --body NAME`), where that tool exists.
+Before opening source files, use `outline` (`E:\Projects\tools\bin\outline.exe`, where it exists): `outline . --map` for an overview, `<folder>` to list types and members, `--find NAME`, `--refs NAME`, `--changed [git ref]`, and `<file> --body NAME --with-calls`.
 
 ## Where things are
 
