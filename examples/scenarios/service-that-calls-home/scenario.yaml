@@ -19,8 +19,8 @@ spec:
     - Find what was left behind so that the intruder can come back, and name it.
   narrative:
     briefing: >-
-      A monthly review found a service on the remote desktop server that nobody remembers installing. Work out when it
-      appeared, who put it there and how they got in.
+      A review of the DNS records shows the remote desktop server asking for one unfamiliar name again and again,
+      day and night. Find out what is asking, when it started and how it got there.
     background: >-
       The remote desktop port is forwarded to the office server. An external actor who has the IT administrator's
       password signs in between 01:00 and 04:00 local time, runs a few discovery commands, installs a service that
