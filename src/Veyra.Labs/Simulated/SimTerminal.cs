@@ -9,7 +9,7 @@ public sealed class SimulatedLab : ILab
     public Action? Changed { get; set; }
 
     public Task<string[]> RunChecksAsync(IReadOnlyList<string> commands, CancellationToken cancel) =>
-        Task.FromResult(commands.Select(c => new SimCommands(Copy()).Run(c, "root").Output).ToArray());
+        Task.FromResult(commands.Select(c => new SimCommands(Copy()) { Interactive = false }.Run(c, "root").Output).ToArray());
 
     // Checks look at a copy, so that running them leaves no trace for the learner to trip over.
     private SimMachine Copy()
@@ -142,7 +142,7 @@ public sealed class SimTerminal : ITerminalSession
         var start = before.LastIndexOf(' ') + 1;
         var word = before[start..];
         IEnumerable<string> candidates;
-        if (start == 0) candidates = SimCommands.Names.Where(n => n.StartsWith(word));
+        if (start == 0) candidates = SimCommands.AllNames.Where(n => n.StartsWith(word));
         else if (before.Contains("systemctl ") || before.EndsWith("-u " + word))
             candidates = new[] { "veyra-inventory", "veyra-backup.timer", "veyra-backup.service", "status", "start", "stop", "restart", "enable", "disable" }.Where(n => word.Length > 0 && n.StartsWith(word));
         else

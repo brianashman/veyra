@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using Veyra.Labs.Environments;
 
@@ -17,7 +18,7 @@ public sealed partial class SimCommands
             mode = SimMachine.Octal(args[m + 1]) & 0xFFF;
             args.RemoveRange(m, 2);
         }
-        if (args.Count == 0) return Fail("usage: mkdir [-p] [-m MODE] FOLDER...");
+        if (args.Count == 0) return Missing("mkdir", "missing operand");
         foreach (var name in args)
         {
             var path = Full(name);
@@ -45,14 +46,38 @@ public sealed partial class SimCommands
         return new Result("");
     }
 
-    private Result Copy(List<string> operands, string user)
+    private Result Copy(List<string> operands, string user, bool recursive = false)
     {
-        if (operands.Count != 2) return Fail("usage: cp SOURCE DESTINATION");
-        var (content, error) = Read(Full(operands[0]), user);
-        if (error is not null) return Fail($"cp: cannot open '{operands[0]}': {error}");
+        if (operands.Count == 0) return Missing("cp", "missing file operand");
+        if (operands.Count == 1) return Missing("cp", $"missing destination file operand after '{operands[0]}'");
+        if (operands.Count > 2)
+        {
+            if (!machine.Files.TryGetValue(Follow(Full(operands[^1])), out var folder) || !folder.IsDirectory)
+                return Fail($"cp: target '{operands[^1]}': {(folder is null ? "No such file or directory" : "Not a directory")}");
+            var each = operands.Take(operands.Count - 1).Select(o => Copy([o, operands[^1]], user, recursive)).ToList();
+            return new Result("", each.Max(r => r.Code), string.Concat(each.Select(r => r.Error)));
+        }
+        var source = Follow(Full(operands[0]));
+        if (machine.Files.TryGetValue(source, out var folderSource) && folderSource.IsDirectory)
+        {
+            if (!recursive) return Fail($"cp: -r not specified; omitting directory '{operands[0]}'");
+            var into = Follow(Full(operands[1]));
+            if (machine.Files.TryGetValue(into, out var existing) && existing.IsDirectory) into = into.TrimEnd('/') + "/" + source.Split('/')[^1];
+            if (into == source || into.StartsWith(source + "/", StringComparison.Ordinal))
+                return Fail($"cp: cannot copy a directory, '{operands[0]}', into itself, '{operands[1]}'");
+            if (MakeDirectory(["-p", into], user) is { Code: not 0 } made) return Fail($"cp: cannot create directory '{operands[1]}': {made.Error.Split(": ")[^1].Trim()}");
+            var errors = new StringBuilder();
+            foreach (var child in Children(source).ToList())
+                errors.Append(Copy([child, into + "/" + child.Split('/')[^1]], user, true).Error);
+            return new Result("", errors.Length > 0 ? 1 : 0, errors.ToString());
+        }
+        var (content, error) = Read(source, user);
+        if (error == "No such file or directory") return Fail($"cp: cannot stat '{operands[0]}': {error}");
+        if (error is not null) return Fail($"cp: cannot open '{operands[0]}' for reading: {error}");
         var target = Full(operands[1]);
-        if (machine.Files.TryGetValue(target, out var at) && at.IsDirectory)
-            target = target.TrimEnd('/') + "/" + Full(operands[0]).Split('/')[^1];
+        if (machine.Files.TryGetValue(Follow(target), out var at) && at.IsDirectory)
+            target = Follow(target).TrimEnd('/') + "/" + source.Split('/')[^1];
+        if (Follow(target) == source) return Fail($"cp: '{operands[0]}' and '{operands[1]}' are the same file");
         return Write(target, content!, user) is { } why ? Fail($"cp: cannot create regular file '{operands[1]}': {why}") : new Result("");
     }
 

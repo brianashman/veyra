@@ -84,13 +84,45 @@ public sealed partial class SimCommands
         return Fail("usage: chage -l|-E VALUE USER");
     }
 
-    private Result Test(List<string> args, string user)
+    /// <summary>test and [, as the bash builtin reads one, two or three words, each of which may follow a !.</summary>
+    private Result Test(List<string> args, string user, string name = "test")
     {
-        if (args is not [var flag, var target] || flag is not ("-r" or "-w" or "-x" or "-e" or "-f" or "-d"))
-            return Fail("usage: test -r|-w|-x|-e|-f|-d PATH", 2);
-        var path = Full(target);
-        if (!machine.Files.TryGetValue(path, out var file) || !Reachable(path, user)) return new Result("", 1);
-        var ok = flag switch
+        if (name == "[")
+        {
+            if (args.Count == 0 || args[^1] != "]") return Fail("bash: [: missing `]'", 2);
+            args = args[..^1];
+        }
+        var negate = false;
+        while (args.Count > 1 && args[0] == "!") { negate = !negate; args = args[1..]; }
+        bool? result;
+        string? error = null;
+        switch (args.Count)
+        {
+            case 0: result = false; break;
+            case 1: result = args[0].Length > 0; break;
+            case 2:
+                result = Unary(args[0], args[1], user);
+                if (result is null) error = $"{args[0]}: unary operator expected";
+                break;
+            case 3:
+                (result, error) = Binary(args[0], args[1], args[2]);
+                break;
+            default: result = null; error = "too many arguments"; break;
+        }
+        if (result is null) return Fail($"bash: {name}: {error}", 2);
+        return new Result("", result.Value != negate ? 0 : 1);
+    }
+
+    private bool? Unary(string flag, string operand, string user)
+    {
+        if (flag == "-z") return operand.Length == 0;
+        if (flag == "-n") return operand.Length > 0;
+        if (flag is not ("-r" or "-w" or "-x" or "-e" or "-f" or "-d" or "-s" or "-L" or "-h")) return null;
+        var path = Full(operand);
+        if (flag is "-L" or "-h") return machine.Files.TryGetValue(path, out var link) && link.Link is not null && Reachable(path, user);
+        path = Follow(path);
+        if (!machine.Files.TryGetValue(path, out var file) || !Reachable(path, user)) return false;
+        return flag switch
         {
             "-r" => machine.Allows(file, user, 4),
             "-w" => machine.Allows(file, user, 2),
@@ -98,9 +130,19 @@ public sealed partial class SimCommands
             "-x" => machine.Allows(file, user, 1) && (file.IsDirectory || (file.Mode & 0b001_001_001) != 0),
             "-f" => !file.IsDirectory,
             "-d" => file.IsDirectory,
+            "-s" => file.IsDirectory || file.Content.Length > 0,
             _ => true,
         };
-        return new Result("", ok ? 0 : 1);
+    }
+
+    private static (bool?, string?) Binary(string left, string op, string right)
+    {
+        if (op is "=" or "==") return (left == right, null);
+        if (op == "!=") return (left != right, null);
+        if (op is not ("-eq" or "-ne" or "-lt" or "-le" or "-gt" or "-ge")) return (null, $"{op}: binary operator expected");
+        if (!long.TryParse(left.Trim(), out var a)) return (null, $"{left}: integer expression expected");
+        if (!long.TryParse(right.Trim(), out var b)) return (null, $"{right}: integer expression expected");
+        return (op switch { "-eq" => a == b, "-ne" => a != b, "-lt" => a < b, "-le" => a <= b, "-gt" => a > b, _ => a >= b }, null);
     }
 
     private Result Compare(List<string> operands, List<string> flags, string user)
@@ -120,10 +162,16 @@ public sealed partial class SimCommands
 
     private Result Touch(List<string> operands, string user)
     {
+        if (operands.Count == 0) return Missing("touch", "missing file operand");
         foreach (var name in operands)
         {
             var path = Full(name);
-            if (machine.Files.ContainsKey(path)) continue;
+            if (machine.Files.TryGetValue(Follow(path), out var existing))
+            {
+                if (user != "root" && existing.Owner != user && !machine.Allows(existing, user, 2)) return Fail($"touch: cannot touch '{name}': Permission denied");
+                existing.Modified = DateTime.Now;
+                continue;
+            }
             if (Write(path, "", user) is { } why) return Fail($"touch: cannot touch '{name}': {why}");
         }
         return new Result("");
@@ -131,6 +179,7 @@ public sealed partial class SimCommands
 
     private Result Remove(List<string> operands, string user, bool force, bool recursive)
     {
+        if (operands.Count == 0 && !force) return Missing("rm", "missing operand");
         foreach (var name in operands)
         {
             var path = Full(name);

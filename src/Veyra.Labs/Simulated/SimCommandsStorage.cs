@@ -3,7 +3,7 @@ using Veyra.Labs.Environments;
 
 namespace Veyra.Labs.Simulated;
 
-/// <summary>df, find, truncate and wildcards, for the problems about full filesystems.</summary>
+/// <summary>df and truncate, for the problems about full filesystems.</summary>
 public sealed partial class SimCommands
 {
     /// <summary>df for the collector's and the shop's filesystems, or null when neither is on this machine.</summary>
@@ -31,41 +31,31 @@ public sealed partial class SimCommands
         return new Result(header + (onlyOne ? "" : root) + line);
     }
 
-    /// <summary>Only "find FOLDER [-type f] [-name PATTERN] [-delete]", and the count through "wc -l".</summary>
-    private Result Find(List<string> args, string user)
-    {
-        var folder = args.FirstOrDefault(a => !a.StartsWith('-')) ?? ".";
-        var path = Full(folder);
-        if (!machine.Files.ContainsKey(path)) return Fail($"find: '{folder}': No such file or directory");
-        var n = args.IndexOf("-name");
-        var pattern = n >= 0 && n + 1 < args.Count ? args[n + 1] : "*";
-        var found = machine.Files.Where(f => !f.Value.IsDirectory && f.Key.StartsWith(path.TrimEnd('/') + "/", StringComparison.Ordinal)
-                && Matches(f.Key[(f.Key.LastIndexOf('/') + 1)..], pattern))
-            .Select(f => f.Key).Order(StringComparer.Ordinal).ToList();
-        if (!args.Contains("-delete")) return new Result(Join(found));
-        var errors = found.Select(f => Remove([f], user, false, false).Error).Where(e => e.Length > 0).ToList();
-        return new Result("", errors.Count == 0 ? 0 : 1, string.Concat(errors));
-    }
-
-    private static bool Matches(string name, string pattern) =>
-        Regex.IsMatch(name, "\\A" + Regex.Escape(pattern).Replace("\\*", ".*").Replace("\\?", ".") + "\\z");
-
-    /// <summary>A * in the last part of a path, as the shell would expand it. Nothing found leaves it as written.</summary>
-    private IEnumerable<string> Expand(string name)
-    {
-        if (!name.Contains('*')) return [name];
-        var path = Full(name);
-        var slash = path.LastIndexOf('/');
-        var pattern = path[(slash + 1)..];
-        // Hidden names only match a pattern that starts with a dot.
-        var found = Children(slash == 0 ? "/" : path[..slash]).Where(c => c[(c.LastIndexOf('/') + 1)..] is var n
-            && (pattern.StartsWith('.') || !n.StartsWith('.')) && Matches(n, pattern)).ToList();
-        return found.Count > 0 ? found : [name];
-    }
-
+    /// <summary>truncate -s SIZE FILE..., with SIZE 0 or a number of bytes to cut a file down to.</summary>
     private Result Truncate(List<string> args, string user)
     {
-        if (args is not ["-s", "0", var target]) return Fail("usage here: truncate -s 0 FILE");
-        return Write(Full(target), "", user) is { } why ? Fail($"truncate: cannot open '{target}' for writing: {why}") : new Result("");
+        string? size = null;
+        var names = new List<string>();
+        for (var i = 0; i < args.Count; i++)
+        {
+            if (args[i] is "-s" or "--size" && i + 1 < args.Count) size = args[++i];
+            else if (args[i].StartsWith("--size=", StringComparison.Ordinal)) size = args[i][7..];
+            else if (args[i].StartsWith("-s", StringComparison.Ordinal) && args[i].Length > 2) size = args[i][2..];
+            else if (args[i] == "-c" || args[i] == "--no-create") continue;
+            else if (args[i].StartsWith('-')) return Fail($"truncate: invalid option -- '{args[i].TrimStart('-')[..1]}'\nTry 'truncate --help' for more information.");
+            else names.Add(args[i]);
+        }
+        if (size is null) return Fail("truncate: you must specify either '--size' or '--reference'\nTry 'truncate --help' for more information.");
+        if (names.Count == 0) return Fail("truncate: missing file operand\nTry 'truncate --help' for more information.");
+        if (!int.TryParse(size, out var bytes) || bytes < 0) return Fail($"truncate: Invalid number: '{size}'");
+        foreach (var name in names)
+        {
+            var path = Full(name);
+            var (content, _) = Read(path, user);
+            var kept = content is null ? "" : System.Text.Encoding.UTF8.GetString(System.Text.Encoding.UTF8.GetBytes(content).Take(bytes).ToArray());
+            // A file grown with truncate is padded with zero bytes; the simulator keeps it as it was.
+            if (Write(path, kept, user) is { } why) return Fail($"truncate: cannot open '{name}' for writing: {why}");
+        }
+        return new Result("");
     }
 }

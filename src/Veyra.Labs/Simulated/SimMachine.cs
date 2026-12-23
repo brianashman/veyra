@@ -11,9 +11,13 @@ public sealed class SimFile
     public string Group = "root";
     public int Mode = 0b110_100_100; // 644
     public bool IsDirectory;
+    /// <summary>For a symbolic link, the path it points to, as it was written.</summary>
+    public string? Link;
+    /// <summary>When the content last changed, as ls -l and find -mmin see it.</summary>
+    public DateTime Modified = DateTime.Now;
 }
 
-public sealed record SimFileState(string Content, string Owner, string Group, int Mode, bool IsDirectory);
+public sealed record SimFileState(string Content, string Owner, string Group, int Mode, bool IsDirectory, string? Link = null, DateTime? Modified = null);
 
 /// <summary>Everything about a simulated machine, so an unfinished problem survives a restart of the app.</summary>
 public sealed record SimState(Dictionary<string, SimFileState> Files, string[] Journal, bool Enabled, bool Active, bool Failed, int ListeningPort, string DbHost,
@@ -53,7 +57,7 @@ public sealed partial class SimMachine
     }
 
     public SimState Export() => new(
-        Files.ToDictionary(f => f.Key, f => new SimFileState(f.Value.Content, f.Value.Owner, f.Value.Group, f.Value.Mode, f.Value.IsDirectory)),
+        Files.ToDictionary(f => f.Key, f => new SimFileState(f.Value.Content, f.Value.Owner, f.Value.Group, f.Value.Mode, f.Value.IsDirectory, f.Value.Link, f.Value.Modified)),
         [.. Journal], Enabled, Active, Failed, ListeningPort, _dbHost,
         Groups.ToDictionary(g => g.Key, g => g.Value.ToArray()), TimerEnabled, TimerActive, BackupFailed,
         new(Units), [.. NamedGroups],
@@ -63,7 +67,7 @@ public sealed partial class SimMachine
     {
         Files.Clear();
         foreach (var (path, f) in state.Files)
-            Files[path] = new SimFile { Content = f.Content, Owner = f.Owner, Group = f.Group, Mode = f.Mode, IsDirectory = f.IsDirectory };
+            Files[path] = new SimFile { Content = f.Content, Owner = f.Owner, Group = f.Group, Mode = f.Mode, IsDirectory = f.IsDirectory, Link = f.Link, Modified = f.Modified ?? DateTime.Now };
         Journal.Clear();
         Journal.AddRange(state.Journal);
         (Enabled, Active, Failed, ListeningPort, _dbHost) = (state.Enabled, state.Active, state.Failed, state.ListeningPort, state.DbHost);

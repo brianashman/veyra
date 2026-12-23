@@ -10,17 +10,34 @@ public sealed partial class SimCommands(SimMachine machine)
     public static readonly string[] Names =
     [
         "cat", "cd", "find", "truncate", "chage", "chgrp", "chmod", "chown", "clear", "curl", "df", "du", "echo", "exit", "getent", "gpasswd", "grep", "groups", "head",
-        "cmp", "cp", "groupadd", "help", "history", "hostname", "id", "journalctl", "ls", "mkdir", "nano", "nft", "passwd", "ping", "printf", "ps", "pwd", "rm", "sed",
-        "sha256sum", "ss", "stat", "sudo", "systemctl", "tail", "tee", "test", "touch", "useradd", "usermod", "whoami",
+        "cmp", "cp", "groupadd", "help", "history", "hostname", "id", "journalctl", "ls", "mkdir", "nano", "nft", "passwd", "ping", "printf", "pwd", "rm", "sed",
+        "sha256sum", "stat", "sudo", "systemctl", "tail", "tee", "test", "touch", "useradd", "usermod", "whoami",
+        "basename", "dirname", "false", "file", "less", "ln", "more", "mv", "readlink", "rmdir", "true", "type",
     ];
 
+    /// <summary>Every command the simulated shell knows, in order, for help and tab completion.</summary>
+    // Worked out when asked, since the lists live in several files whose static fields start in no set order.
+    public static IReadOnlyList<string> AllNames => [.. Names.Concat(TextNames).Concat(SystemNames).Concat(NetworkNames).Distinct().Order(StringComparer.Ordinal)];
+
     public string Cwd { get; private set; } = $"/home/{SimMachine.Learner}";
+
+    /// <summary>Whether what a command prints lands on a terminal, as it does for a learner, and not in a check's capture.</summary>
+    public bool Interactive { get; init; } = true;
+
+    // Whether the command running now writes to the terminal, and not into a pipe or a file.
+    private bool _toTerminal;
+
+    // Where "cd -" goes back to.
+    private string _previous = $"/home/{SimMachine.Learner}";
 
     public sealed record Result(string Output, int Code = 0, string Error = "");
 
     private static Result Fail(string message, int code = 1) => new("", code, message + "\n");
 
-    /// <summary>Runs a command line with quoting, ';', '&amp;&amp;', pipes and redirection.</summary>
+    /// <summary>The exit status of the last pipeline, which $? shows.</summary>
+    private int _status;
+
+    /// <summary>Runs a command line with quoting, variables, globs, ';', '&amp;&amp;', '||', pipes and redirection.</summary>
     public Result Run(string line, string user = SimMachine.Learner)
     {
         lock (machine.Gate)
@@ -29,19 +46,25 @@ public sealed partial class SimCommands(SimMachine machine)
             var errors = new StringBuilder();
             var code = 0;
             var tokens = Tokenize(line);
+            if (SyntaxError(tokens) is { } bad)
+            {
+                _status = 2;
+                return Fail($"bash: {bad}", 2);
+            }
             var start = 0;
-            var skip = false;
+            var run = true;
             for (var i = 0; i <= tokens.Count; i++)
             {
-                if (i < tokens.Count && tokens[i] is not ({ Operator: true, Text: ";" } or { Operator: true, Text: "&&" })) continue;
-                if (!skip && i > start)
+                if (i < tokens.Count && !IsListOperator(tokens[i])) continue;
+                if (run && i > start)
                 {
                     var result = Pipeline(tokens.GetRange(start, i - start), user);
                     output.Append(result.Output);
                     errors.Append(result.Error);
-                    code = result.Code;
+                    _status = code = result.Code;
                 }
-                if (i < tokens.Count) skip = tokens[i].Text == "&&" && code != 0;
+                // A skipped command leaves the status alone, so "a && b || c" reads left to right.
+                if (i < tokens.Count) run = tokens[i].Text switch { "&&" => code == 0, "||" => code != 0, _ => true };
                 start = i + 1;
             }
             return new Result(output.ToString(), code, errors.ToString());
@@ -53,30 +76,14 @@ public sealed partial class SimCommands(SimMachine machine)
         var stdin = "";
         var errors = "";
         var result = new Result("");
-        var segment = new List<string>();
+        var start = 0;
         for (var i = 0; i <= tokens.Count; i++)
         {
-            var op = i < tokens.Count && tokens[i].Operator ? tokens[i].Text : null;
-            if (i < tokens.Count && op is null)
-            {
-                // As a shell does: an unquoted pattern becomes the names it matches, before the command sees it.
-                if (tokens[i].Quoted) segment.Add(tokens[i].Text);
-                else segment.AddRange(Expand(tokens[i].Text));
-                continue;
-            }
-            if (op is ">" or ">>")
-            {
-                if (i + 1 >= tokens.Count) return Fail("bash: syntax error near unexpected token `newline'", 2);
-                result = Execute(segment, stdin, user);
-                // The redirection belongs to the calling shell, so sudo does not elevate it.
-                var write = Write(Full(tokens[i + 1].Text), result.Output, user, op == ">>");
-                return new Result("", write is null ? result.Code : 1, errors + result.Error + (write is null ? "" : $"bash: {tokens[i + 1].Text}: {write}\n"));
-            }
-            result = Execute(segment, stdin, user);
+            if (i < tokens.Count && tokens[i] is not { Operator: true, Text: "|" }) continue;
+            result = Stage(tokens.GetRange(start, i - start), stdin, user, piped: i < tokens.Count);
             errors += result.Error;
-            if (op != "|") break;
             stdin = result.Output;
-            segment = [];
+            start = i + 1;
         }
         return result with { Error = errors };
     }
@@ -88,6 +95,7 @@ public sealed partial class SimCommands(SimMachine machine)
         var rest = args.Skip(1).ToList();
         var flags = rest.Where(a => a.StartsWith('-') && a.Length > 1).ToList();
         var operands = rest.Where(a => !a.StartsWith('-') || a.Length == 1).ToList();
+        if (UnknownOptions(command, flags) is { } refused) return refused;
 
         switch (command)
         {
@@ -104,8 +112,8 @@ public sealed partial class SimCommands(SimMachine machine)
                 if (user is not ("root" or SimMachine.Learner)) return Fail($"{user} is not in the sudoers file.");
                 return rest.Count == 0 ? Fail("usage: sudo [-u USER] command") : Execute(rest, stdin, runAs);
             case "help":
-                return new Result("Simulated shell. Available commands:\n  " + string.Join(' ', Names.Concat(TextNames).Concat(SystemNames).Concat(NetworkNames).Order()) +
-                                  "\nPipes, >, >>, ; and && work. Edit files with: sudo nano FILE\n");
+                return new Result("Simulated shell. Available commands:\n  " + string.Join(' ', AllNames) +
+                                  "\nPipes, ;, &&, ||, redirection (>, >>, 2>&1, <), $VARIABLES and * patterns work. Edit files with: sudo nano FILE\n");
             case "passwd":
                 return Passwd(rest, user);
             case "chage":
@@ -120,7 +128,7 @@ public sealed partial class SimCommands(SimMachine machine)
                 var member = operands.FirstOrDefault() ?? user;
                 return machine.UserExists(member) ? new Result(string.Join(' ', machine.GroupsOf(member)) + "\n") : Fail($"groups: '{member}': no such user");
             case "usermod" or "gpasswd": return Membership(command, rest, user);
-            case "test": return Test(rest, user);
+            case "test" or "[": return Test(rest, user, command);
             // Only the form the access checks use.
             case "bash" when rest is ["-c", var inner] && inner.Split(' ', StringSplitOptions.RemoveEmptyEntries) is ["[", var option, var target, "]"]:
                 return Test([option, target], user);
@@ -130,14 +138,13 @@ public sealed partial class SimCommands(SimMachine machine)
             case "find": return Find(rest, user);
             case "truncate": return Truncate(rest, user);
             case "mkdir": return MakeDirectory(rest, user);
-            case "cp": return Copy(operands, user);
+            case "cp": return Copy(operands, user, flags.Any(f => f is "--recursive" || (!f.StartsWith("--") && (f.Contains('r') || f.Contains('R') || f.Contains('a')))));
             case "groupadd": return GroupAdd(rest, user);
             case "useradd": return UserAdd(rest, user);
-            case "hostname": return new Result(SimMachine.HostName + "\n");
+            case "hostname": return Hostname(rest);
             case "pwd": return new Result(Cwd + "\n");
-            case "echo": return new Result(string.Join(' ', rest.Where(a => a != "-e")) + "\n");
-            // Only a plain format: enough to write a short file with a pipe into tee.
-            case "printf": return new Result(rest.FirstOrDefault()?.Replace("\\n", "\n").Replace("\\t", "\t") ?? "");
+            case "echo": return Echo(rest);
+            case "printf": return Printf(rest);
             // Only the filesystem the backup copies are on has a size worth modelling.
             case "df":
                 if (StorageDf(operands, flags) is { } storage) return storage;
@@ -150,16 +157,10 @@ public sealed partial class SimCommands(SimMachine machine)
                 return new Result(Join(machine.Files.Where(f => !f.Value.IsDirectory && f.Key.StartsWith(folder + "/", StringComparison.Ordinal))
                     .Select(f => $"{(f.Key == BackupJob.Leftover ? "2.0M" : "4.0K")}\t{f.Key}")));
             case "cd": return ChangeDirectory(operands.FirstOrDefault() ?? "~", user);
-            case "ls": return List(operands, flags, user);
-            case "cat": return operands.Count == 0 ? new Result(stdin) : ReadAll(operands, user, "cat");
-            case "head" or "tail":
-                var count = 10;
-                var n = rest.IndexOf("-n");
-                if (n >= 0 && n + 1 < rest.Count) { _ = int.TryParse(rest[n + 1], out count); operands.Remove(rest[n + 1]); }
-                var source = operands.Count == 0 ? new Result(stdin) : ReadAll(operands, user, command);
-                var lines = Lines(source.Output);
-                return source with { Output = Join(command == "head" ? lines.Take(count) : lines.TakeLast(count)) };
-            case "grep": return Grep(operands, flags, stdin, user);
+            case "ls": return ListAll(operands, flags, user);
+            case "cat": return Cat(rest, stdin, user);
+            case "head" or "tail": return HeadTail(command, rest, stdin, user);
+            case "grep": return GrepCommand(rest, stdin, user);
             case "tee":
                 var appendTee = flags.Contains("-a");
                 foreach (var target in operands)
@@ -168,26 +169,25 @@ public sealed partial class SimCommands(SimMachine machine)
             case "sed": return Sed(rest, stdin, user);
             case "chmod": return Chmod(rest, user);
             case "chown" or "chgrp": return Chown(command, operands, user);
-            case "stat": return Stat(rest, user);
+            case "stat": return StatAll(rest, user);
             case "sha256sum": return Sha(operands, user);
             case "getent": return Getent(operands);
             case "ping": return Ping(operands);
             case "curl": return Curl(rest);
             case "nft": return Nft(rest, user);
-            case "ss":
-                return new Result("State   Local Address:Port   Process\nLISTEN  0.0.0.0:22           sshd\n" +
-                                  (machine.Active ? $"LISTEN  127.0.0.1:{machine.ListeningPort}{new string(' ', 8)}{(user == "root" ? "python3" : "")}\n" : "") +
-                                  Join(machine.WebServers().Select(s => $"LISTEN  {s.Address}:{s.Port}{new string(' ', 8)}{(user == "root" ? "python3" : "")}")));
-            case "ps":
-                return new Result("USER       PID COMMAND\nroot         1 /sbin/init\n" +
-                                  (machine.Active ? $"{LabService.User}  1412 /usr/bin/python3 {LabService.ProgramPath}\n" : "") +
-                                  Join(machine.WebServers().Select((s, i) => $"{s.User}     {1500 + i} /usr/bin/python3 -m http.server --bind {s.Address} --directory {s.Directory} {s.Port}")) +
-                                  (machine.Units.GetValueOrDefault(Runaway.Unit) is { Active: true }
-                                      ? $"nobody     1900 /bin/sh -c {Runaway.Loop}   (99% of a processor)\n" : "") +
-                                  (machine.Units.GetValueOrDefault(Collector.Unit) is { Active: true } ? "root       2100 sleep infinity   (metrics-collector)\n" : "") +
-                                  $"{SimMachine.Learner}    2001 -bash\n");
             case "systemctl": return Systemctl(operands, flags, rest, user);
             case "journalctl": return Journalctl(rest, user);
+            case "mv": return Move(operands, user);
+            case "true": return new Result("");
+            case "false": return new Result("", 1);
+            case "less" or "more": return operands.Count == 0 ? new Result(stdin) : Page(command, operands, user);
+            case "file": return FileKind(operands, user);
+            case "basename": return BaseName(rest);
+            case "dirname": return DirName(operands);
+            case "type": return TypeOf(rest, user);
+            case "ln": return MakeLink(rest, user);
+            case "readlink": return ReadLink(rest);
+            case "rmdir": return RemoveFolder(rest, user);
             default:
                 return TextTools(command, rest, stdin, user) ?? SystemTools(command, rest, stdin, user) ?? NetworkTools(command, rest, stdin, user)
                     ?? Fail($"{command}: command not found", 127);
@@ -222,6 +222,7 @@ public sealed partial class SimCommands(SimMachine machine)
 
     public (string? Content, string? Error) Read(string path, string user)
     {
+        path = Follow(path);
         if (!machine.Files.TryGetValue(path, out var file)) return (null, "No such file or directory");
         if (file.IsDirectory) return (null, "Is a directory");
         if (!Reachable(path, user) || !machine.Allows(file, user, 4)) return (null, "Permission denied");
@@ -234,15 +235,18 @@ public sealed partial class SimCommands(SimMachine machine)
         if (path == "/dev/null") return null;
         lock (machine.Gate)
         {
+            path = Follow(path);
             if (machine.NoRoom(path, !machine.Files.ContainsKey(path))) return "No space left on device";
             if (machine.Files.TryGetValue(path, out var file))
             {
                 if (file.IsDirectory) return "Is a directory";
                 if (!Reachable(path, user) || !machine.Allows(file, user, 2)) return "Permission denied";
                 file.Content = append ? file.Content + content : content;
+                file.Modified = DateTime.Now;
                 return null;
             }
-            if (!machine.Files.TryGetValue(Parent(path), out var dir) || !dir.IsDirectory) return "No such file or directory";
+            if (!machine.Files.TryGetValue(Parent(path), out var dir)) return "No such file or directory";
+            if (!dir.IsDirectory) return "Not a directory";
             if (!Reachable(path, user) || !machine.Allows(dir, user, 2)) return "Permission denied";
             // A setgid folder hands its group to what is made inside it.
             machine.Files[path] = new SimFile { Content = content, Owner = user, Group = (dir.Mode & SimMachine.SetGroupId) != 0 ? dir.Group : user };
@@ -250,13 +254,13 @@ public sealed partial class SimCommands(SimMachine machine)
         }
     }
 
-    private Result ReadAll(List<string> paths, string user, string tool)
+    private Result ReadAll(List<string> paths, string user, string tool, string stdin = "")
     {
         var output = new StringBuilder();
         var errors = new StringBuilder();
         foreach (var path in paths)
         {
-            var (content, error) = Read(Full(path), user);
+            var (content, error) = path == "-" ? (stdin, null) : Read(Full(path), user);
             if (error is null) output.Append(content);
             else errors.Append($"{tool}: {path}: {error}\n");
         }
@@ -265,54 +269,26 @@ public sealed partial class SimCommands(SimMachine machine)
 
     private Result ChangeDirectory(string target, string user)
     {
-        var path = Full(target);
-        if (!machine.Files.TryGetValue(path, out var dir)) return Fail($"cd: {target}: No such file or directory");
-        if (!dir.IsDirectory) return Fail($"cd: {target}: Not a directory");
-        if (!machine.Allows(dir, user, 1)) return Fail($"cd: {target}: Permission denied");
+        var back = target == "-";
+        if (back) target = _previous;
+        var path = Follow(Full(target));
+        if (!machine.Files.TryGetValue(path, out var dir)) return Fail($"bash: cd: {target}: No such file or directory");
+        if (!dir.IsDirectory) return Fail($"bash: cd: {target}: Not a directory");
+        if (!Reachable(path, user) || !machine.Allows(dir, user, 1)) return Fail($"bash: cd: {target}: Permission denied");
+        _previous = Cwd;
         Cwd = path;
-        return new Result("");
+        return new Result(back ? path + "\n" : "");
     }
 
     public IEnumerable<string> Children(string directory) => machine.Files.Keys
         .Where(k => k != directory && Parent(k) == directory).Order(StringComparer.Ordinal);
 
-    private Result List(List<string> operands, List<string> flags, string user)
-    {
-        var target = operands.FirstOrDefault() ?? ".";
-        var path = Full(target);
-        if (!machine.Files.TryGetValue(path, out var file)) return Fail($"ls: cannot access '{target}': No such file or directory", 2);
-        var self = flags.Any(f => f.Contains('d'));
-        // ls -d describes the folder itself, which needs no right to read what is in it.
-        if (file.IsDirectory && !self && !machine.Allows(file, user, 4)) return Fail($"ls: cannot open directory '{target}': Permission denied", 2);
-        var entries = file.IsDirectory && !self ? Children(path).ToList() : [path];
-        string Name(string p) => file.IsDirectory && !self ? p[(p.LastIndexOf('/') + 1)..] : target;
-        if (!flags.Any(f => f.Contains('l')))
-            return new Result(entries.Count == 0 ? "" : string.Join("  ", entries.Select(Name)) + "\n");
-        var text = new StringBuilder();
-        foreach (var entry in entries)
-        {
-            var item = machine.Files[entry];
-            text.Append($"{Symbolic(item)} 1 {item.Owner,-8} {item.Group,-8} {(item.IsDirectory ? 4096 : Encoding.UTF8.GetByteCount(item.Content)),6} {Name(entry)}{(entry == SimMachine.CollectorOutput ? $" -> {Collector.Log} (deleted)" : "")}\n");
-        }
-        return new Result(text.ToString());
-    }
-
     private static string Symbolic(SimFile file)
     {
-        var text = new StringBuilder(file.IsDirectory ? "d" : "-");
+        var text = new StringBuilder(file.Link is not null ? "l" : file.IsDirectory ? "d" : "-");
         for (var bit = 8; bit >= 0; bit--) text.Append((file.Mode & (1 << bit)) != 0 ? "rwx"[(8 - bit) % 3] : '-');
         if ((file.Mode & SimMachine.SetGroupId) != 0) text[6] = (file.Mode & 8) != 0 ? 's' : 'S';
         return text.ToString();
-    }
-
-    private Result Grep(List<string> operands, List<string> flags, string stdin, string user)
-    {
-        if (operands.Count == 0) return Fail("usage: grep [-i] [-v] PATTERN [FILE...]", 2);
-        var source = operands.Count == 1 ? new Result(stdin) : ReadAll(operands.Skip(1).ToList(), user, "grep");
-        var comparison = flags.Any(f => f.Contains('i')) ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        var invert = flags.Any(f => f.Contains('v'));
-        var hits = Lines(source.Output).Where(l => l.Contains(operands[0], comparison) != invert).ToList();
-        return new Result(Join(hits), source.Code != 0 ? 2 : hits.Count > 0 ? 0 : 1, source.Error);
     }
 
     private Result Sed(List<string> args, string stdin, string user)
@@ -352,7 +328,7 @@ public sealed partial class SimCommands(SimMachine machine)
 
     private Result Chmod(List<string> args, string user)
     {
-        if (args.Count < 2) return Fail("usage: chmod MODE FILE...");
+        if (args.Count < 2) return Missing("chmod", args.Count == 0 ? "missing operand" : $"missing operand after '{args[0]}'");
         foreach (var name in args.Skip(1))
         {
             if (!machine.Files.TryGetValue(Full(name), out var file)) return Fail($"chmod: cannot access '{name}': No such file or directory");
@@ -390,7 +366,7 @@ public sealed partial class SimCommands(SimMachine machine)
 
     private Result Chown(string command, List<string> operands, string user)
     {
-        if (operands.Count < 2) return Fail($"usage: {command} {(command == "chown" ? "OWNER[:GROUP]" : "GROUP")} FILE...");
+        if (operands.Count < 2) return Missing(command, operands.Count == 0 ? "missing operand" : $"missing operand after '{operands[0]}'");
         var spec = operands[0].Split(':', 2);
         var owner = command == "chown" ? spec[0] : "";
         var group = command == "chgrp" ? operands[0] : spec.Length > 1 ? spec[1] : "";
@@ -574,6 +550,10 @@ public sealed partial class SimCommands(SimMachine machine)
 
     private readonly record struct Token(string Text, bool Operator, bool Quoted = false);
 
+    // Marks the tokenizer leaves where the shell fills something in when the command runs; quoting is what stops a
+    // mark being left. A variable is VarMark, its name, then VarEnd.
+    private const char VarMark = '\u0001', VarEnd = '\u0002', HomeMark = '\u0003', StarMark = '\u0004', AnyMark = '\u0005';
+
     private static List<Token> Tokenize(string line)
     {
         var tokens = new List<Token>();
@@ -586,10 +566,12 @@ public sealed partial class SimCommands(SimMachine machine)
             word.Clear();
             started = quoted = false;
         }
+        void Operator(string text) => tokens.Add(new Token(text, true));
+        bool Next(int i, char c) => i + 1 < line.Length && line[i + 1] == c;
         for (var i = 0; i < line.Length; i++)
         {
             var c = line[i];
-            if (c is '\'' or '"')
+            if (c == '\'')
             {
                 var end = line.IndexOf(c, i + 1);
                 if (end < 0) end = line.Length;
@@ -597,22 +579,93 @@ public sealed partial class SimCommands(SimMachine machine)
                 started = quoted = true;
                 i = end;
             }
+            else if (c == '"')
+            {
+                for (i++; i < line.Length && line[i] != '"'; i++)
+                {
+                    if (line[i] == '\\' && i + 1 < line.Length && line[i + 1] is '"' or '\\' or '$' or '`') word.Append(line[++i]);
+                    else if (line[i] == '$' && Variable(line, ref i) is { } inside) word.Append(inside);
+                    else word.Append(line[i]);
+                }
+                started = quoted = true;
+            }
             else if (c == '\\' && i + 1 < line.Length) { word.Append(line[++i]); started = quoted = true; }
             else if (char.IsWhiteSpace(c)) Flush();
-            else if (c is ';' or '|') { Flush(); tokens.Add(new Token(c.ToString(), true)); }
-            else if (c == '&' && i + 1 < line.Length && line[i + 1] == '&') { Flush(); tokens.Add(new Token("&&", true)); i++; }
-            else if (c == '>')
+            else if (c == ';')
             {
                 Flush();
-                var twice = i + 1 < line.Length && line[i + 1] == '>';
-                tokens.Add(new Token(twice ? ">>" : ">", true));
+                if (Next(i, ';')) { Operator(";;"); i++; }
+                else Operator(";");
+            }
+            else if (c == '|')
+            {
+                Flush();
+                if (Next(i, '|')) { Operator("||"); i++; }
+                else Operator("|");
+            }
+            else if (c == '&' && Next(i, '&')) { Flush(); Operator("&&"); i++; }
+            else if (c == '&' && Next(i, '>'))
+            {
+                Flush();
+                i++;
+                var twice = Next(i, '>');
+                Operator(twice ? "&>>" : "&>");
                 if (twice) i++;
             }
+            else if (c == '>')
+            {
+                // A bare 1 or 2 written against the arrow names the stream, and is not an argument.
+                var stream = "";
+                if (started && !quoted && word.ToString() is "1" or "2") { stream = word.ToString(); word.Clear(); started = false; }
+                Flush();
+                if (stream == "1") stream = "";
+                if (Next(i, '&') && i + 2 < line.Length && line[i + 2] is '1' or '2')
+                {
+                    Operator(stream + ">&" + line[i + 2]);
+                    i += 2;
+                    continue;
+                }
+                var twice = Next(i, '>');
+                Operator(stream + (twice ? ">>" : ">"));
+                if (twice) i++;
+            }
+            else if (c == '<') { Flush(); Operator("<"); }
             else if (c == '#' && !started) break;
-            else { word.Append(c); started = true; }
+            else
+            {
+                if (c == '$' && Variable(line, ref i) is { } mark) word.Append(mark);
+                else if (c == '*') word.Append(StarMark);
+                else if (c == '?') word.Append(AnyMark);
+                // ~ alone or at the start of a path is the home folder; anywhere else it is a plain letter.
+                else if (c == '~' && !started && (i + 1 >= line.Length || line[i + 1] is '/' or ' ' or '\t' or ';' or '|' or '&' or '>' or '<')) word.Append(HomeMark);
+                else word.Append(c);
+                started = true;
+            }
         }
         Flush();
         return tokens;
+    }
+
+    /// <summary>
+    /// Reads $NAME, ${NAME} or $? at line[i], leaving i on its last character. Anything else after a $, such as
+    /// $( ), stays as typed.
+    /// </summary>
+    private static string? Variable(string line, ref int i)
+    {
+        var rest = line.AsSpan(i + 1);
+        if (rest.Length > 0 && rest[0] is '?' or '$' or '0' or '#')
+        {
+            i++;
+            return $"{VarMark}{rest[0]}{VarEnd}";
+        }
+        var braced = rest.StartsWith("{");
+        if (braced) rest = rest[1..];
+        var length = 0;
+        while (length < rest.Length && (char.IsAsciiLetterOrDigit(rest[length]) || rest[length] == '_') && !(length == 0 && char.IsAsciiDigit(rest[0]))) length++;
+        if (length == 0 || (braced && (length >= rest.Length || rest[length] != '}'))) return null;
+        var name = rest[..length].ToString();
+        i += length + (braced ? 2 : 0);
+        return $"{VarMark}{name}{VarEnd}";
     }
 
     private static List<string> Lines(string text) => text.Length == 0 ? [] : (text.EndsWith('\n') ? text[..^1] : text).Split('\n').ToList();
