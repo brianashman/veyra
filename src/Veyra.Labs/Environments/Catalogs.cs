@@ -113,9 +113,7 @@ public static partial class OperationCatalog
                 Arg(step, "mode", ProgramModePattern());
                 break;
             default:
-                if (ValidateFamily(step) || ValidateProject(step) || ValidateUnit(step) || ValidateNetwork(step) || ValidateStorage(step)) break;
-                if (ValidateFamily(step) || ValidateProject(step) || ValidateUnit(step) || ValidateNetwork(step) || ValidateAccess(step)) break;
-                if (ValidateFamily(step) || ValidateProject(step) || ValidateUnit(step) || ValidateNetwork(step) || ValidateSetting(step)) break;
+                if (ValidateFamily(step) || ValidateProject(step) || ValidateUnit(step) || ValidateNetwork(step) || ValidateStorage(step) || ValidateAccess(step) || ValidateSetting(step)) break;
                 throw new InvalidDataException($"Operation '{step.Op}' is not in the approved catalog.");
         }
     }
@@ -157,9 +155,8 @@ public static partial class OperationCatalog
             UnitProgram => UnitProgramScript(a["program"]),
             InstallRunaway => RunawayScript(),
             InstallReport => ReportScript(),
-            _ => AccessScript(step) ?? FamilyScript(step),
             UnitSetting => UnitSettingScript(a["setting"]),
-            _ => FamilyScript(step),
+            _ => AccessScript(step) ?? FamilyScript(step),
         };
     }
 
