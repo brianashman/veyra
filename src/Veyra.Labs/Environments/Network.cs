@@ -22,8 +22,7 @@ public static partial class NetworkFaults
     /// <summary>Whether these rules stop a new connection to the port.</summary>
     public static bool Blocks(string ruleset, int port)
     {
-        // A trailing comment or semicolon does not change what a rule does.
-        var lines = ruleset.Split('\n').Select(l => Regex.Replace(l.Split('#')[0], @"\s+comment\s+""[^""]*""", "").Trim().TrimEnd(';').Trim()).ToArray();
+        var lines = Rules(ruleset);
         // As the firewall does it: the first rule that decides about the port wins, and the policy covers the rest.
         foreach (var line in lines)
         {
@@ -37,6 +36,10 @@ public static partial class NetworkFaults
         return lines.Any(l => l.Contains("policy drop", StringComparison.Ordinal));
     }
 
+    // A comment or a trailing semicolon does not change what a rule does.
+    private static string[] Rules(string ruleset) =>
+        [.. ruleset.Split('\n').Select(l => Regex.Replace(l.Split('#')[0], @"\s+comment\s+""[^""]*""", "").Trim().TrimEnd(';').Trim())];
+
     /// <summary>One port, a range like 8000-9000, or a set of either: { 22, 8000-9000 }.</summary>
     private static bool Covers(string ports, int port) => ports.Trim('{', '}').Split(',', StringSplitOptions.TrimEntries).Any(part =>
         part.Split('-') is var ends && int.TryParse(ends[0], out var low)
@@ -48,7 +51,7 @@ public static partial class NetworkFaults
 
     /// <summary>The fix opened one door: the protection that was there before is still there.</summary>
     public static bool StillGuards(string ruleset) =>
-        ruleset.Contains("tcp dport 23 drop", StringComparison.Ordinal) || ruleset.Contains("policy drop", StringComparison.Ordinal);
+        Rules(ruleset).Any(l => l.Contains("tcp dport 23 drop", StringComparison.Ordinal) || l.Contains("policy drop", StringComparison.Ordinal));
 }
 
 public static partial class OperationCatalog
