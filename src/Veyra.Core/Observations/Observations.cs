@@ -69,6 +69,25 @@ internal sealed record AccountLockedOut(
     public override ImmutableArray<HostId> LocalHosts => [DomainController];
 }
 
+/// <summary>A local account was created on a host and put into its Administrators group.</summary>
+internal sealed record LocalAdministratorCreated(
+    HostId Host,
+    string AccountName,
+    string AccountSid,
+    string ActorName,
+    string ActorSid,
+    ulong ActorLogonId,
+    bool Grouped) : Observation
+{
+    public override ImmutableArray<HostId> LocalHosts => [Host];
+}
+
+/// <summary>Someone emptied the Security log of a host.</summary>
+internal sealed record SecurityLogCleared(HostId Host, string ActorName, string ActorSid, ulong ActorLogonId) : Observation
+{
+    public override ImmutableArray<HostId> LocalHosts => [Host];
+}
+
 /// <summary>An administrator unlocked an account.</summary>
 internal sealed record AccountUnlocked(
     HostId DomainController,

@@ -1,0 +1,108 @@
+apiVersion: veyra/v1
+kind: Scenario
+metadata:
+  id: veyra.core/log-cleared-for-space
+  version: 1.0.0
+  title: A cleared Security log, with a reason
+  summary: >-
+    The administrator signs in from their own workstation and empties a Security log that had grown too large. Benign
+    look-alike of an intruder covering their tracks.
+  tags: [persistence, benign, false-positive, windows, active-directory]
+spec:
+  family: benign-false-positives
+  benignTwin: "exempt:benign-false-positive-family"
+  difficulty:
+    base: 2
+    factors: [sensorPosture]
+  objectives:
+    - Decide whether a cleared Security log is an attempt to hide something.
+    - Correlate the clearing with who was signed in and from where.
+  narrative:
+    briefing: >-
+      A monitoring rule reports that the Security log on the remote desktop server was cleared. The log collector still
+      has the earlier entries. Work out who cleared it and whether it needs an incident response.
+    background: >-
+      The IT administrator signed in from their own workstation in the morning, checked the server, emptied a Security
+      log that had grown too large, then signed out.
+  attack:
+    version: "18"
+  compatibility:
+    blueprints: [veyra.core/small-business]
+    sensorPostures:
+      supported: [windows-default, baseline-recommended, verbose-lab]
+      recommended: baseline-recommended
+  bindings:
+    admin:
+      select: account
+      where: { administrator: true }
+      pick: { count: 1 }
+    source:
+      select: host
+      where: { role: Workstation, owner: "binding:admin" }
+      pick: { count: 1 }
+    target:
+      select: host
+      where: { roles: { contains: RemoteDesktopHost } }
+      pick: { count: 1 }
+  timeline:
+    - id: session
+      activity: benign.remote-session.rdp
+      actor: "binding:admin"
+      at: { day: 1, local: { between: ["09:30", "11:30"] } }
+      with:
+        target: "binding:target"
+        credential: "binding:admin"
+        source: "binding:source"
+        sessionLength: { dist: uniform, min: PT35M, max: PT60M }
+    - id: discovery
+      activity: benign.discovery.commands
+      actor: "binding:admin"
+      at:
+        after: "step:session"
+        delay: { dist: uniform, min: PT30S, max: PT90S }
+      within: "step:session"
+      with:
+        target: "binding:target"
+        account: "binding:admin"
+        shell: cmd
+        commands:
+          - { tool: hostname }
+          - { tool: systeminfo }
+        thinkTime: { dist: lognormal, median: PT25S, sigma: 0.6 }
+    - id: install
+      activity: benign.maintenance.log-clear
+      actor: "binding:admin"
+      at:
+        after: "step:discovery"
+        delay: { dist: uniform, min: PT40S, max: PT3M }
+      within: "step:session"
+      with:
+        target: "binding:target"
+        account: "binding:admin"
+  expectations:
+    - id: e-internal-logon
+      step: session
+      source: windows.security
+      host: "binding:target"
+      match: { eventId: 4624, fields: { LogonType: "10", IpAddress: "{{ bindings.source.address }}" } }
+      count: { eq: 1 }
+      required: true
+    - id: e-discovery-processes
+      step: discovery
+      source: windows.sysmon
+      host: "binding:target"
+      match: { eventId: 1, fields: { OriginalFileName: { in: [ipconfig.exe, ping.exe, nltestrk.exe, whoami.exe, net.exe, net1.exe, sysinfo.exe] } } }
+      count: { gte: 2 }
+    - id: e-log-cleared
+      step: install
+      source: windows.security
+      host: "binding:target"
+      match: { eventId: 1102 }
+      count: { eq: 1 }
+      required: true
+  detections:
+  tests:
+    - blueprint: veyra.core/small-business
+      seeds: [101, 202]
+      window: P5D
+      postures: [windows-default, baseline-recommended]

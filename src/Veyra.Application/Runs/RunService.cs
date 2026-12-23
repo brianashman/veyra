@@ -231,6 +231,10 @@ public static class RunService
         {
             j.WriteBoolean("allowProjectedVersions", true);
         }
+        if (s.NaturalDays)
+        {
+            j.WriteBoolean("naturalDays", true);
+        }
         j.WriteString("noise", "realistic");
         j.WriteStartArray("exports");
         j.WriteStartObject();

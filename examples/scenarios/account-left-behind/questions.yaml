@@ -1,0 +1,31 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/account-left-behind/questions
+  scenario: veyra.core/account-left-behind
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-account-name
+      prompt: What is the name of the account that was added?
+      answer: { type: text, ref: newAccountName }
+      hints:
+        - { level: 1, text: The Security log records a new account with event ID 4720. }
+    - id: q-compromised-account
+      prompt: Which account was signed in when the account was created?
+      answer: { type: account, ref: compromisedAccount, accept: [samAccountName, downLevelLogonName, userPrincipalName] }
+    - id: q-operator-address
+      prompt: From which external IP address did that session come?
+      answer: { type: ipAddress, ref: operatorAddress }
+      hints:
+        - { level: 1, text: Look for the successful logon type 10 shortly before the account appeared. }
+    - id: q-purpose
+      prompt: Why would an intruder create an account of their own?
+      answer:
+        type: singleChoice
+        ref: purpose
+        options:
+          - { id: a, text: To stop sign-ins being logged }
+          - { id: b, text: "So they can still sign in after the stolen password is changed" }
+          - { id: c, text: To guess other users' passwords faster }
+          - { id: d, text: To make the server restart faster }

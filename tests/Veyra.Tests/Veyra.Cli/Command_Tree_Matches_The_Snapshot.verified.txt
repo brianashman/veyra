@@ -51,6 +51,7 @@ veyra
     --employees : Int32 = 25
     --export : String[]
     --name : String
+    --natural-days : Boolean
     --param | -p : String[]
     --posture : String
     --preset : String

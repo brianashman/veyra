@@ -74,6 +74,10 @@ internal static class ActivityCatalog
             new DnsBeaconActivity("benign.software.update-check", CausalLabel.BenignSuspicious),
             new ServiceInstallActivity("adversary.persistence.service", CausalLabel.Malicious),
             new ServiceInstallActivity("benign.software.service-install", CausalLabel.BenignSuspicious),
+            new LogClearActivity("adversary.defense-evasion.log-clear", CausalLabel.Malicious),
+            new LogClearActivity("benign.maintenance.log-clear", CausalLabel.BenignSuspicious),
+            new LocalAccountActivity("adversary.persistence.local-account", CausalLabel.Malicious),
+            new LocalAccountActivity("benign.identity.local-account", CausalLabel.BenignSuspicious),
         ];
         var map = new Dictionary<string, Activity>(StringComparer.Ordinal);
         foreach (Activity activity in activities)
@@ -462,6 +466,88 @@ internal sealed class ServiceInstallActivity : Activity
         SimInstant installed = context.Start + TimeSpan.FromSeconds(3);
         context.Schedule(installed, new InstallServiceAction(target.Id, account.SamAccountName, name, path), cause);
         return Result(context, installed, "success", ("serviceName", name), ("imagePath", path), ("commandLine", line));
+    }
+}
+
+/// <summary>A new local administrator, made with the built-in commands from a session.</summary>
+internal sealed class LocalAccountActivity : Activity
+{
+    private readonly string _id;
+    private readonly CausalLabel _label;
+
+    public LocalAccountActivity(string id, CausalLabel label)
+    {
+        _id = id;
+        _label = label;
+    }
+
+    public override string Id => _id;
+
+    public override CausalLabel Label => _label;
+
+    public override ImmutableArray<string> Parameters { get; } = ["target", "account", "userName"];
+
+    public override ImmutableArray<string> Required { get; } = ["target", "account", "userName"];
+
+    public override string ActorKind => "any";
+
+    public override ImmutableArray<string> Produces { get; } = [SourceIdsText.WindowsSysmon, SourceIdsText.WindowsSecurity];
+
+    public override StepResult Plan(ActivityContext context)
+    {
+        WorldHost target = context.Args.Host("target");
+        WorldAccount account = context.Args.Account("account");
+        string name = context.Args.Text("userName", "svc");
+        CausalContext cause = context.NewCause();
+        context.Schedule(context.Start, new SessionCommandAction(target.Id, account.SamAccountName, SessionCommand.RunCommand, $"net user {name} * /add", "net", null), cause);
+
+        // Long enough for a shell to open first when the session has none yet.
+        SimInstant made = context.Start + TimeSpan.FromSeconds(9);
+        // A local account's identifier belongs to the machine, not to the domain.
+        string sid = "S-1-5-21-" + string.Join('-', Enumerable.Range(0, 3).Select(_ => Number(context.Random.NextInt32(100000000, 999999999)))) + "-" + Number(context.Random.NextInt32(1001, 1100));
+        context.Schedule(made, new CreateLocalAdministratorAction(target.Id, account.SamAccountName, name, sid, Grouped: false), cause);
+        SimInstant grouped = made + TimeSpan.FromSeconds(6);
+        context.Schedule(grouped, new SessionCommandAction(target.Id, account.SamAccountName, SessionCommand.RunCommand, $"net localgroup Administrators {name} /add", "net", null), cause);
+        context.Schedule(grouped + TimeSpan.FromSeconds(1), new CreateLocalAdministratorAction(target.Id, account.SamAccountName, name, sid, Grouped: true), cause);
+        return Result(context, grouped, "success", ("userName", name));
+    }
+}
+
+/// <summary>The Security log is emptied with the built-in command from a session.</summary>
+internal sealed class LogClearActivity : Activity
+{
+    private readonly string _id;
+    private readonly CausalLabel _label;
+
+    public LogClearActivity(string id, CausalLabel label)
+    {
+        _id = id;
+        _label = label;
+    }
+
+    public override string Id => _id;
+
+    public override CausalLabel Label => _label;
+
+    public override ImmutableArray<string> Parameters { get; } = ["target", "account"];
+
+    public override ImmutableArray<string> Required { get; } = ["target", "account"];
+
+    public override string ActorKind => "any";
+
+    public override ImmutableArray<string> Produces { get; } = [SourceIdsText.WindowsSysmon, SourceIdsText.WindowsSecurity];
+
+    public override StepResult Plan(ActivityContext context)
+    {
+        WorldHost target = context.Args.Host("target");
+        WorldAccount account = context.Args.Account("account");
+        CausalContext cause = context.NewCause();
+        context.Schedule(context.Start, new SessionCommandAction(target.Id, account.SamAccountName, SessionCommand.RunCommand, "wevtutil cl Security", "wevtutil", null), cause);
+
+        // Long enough for a shell to open first when the session has none yet.
+        SimInstant cleared = context.Start + TimeSpan.FromSeconds(9);
+        context.Schedule(cleared, new ClearSecurityLogAction(target.Id, account.SamAccountName), cause);
+        return Result(context, cleared, "success");
     }
 }
 

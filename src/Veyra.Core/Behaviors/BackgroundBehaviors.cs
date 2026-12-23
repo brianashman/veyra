@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Globalization;
+using System.Linq;
 using Veyra.Core.Definitions;
 using Veyra.Core.Platforms.Network;
 using Veyra.Core.Platforms.Windows;
@@ -37,7 +38,7 @@ internal static class BackgroundBehaviors
     }
 
     /// <summary>Plans one local day of ordinary activity. Called from a day-start callback.</summary>
-    public static void PlanDay(PlanningContext planning, WorldModel world, BehaviorSet behaviors, DateOnly date, RandomStreamKey root, SimInstant planFrom)
+    public static void PlanDay(PlanningContext planning, WorldModel world, BehaviorSet behaviors, DateOnly date, RandomStreamKey root, SimInstant planFrom, bool natural = false)
     {
         bool workday = date.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday) && !(world.Holidays?.IsHoliday(date) ?? false);
         if (workday)
@@ -46,7 +47,7 @@ internal static class BackgroundBehaviors
             {
                 if (account.Workstation is { } workstation)
                 {
-                    PlanWorkday(planning, world, behaviors.Employee, date, root, account, workstation, planFrom);
+                    PlanWorkday(planning, world, behaviors.Employee, date, root, account, workstation, planFrom, natural ? Habits.For(world, root, date, account) : null);
                 }
             }
 
@@ -74,7 +75,7 @@ internal static class BackgroundBehaviors
 
     private static TimeSpan Seconds(double seconds) => TimeSpan.FromTicks((long)(seconds * TimeSpan.TicksPerSecond));
 
-    private static void PlanWorkday(PlanningContext planning, WorldModel world, EmployeeBehavior profile, DateOnly date, RandomStreamKey root, WorldAccount account, HostId workstation, SimInstant planFrom)
+    private static void PlanWorkday(PlanningContext planning, WorldModel world, EmployeeBehavior profile, DateOnly date, RandomStreamKey root, WorldAccount account, HostId workstation, SimInstant planFrom, Habits? habits)
     {
         var random = DeterministicRandom.Open(root / "workday" / date.DayNumber / account.Id.Value);
         if (!random.NextBoolean(profile.WorkingDayAttendance))
@@ -85,6 +86,17 @@ internal static class BackgroundBehaviors
         CausalContext cause = NewCause(planning, root);
         SimInstant logon = LocalAt(world, date, Seconds(profile.ArrivalLocal.Sample(random)));
         SimInstant logoff = logon + Seconds(profile.WorkDuration.Sample(random));
+        if (habits is not null)
+        {
+            logon += habits.ArrivalShift;
+            logoff += habits.ArrivalShift;
+            if (habits.ExtraTypo)
+            {
+                Schedule(planning, logon, planFrom, new InteractiveLogonAction(workstation, account.SamAccountName, CredentialGuess.Wrong), cause);
+                logon += TimeSpan.FromSeconds(12);
+            }
+        }
+
         if (random.NextBoolean(profile.PasswordTypoProbability))
         {
             Schedule(planning, logon, planFrom, new InteractiveLogonAction(workstation, account.SamAccountName, CredentialGuess.Wrong), cause);
@@ -114,13 +126,30 @@ internal static class BackgroundBehaviors
         for (int s = 0; s < sessions && span > TimeSpan.Zero; s++)
         {
             SimInstant at = logon + TimeSpan.FromMinutes(3) + TimeSpan.FromTicks((long)(span.Ticks * random.NextDouble()));
+            if (habits is not null && at >= habits.LunchStart && at < habits.LunchEnd)
+            {
+                continue; // away from the desk
+            }
+
             int pages = Math.Max(1, profile.PagesPerSession.SampleInt32(random));
             for (int p = 0; p < pages; p++)
             {
                 string name = destinations[random.NextInt32(0, destinations.Length)].DomainName;
+                if (habits is not null && (s + p) % 2 == 0)
+                {
+                    name = destinations[habits.Favorites[(s + p) / 2 % habits.Favorites.Length]].DomainName;
+                }
+
                 Schedule(planning, at, planFrom, new SessionCommandAction(workstation, account.SamAccountName, SessionCommand.Browse, name, "chrome", null), cause);
                 at += TimeSpan.FromSeconds(random.NextInt32(5, 45));
             }
+        }
+
+        if (habits?.Visit is { } visit)
+        {
+            SimInstant arrive = logon + visit.After;
+            Schedule(planning, arrive, planFrom, new InteractiveLogonAction(visit.Host, account.SamAccountName, CredentialGuess.Correct), cause);
+            Schedule(planning, arrive + visit.Stay, planFrom, new SessionCommandAction(visit.Host, account.SamAccountName, SessionCommand.EndShift, string.Empty, string.Empty, null), cause);
         }
 
         Schedule(planning, logoff, planFrom, new SessionCommandAction(workstation, account.SamAccountName, SessionCommand.EndShift, string.Empty, string.Empty, null), cause);
@@ -194,5 +223,41 @@ internal static class BackgroundBehaviors
             SimInstant at = LocalAt(world, date, Seconds(profile.RebootStartLocal.Sample(random)));
             Schedule(planning, at, planFrom, new RebootHostAction(host.Id, Seconds(profile.RebootDowntime.Sample(random))), NewCause(planning, root));
         }
+    }
+}
+
+/// <summary>A short sign-in on somebody else's workstation.</summary>
+internal sealed record Visit(HostId Host, TimeSpan After, TimeSpan Stay);
+
+/// <summary>
+/// How one person behaves, for natural days. The lasting habits come from a stream named after the person alone, and the
+/// day's choices from a stream of their own, so neither changes what the other background activity draws.
+/// </summary>
+internal sealed record Habits(TimeSpan ArrivalShift, ImmutableArray<int> Favorites, bool ExtraTypo, SimInstant LunchStart, SimInstant LunchEnd, Visit? Visit)
+{
+    public static Habits For(WorldModel world, RandomStreamKey root, DateOnly date, WorldAccount account)
+    {
+        var person = DeterministicRandom.Open(root / "natural" / "person" / account.Id.Value);
+        var shift = TimeSpan.FromMinutes(person.NextInt32(-40, 41));
+        int sites = world.BrowseDestinations.Length;
+        ImmutableArray<int> favorites = [person.NextInt32(0, sites), person.NextInt32(0, sites), person.NextInt32(0, sites)];
+        bool careless = person.NextBoolean(0.2);
+
+        var day = DeterministicRandom.Open(root / "natural" / "day" / date.DayNumber / account.Id.Value);
+        SimInstant lunch = BackgroundBehaviors.LocalAt(world, date, TimeSpan.FromMinutes((12 * 60) + day.NextInt32(0, 61)));
+        SimInstant back = lunch + TimeSpan.FromMinutes(day.NextInt32(30, 61));
+        bool typo = careless && day.NextBoolean(0.25);
+
+        Visit? visit = null;
+        if (day.NextBoolean(0.025))
+        {
+            HostId[] others = [.. world.Accounts.Where(a => a.Workstation is { } w && w != account.Workstation).Select(a => a.Workstation!.Value)];
+            if (others.Length > 0)
+            {
+                visit = new Visit(others[day.NextInt32(0, others.Length)], TimeSpan.FromMinutes(day.NextInt32(60, 241)), TimeSpan.FromMinutes(day.NextInt32(5, 21)));
+            }
+        }
+
+        return new Habits(shift, favorites, typo, lunch, back, visit);
     }
 }

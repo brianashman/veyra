@@ -1,0 +1,29 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/account-for-a-reason/questions
+  scenario: veyra.core/account-for-a-reason
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-account-name
+      prompt: What is the name of the account that was added?
+      answer: { type: text, ref: newAccountName }
+      hints:
+        - { level: 1, text: The Security log records a new account with event ID 4720. }
+    - id: q-account
+      prompt: Which account was signed in when the account was created?
+      answer: { type: account, ref: administrator }
+    - id: q-source-host
+      prompt: Which workstation did that session come from?
+      answer: { type: host, ref: sourceHost }
+      hints:
+        - { level: 1, text: Look at the source address of the logon type 10 before the account appeared. }
+    - id: q-verdict
+      prompt: Should this new account be escalated as an intrusion?
+      answer:
+        type: singleChoice
+        ref: verdict
+        options:
+          - { id: y, text: "Yes, an intruder left a way back in" }
+          - { id: n, text: "No, the administrator created it from their own workstation" }

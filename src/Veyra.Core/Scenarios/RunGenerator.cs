@@ -31,6 +31,12 @@ namespace Veyra.Core.Scenarios;
 /// <param name="AllowProjectedVersions">Allows a window that ends more than 90 days after a catalog's curated horizon (VY2101); the run is then labeled as using projected versions.</param>
 public sealed record RunSpecification(ulong Seed, string ScenarioId, SimInstant WindowStart, int Days = 3, int Employees = 25, int WarmUpDays = 3, string? PostureId = null, ImmutableArray<ScenarioFact> Parameters = default, bool AllowProjectedVersions = false)
 {
+    /// <summary>
+    /// Gets a value indicating whether background activity follows people's habits: their own arrival time, a lunch break,
+    /// mistyped passwords and the odd sign-in on a colleague's computer. Off by default, and off gives the same records as before.
+    /// </summary>
+    public bool NaturalDays { get; init; }
+
     /// <summary>The blueprint identifier of Phase 1.</summary>
     public const string BlueprintId = "small-business";
 
@@ -135,6 +141,8 @@ public static class RunGenerator
         registry.Register(new BootHostHandler());
         registry.Register(new SessionCommandHandler(runtime));
         registry.Register(new InstallServiceHandler(runtime));
+        registry.Register(new ClearSecurityLogHandler(runtime));
+        registry.Register(new CreateLocalAdministratorHandler(runtime));
         registry.Register(new BackgroundDnsHandler(runtime));
         registry.Register(new DnsLookupHandler(world, platform.EphemeralPortMin, platform.EphemeralPortMax));
         registry.Register(new InternetProbeHandler(world));
@@ -161,7 +169,7 @@ public static class RunGenerator
                 at = simStart;
             }
 
-            engine.ScheduleCallback(at, planning => BackgroundBehaviors.PlanDay(planning, world, behaviors, current, root, simStart));
+            engine.ScheduleCallback(at, planning => BackgroundBehaviors.PlanDay(planning, world, behaviors, current, root, simStart, specification.NaturalDays));
         }
 
         engine.Run(windowEnd, cancellation);

@@ -1272,3 +1272,5 @@ override Veyra.Core.Definitions.ScenarioListing.GetHashCode() -> int
 override Veyra.Core.Definitions.ScenarioListing.ToString() -> string!
 static Veyra.Core.Definitions.ScenarioListing.operator !=(Veyra.Core.Definitions.ScenarioListing? left, Veyra.Core.Definitions.ScenarioListing? right) -> bool
 static Veyra.Core.Definitions.ScenarioListing.operator ==(Veyra.Core.Definitions.ScenarioListing? left, Veyra.Core.Definitions.ScenarioListing? right) -> bool
+Veyra.Core.Scenarios.RunSpecification.NaturalDays.get -> bool
+Veyra.Core.Scenarios.RunSpecification.NaturalDays.init -> void

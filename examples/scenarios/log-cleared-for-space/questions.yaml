@@ -1,0 +1,29 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/log-cleared-for-space/questions
+  scenario: veyra.core/log-cleared-for-space
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-event
+      prompt: Which event ID records that the Security log was cleared?
+      answer: { type: text, ref: eventId }
+      hints:
+        - { level: 1, text: Search the Security log of the server around the time of the report. }
+    - id: q-account
+      prompt: Which account was signed in when the log was cleared?
+      answer: { type: account, ref: administrator }
+    - id: q-source-host
+      prompt: Which workstation did that session come from?
+      answer: { type: host, ref: sourceHost }
+      hints:
+        - { level: 1, text: Look at the source address of the logon type 10 before the log was cleared. }
+    - id: q-verdict
+      prompt: Should this cleared log be escalated as an intrusion?
+      answer:
+        type: singleChoice
+        ref: verdict
+        options:
+          - { id: y, text: "Yes, an intruder left a way back in" }
+          - { id: n, text: "No, the administrator cleared it from their own workstation" }

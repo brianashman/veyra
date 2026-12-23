@@ -153,6 +153,60 @@ public sealed class InvestigationPackTests
         }
     }
 
+    [Theory]
+    [InlineData("account-left-behind", true)]
+    [InlineData("account-for-a-reason", false)]
+    [Trait("Category", "Application")]
+    [Trait("Speed", "Slow")]
+    public void Load_ExamplesScenarios_NewAdministratorIsRecorded(string scenarioId, bool attack)
+    {
+        var pack = InvestigationPack.Load(Path.Combine(FindRepoRoot(), "examples", "scenarios"));
+
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            Investigation investigation = pack.Generate(new InvestigationRequest(scenarioId, Seed: seed, Days: 7, Employees: 12), TestContext.Current.CancellationToken);
+
+            var recordIds = investigation.Records.Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+            investigation.Questions.Should().NotBeEmpty();
+            investigation.Questions.SelectMany(q => q.EvidenceRecordIds).Should().OnlyContain(id => recordIds.Contains(id), $"seed {seed}");
+            investigation.MaliciousRecordIds.Any().Should().Be(attack, $"seed {seed}");
+            investigation.Records.Count(r => r.EventId == 4720).Should().Be(1, $"seed {seed}");
+            investigation.Records.Count(r => r.EventId == 4732).Should().Be(1, $"seed {seed}");
+            // The account exists before it is put in a group.
+            string.CompareOrdinal(investigation.Records.Single(r => r.EventId == 4720).Time, investigation.Records.Single(r => r.EventId == 4732).Time).Should().BeNegative($"seed {seed}");
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Application")]
+    public void Natural_days_reach_an_investigation_only_when_asked()
+    {
+        var pack = InvestigationPack.Load(Path.Combine(FindRepoRoot(), "examples", "scenarios"));
+        var request = new InvestigationRequest("account-left-behind", Seed: 3, Days: 5, Employees: 12);
+        string[] Times(InvestigationRequest asked) => [.. pack.Generate(asked, TestContext.Current.CancellationToken).Records.Select(r => r.Time)];
+
+        Times(request).Should().Equal(Times(request with { NaturalDays = false }));
+        Times(request with { NaturalDays = true }).Should().NotEqual(Times(request));
+    }
+
+    [Theory]
+    [InlineData("log-wiped", true)]
+    [InlineData("log-cleared-for-space", false)]
+    [Trait("Category", "Application")]
+    [Trait("Speed", "Slow")]
+    public void Load_ExamplesScenarios_ClearedLogIsRecorded(string scenarioId, bool attack)
+    {
+        var pack = InvestigationPack.Load(Path.Combine(FindRepoRoot(), "examples", "scenarios"));
+
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            Investigation investigation = pack.Generate(new InvestigationRequest(scenarioId, Seed: seed, Days: 7, Employees: 12) { NaturalDays = true }, TestContext.Current.CancellationToken);
+
+            investigation.Records.Count(r => r.EventId == 1102).Should().Be(1, $"seed {seed}");
+            investigation.MaliciousRecordIds.Any().Should().Be(attack, $"seed {seed}");
+        }
+    }
+
     private static string FindRepoRoot()
     {
         string? directory = AppContext.BaseDirectory;

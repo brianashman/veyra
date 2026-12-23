@@ -63,6 +63,7 @@ veyra generate -s rdp-password-spray --seed 3141592653 --days 7 --employees 25 -
 | `--posture` | the blueprint's default (`baseline-recommended`) | Sensor posture: `windows-default` (OS defaults, no process creation auditing, no Sysmon), `baseline-recommended`, `verbose-lab`. A posture that cannot observe a required part of the scenario is refused (VY3104); other expectations are reported as *not observable* |
 | `-p, --param name=value` | scenario defaults | Scenario parameters (`veyra scenario show` lists them), for example `-p nights=3 -p roundsPerNight=6`. Out-of-range or unknown names are refused (VY3102) |
 | `--allow-projected-versions` | off | Allow a window that ends more than 90 days after the OS catalogs' curated horizon (2026-06-30). Hosts keep the newest curated builds and the run is labeled `projectedCatalogs` |
+| `--natural-days` | off | People keep habits: their own arrival time, a lunch break, favourite sites, more typos for some, and now and then a sign-in on a colleague's computer. The same seed gives different records from a run without it |
 | `--dry-run` | | Print a plan and a rough estimate, write nothing |
 
 Output lands in `<data-dir>/runs/<yyyyMMdd-HHmm>-small-business-<scenario>-<id>/`.

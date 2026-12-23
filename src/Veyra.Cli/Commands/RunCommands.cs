@@ -34,13 +34,14 @@ internal static class RunCommands
         var bundle = new Option<string[]>("--bundle") { Description = "Bundle to build after validation: learner or instructor (repeatable)" };
         var name = new Option<string>("--name") { Description = "Run name" };
         var allowProjected = new Option<bool>("--allow-projected-versions") { Description = "Allow a window that ends more than 90 days after a catalog's curated horizon (VY2101)" };
+        var naturalDays = new Option<bool>("--natural-days") { Description = "Give people habits: their own hours, a lunch break, mistyped passwords, visits to a colleague's computer" };
         var param = new Option<string[]>("--param", "-p") { Description = "Scenario parameter as name=value, for example nights=3 (repeatable)" };
         var posture = new Option<string>("--posture") { Description = "Sensor posture (default: the blueprint's; see `veyra content list`)" };
         var dryRun = new Option<bool>("--dry-run") { Description = "Plan only: resolve inputs and print estimates" };
         var presetOption = new Option<string>("--preset") { Description = "Start from a preset (see `veyra preset list`); other options override it" };
         var command = new Command("generate", "Plan and run a generation");
         command.Aliases.Add("gen");
-        foreach (Option o in new Option[] { blueprint, scenario, employees, days, warmUp, start, seed, export, bundle, name, posture, param, allowProjected, presetOption, dryRun })
+        foreach (Option o in new Option[] { blueprint, scenario, employees, days, warmUp, start, seed, export, bundle, name, posture, param, allowProjected, naturalDays, presetOption, dryRun })
         {
             command.Options.Add(o);
         }
@@ -155,7 +156,10 @@ internal static class RunCommands
                 parameters[paramName[(paramName.LastIndexOf('.') + 1)..]] = item[(eq + 1)..];
             }
 
-            var spec = new RunSpecification(seedValue, scenarioId, windowStart, dayCount, employeeCount, warmUpDays, postureId, [.. parameters.Select(p => new ScenarioFact(p.Key, p.Value))], result.GetValue(allowProjected));
+            var spec = new RunSpecification(seedValue, scenarioId, windowStart, dayCount, employeeCount, warmUpDays, postureId, [.. parameters.Select(p => new ScenarioFact(p.Key, p.Value))], result.GetValue(allowProjected))
+            {
+                NaturalDays = result.GetValue(naturalDays),
+            };
             string runName = result.GetValue(name) is { Length: > 0 } n ? n : BuiltInContent.Catalog.Scenarios.First(s => s.Name == scenarioId).Title;
             var request = new GenerateRequest(spec, runName, profile, [.. formats], NewRunId(), DateTimeOffset.UtcNow, Version.Text);
             (string specDigest, string key) = RunService.Keys(request);
@@ -911,7 +915,10 @@ internal static class SpecReader
             window.GetProperty("warmUpDays").GetInt32(),
             root.TryGetProperty("sensorPosture", out JsonElement posture) ? posture.GetString() : null,
             ReadParameters(root.GetProperty("scenarios")[0]),
-            root.TryGetProperty("allowProjectedVersions", out JsonElement projected) && projected.GetBoolean());
+            root.TryGetProperty("allowProjectedVersions", out JsonElement projected) && projected.GetBoolean())
+        {
+            NaturalDays = root.TryGetProperty("naturalDays", out JsonElement natural) && natural.GetBoolean(),
+        };
     }
 }
 
