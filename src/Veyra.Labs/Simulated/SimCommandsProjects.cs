@@ -106,6 +106,11 @@ public sealed partial class SimCommands
         var path = SimMachine.UnitFolder + name;
         switch (verb)
         {
+            // Kept in the unit itself, where the simulator reads it; a real system writes a drop-in.
+            case "set-property" when args[^1].StartsWith("CPUQuota=", StringComparison.Ordinal):
+                if (user != "root") return Fail($"Failed to set unit properties on {name}: Interactive authentication required.");
+                machine.Units[name] = unit with { Text = unit.Text.Replace("[Service]", "[Service]\n" + args[^1]) };
+                return new Result("");
             case "start" or "restart":
                 return verb == "start" && unit.Active ? new Result("")
                     : StartUnit(name) ? new Result("") : Fail($"Job for {name} failed. See: journalctl -u {name}");
