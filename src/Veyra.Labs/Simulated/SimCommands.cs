@@ -57,7 +57,13 @@ public sealed partial class SimCommands(SimMachine machine)
         for (var i = 0; i <= tokens.Count; i++)
         {
             var op = i < tokens.Count && tokens[i].Operator ? tokens[i].Text : null;
-            if (i < tokens.Count && op is null) { segment.Add(tokens[i].Text); continue; }
+            if (i < tokens.Count && op is null)
+            {
+                // As a shell does: an unquoted pattern becomes the names it matches, before the command sees it.
+                if (tokens[i].Quoted) segment.Add(tokens[i].Text);
+                else segment.AddRange(Expand(tokens[i].Text));
+                continue;
+            }
             if (op is ">" or ">>")
             {
                 if (i + 1 >= tokens.Count) return Fail("bash: syntax error near unexpected token `newline'", 2);
@@ -120,7 +126,7 @@ public sealed partial class SimCommands(SimMachine machine)
                 return Test([option, target], user);
             case "cmp": return Compare(operands, flags, user);
             case "touch": return Touch(operands, user);
-            case "rm": return Remove([.. operands.SelectMany(Expand)], user, flags.Any(f => f.Contains('f')));
+            case "rm": return Remove(operands, user, flags.Any(f => f.Contains('f')), flags.Any(f => f.Contains('r') || f.Contains('R')));
             case "find": return Find(rest, user);
             case "truncate": return Truncate(rest, user);
             case "mkdir": return MakeDirectory(rest, user);
@@ -564,18 +570,19 @@ public sealed partial class SimCommands(SimMachine machine)
 
     // ---- parsing -----------------------------------------------------------------------------
 
-    private readonly record struct Token(string Text, bool Operator);
+    private readonly record struct Token(string Text, bool Operator, bool Quoted = false);
 
     private static List<Token> Tokenize(string line)
     {
         var tokens = new List<Token>();
         var word = new StringBuilder();
         var started = false;
+        var quoted = false;
         void Flush()
         {
-            if (started) tokens.Add(new Token(word.ToString(), false));
+            if (started) tokens.Add(new Token(word.ToString(), false, quoted));
             word.Clear();
-            started = false;
+            started = quoted = false;
         }
         for (var i = 0; i < line.Length; i++)
         {
@@ -585,10 +592,10 @@ public sealed partial class SimCommands(SimMachine machine)
                 var end = line.IndexOf(c, i + 1);
                 if (end < 0) end = line.Length;
                 word.Append(line, i + 1, end - i - 1);
-                started = true;
+                started = quoted = true;
                 i = end;
             }
-            else if (c == '\\' && i + 1 < line.Length) { word.Append(line[++i]); started = true; }
+            else if (c == '\\' && i + 1 < line.Length) { word.Append(line[++i]); started = quoted = true; }
             else if (char.IsWhiteSpace(c)) Flush();
             else if (c is ';' or '|') { Flush(); tokens.Add(new Token(c.ToString(), true)); }
             else if (c == '&' && i + 1 < line.Length && line[i + 1] == '&') { Flush(); tokens.Add(new Token("&&", true)); i++; }

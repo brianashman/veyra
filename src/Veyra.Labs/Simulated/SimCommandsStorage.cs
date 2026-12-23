@@ -43,7 +43,7 @@ public sealed partial class SimCommands
                 && Matches(f.Key[(f.Key.LastIndexOf('/') + 1)..], pattern))
             .Select(f => f.Key).Order(StringComparer.Ordinal).ToList();
         if (!args.Contains("-delete")) return new Result(Join(found));
-        var errors = found.Select(f => Remove([f], user, false).Error).Where(e => e.Length > 0).ToList();
+        var errors = found.Select(f => Remove([f], user, false, false).Error).Where(e => e.Length > 0).ToList();
         return new Result("", errors.Count == 0 ? 0 : 1, string.Concat(errors));
     }
 
@@ -56,7 +56,10 @@ public sealed partial class SimCommands
         if (!name.Contains('*')) return [name];
         var path = Full(name);
         var slash = path.LastIndexOf('/');
-        var found = Children(slash == 0 ? "/" : path[..slash]).Where(c => Matches(c[(c.LastIndexOf('/') + 1)..], path[(slash + 1)..])).ToList();
+        var pattern = path[(slash + 1)..];
+        // Hidden names only match a pattern that starts with a dot.
+        var found = Children(slash == 0 ? "/" : path[..slash]).Where(c => c[(c.LastIndexOf('/') + 1)..] is var n
+            && (pattern.StartsWith('.') || !n.StartsWith('.')) && Matches(n, pattern)).ToList();
         return found.Count > 0 ? found : [name];
     }
 
