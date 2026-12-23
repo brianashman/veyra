@@ -177,6 +177,18 @@ public sealed class InvestigationPackTests
         }
     }
 
+    [Fact]
+    [Trait("Category", "Application")]
+    public void Natural_days_reach_an_investigation_only_when_asked()
+    {
+        var pack = InvestigationPack.Load(Path.Combine(FindRepoRoot(), "examples", "scenarios"));
+        var request = new InvestigationRequest("account-left-behind", Seed: 3, Days: 5, Employees: 12);
+        string[] Times(InvestigationRequest asked) => [.. pack.Generate(asked, TestContext.Current.CancellationToken).Records.Select(r => r.Time)];
+
+        Times(request).Should().Equal(Times(request with { NaturalDays = false }));
+        Times(request with { NaturalDays = true }).Should().NotEqual(Times(request));
+    }
+
     private static string FindRepoRoot()
     {
         string? directory = AppContext.BaseDirectory;

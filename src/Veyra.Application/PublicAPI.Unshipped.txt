@@ -295,3 +295,5 @@ override Veyra.Application.Investigations.InvestigationStep.GetHashCode() -> int
 override Veyra.Application.Investigations.InvestigationStep.ToString() -> string!
 static Veyra.Application.Investigations.InvestigationStep.operator !=(Veyra.Application.Investigations.InvestigationStep? left, Veyra.Application.Investigations.InvestigationStep? right) -> bool
 static Veyra.Application.Investigations.InvestigationStep.operator ==(Veyra.Application.Investigations.InvestigationStep? left, Veyra.Application.Investigations.InvestigationStep? right) -> bool
+Veyra.Application.Investigations.InvestigationRequest.NaturalDays.get -> bool
+Veyra.Application.Investigations.InvestigationRequest.NaturalDays.init -> void

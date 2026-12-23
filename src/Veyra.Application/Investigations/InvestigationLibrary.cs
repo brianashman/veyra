@@ -28,7 +28,11 @@ public sealed record InvestigationRequest(
     int Days,
     int Employees,
     int WarmUpDays = 1,
-    DateOnly? FirstDay = null);
+    DateOnly? FirstDay = null)
+{
+    /// <summary>Gets a value indicating whether people have habits in the background activity. Off by default.</summary>
+    public bool NaturalDays { get; init; }
+}
 
 /// <summary>An option for a single-choice investigation question.</summary>
 /// <param name="Id">Option identifier.</param>
@@ -158,7 +162,10 @@ public static class InvestigationLibrary
             Days: request.Days,
             Employees: request.Employees,
             WarmUpDays: request.WarmUpDays,
-            PostureId: postureId);
+            PostureId: postureId)
+        {
+            NaturalDays = request.NaturalDays,
+        };
 
         var collector = new RecordCollector();
         RunSummary summary = RunGenerator.Generate(specification, model, collector, cancellation);
