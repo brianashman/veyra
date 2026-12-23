@@ -20,16 +20,44 @@ public static class UnitFaults
         LabService.ProgramPath.Replace("server.py", program), StringComparison.Ordinal);
 }
 
+/// <summary>A service that does nothing but spin, holding a whole processor.</summary>
+public static class Runaway
+{
+    public const string Unit = "search-indexer.service";
+    public const string Path = "/etc/systemd/system/" + Unit;
+    public const string Loop = "while :; do :; done";
+    public const string Text = "[Unit]\nDescription=Search indexer\n\n[Service]\nUser=nobody\nExecStart=/bin/sh -c '" + Loop + "'\n\n[Install]\nWantedBy=multi-user.target\n";
+}
+
+/// <summary>A nightly report whose errors go to its own file, so the journal only says that it failed.</summary>
+public static class ReportJob
+{
+    public const string Unit = "veyra-report.service";
+    public const string UnitPath = "/etc/systemd/system/" + Unit;
+    public const string User = "reportsvc";
+    public const string Source = "/srv/data/sales.csv";
+    public const string Folder = "/var/reports";
+    public const string Target = Folder + "/sales.csv";
+    public const string Log = "/var/log/veyra-report.log";
+    public const string Script = "/opt/veyralab/report/report.sh";
+    public const string ScriptText = "#!/bin/sh\ncp " + Source + " " + Target + "\n";
+    public const string UnitText = "[Unit]\nDescription=Nightly sales report\n\n[Service]\nType=oneshot\nUser=" + User
+        + "\nExecStart=" + Script + "\nStandardError=append:" + Log + "\n";
+}
+
 public static partial class OperationCatalog
 {
     public const string InstallRival = "install_rival_service";
     public const string UnitDropIn = "add_unit_dropin";
     public const string UnitProgram = "set_unit_program";
+    public const string InstallRunaway = "install_runaway_process";
+    public const string InstallReport = "install_report_job";
 
     private static bool ValidateUnit(StepSpec step)
     {
         switch (step.Op)
         {
+            case InstallRunaway: case InstallReport: break;
             case InstallRival: Arg(step, "port", PortPattern()); break;
             case UnitDropIn: Arg(step, "user", DropInUserPattern()); break;
             case UnitProgram: Arg(step, "program", MissingProgramPattern()); break;
@@ -46,6 +74,25 @@ public static partial class OperationCatalog
         "systemctl daemon-reload",
         $"systemctl enable --now {UnitFaults.RivalUnit}",
         "sleep 1");
+
+    private static string RunawayScript() => string.Join('\n',
+        "set -e",
+        Put(Runaway.Path, Runaway.Text),
+        "systemctl daemon-reload",
+        $"systemctl enable --now {Runaway.Unit}");
+
+    private static string ReportScript() => string.Join('\n',
+        "set -e",
+        $"id {ReportJob.User} >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin {ReportJob.User}",
+        "install -d -m 755 /srv/data /opt/veyralab/report",
+        Put(ReportJob.Source, BackupJob.CurrentData), $"chmod 644 {ReportJob.Source}",
+        // The folder the report goes to belongs to root, so the job cannot write there.
+        $"install -d -m 755 -o root -g root {ReportJob.Folder}",
+        Put(ReportJob.Script, ReportJob.ScriptText), $"chmod 755 {ReportJob.Script}",
+        Put(ReportJob.UnitPath, ReportJob.UnitText),
+        "systemctl daemon-reload",
+        // It has already failed once, as it would have overnight.
+        $"systemctl start {ReportJob.Unit} || true");
 
     private static string DropInScript(string user) => string.Join('\n',
         "set -e",

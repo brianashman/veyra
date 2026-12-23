@@ -153,6 +153,8 @@ public static partial class OperationCatalog
             Firewall => FirewallScript(int.Parse(a["port"]), a["mode"]),
             UnitDropIn => DropInScript(a["user"]),
             UnitProgram => UnitProgramScript(a["program"]),
+            InstallRunaway => RunawayScript(),
+            InstallReport => ReportScript(),
             _ => FamilyScript(step),
         };
     }

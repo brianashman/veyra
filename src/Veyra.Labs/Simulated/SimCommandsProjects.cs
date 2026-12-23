@@ -130,7 +130,10 @@ public sealed partial class SimCommands
             case "is-enabled": return new Result(unit.Enabled ? "enabled\n" : "disabled\n", unit.Enabled ? 0 : 1);
             case "cat": return new Result($"# {path}\n{unit.Text.TrimEnd('\n')}\n");
             case "show" when property >= 0:
-                var value = SimMachine.Setting(unit, args[property + 1]) ?? "";
+                // A share of one processor, as systemd reports the CPUQuota= setting.
+                var value = args[property + 1] == "CPUQuotaPerSecUSec"
+                    ? int.TryParse(SimMachine.Setting(unit, "CPUQuota")?.TrimEnd('%'), out var share) ? $"{share * 10}ms" : "infinity"
+                    : SimMachine.Setting(unit, args[property + 1]) ?? "";
                 return new Result(args.Contains("--value") ? value + "\n" : $"{args[property + 1]}={value}\n");
             case "status":
                 var shown = unit.Active ? name.EndsWith(".timer") ? "active (waiting)" : "active (running)"
@@ -152,7 +155,12 @@ public sealed partial class SimCommands
         if (fault is null) machine.Log("systemd[1]", $"{(oneShot ? "Finished" : "Started")} {name}.");
         else
         {
-            machine.Log(label, fault);
+            if (SimMachine.Setting(unit, "StandardError") is { } sink && sink.StartsWith("append:", StringComparison.Ordinal))
+            {
+                var path = sink["append:".Length..];
+                machine.Put(path, (machine.Files.GetValueOrDefault(path)?.Content ?? "") + fault + "\n");
+            }
+            else machine.Log(label, fault);
             machine.Log("systemd[1]", $"{name}: Failed with result 'exit-code'.");
         }
         return fault is null;
@@ -183,6 +191,7 @@ public sealed partial class SimCommands
                 && machine.CanReach(server.Directory + "/", user) ? null : $"FileNotFoundError or PermissionError: {server.Directory}";
         }
 
+        if (command.Contains(Runaway.Loop, StringComparison.Ordinal)) return null;
         var words = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var interpreter = words[0] is "/bin/sh" or "/bin/bash" or "/usr/bin/bash";
         if (interpreter && words.Length < 2) return "Nothing for the shell to run.";

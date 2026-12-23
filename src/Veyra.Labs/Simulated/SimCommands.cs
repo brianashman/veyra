@@ -172,6 +172,8 @@ public sealed partial class SimCommands(SimMachine machine)
                 return new Result("USER       PID COMMAND\nroot         1 /sbin/init\n" +
                                   (machine.Active ? $"{LabService.User}  1412 /usr/bin/python3 {LabService.ProgramPath}\n" : "") +
                                   Join(machine.WebServers().Select((s, i) => $"{s.User}     {1500 + i} /usr/bin/python3 -m http.server --bind {s.Address} --directory {s.Directory} {s.Port}")) +
+                                  (machine.Units.GetValueOrDefault(Runaway.Unit) is { Active: true }
+                                      ? $"nobody     1900 /bin/sh -c {Runaway.Loop}   (99% of a processor)\n" : "") +
                                   $"{SimMachine.Learner}    2001 -bash\n");
             case "systemctl": return Systemctl(operands, flags, rest, user);
             case "journalctl": return Journalctl(rest, user);

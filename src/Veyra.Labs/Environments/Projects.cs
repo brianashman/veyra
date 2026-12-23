@@ -115,6 +115,25 @@ public static partial class CheckCatalog
                 var page = ProjectNames.Page(Team()).Trim();
                 return new($"cat {ProjectNames.PageSource}", o => o.Trim() == page);
             }
+            // Calm means not running, or held to half a processor at most.
+            case "runaway_calm" or "runaway_calm_at_boot":
+            {
+                var verb = check.Type == "runaway_calm" ? "is-active" : "is-enabled";
+                var running = check.Type == "runaway_calm" ? "active" : "enabled";
+                return new($"systemctl {verb} {Runaway.Unit}; systemctl show -p CPUQuotaPerSecUSec --value {Runaway.Unit}", o =>
+                {
+                    var lines = o.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+                    return lines.Length == 0 || lines[0] != running
+                        || lines.Length > 1 && Regex.Match(lines[^1], @"\A(\d+)ms\z") is { Success: true } m && int.Parse(m.Groups[1].Value) <= 500;
+                });
+            }
+            // The old copy is removed first, so only what the job does now can pass.
+            case "report_written":
+                return new($"rm -f {ReportJob.Target}; systemctl start {ReportJob.Unit} && cmp -s {ReportJob.Source} {ReportJob.Target} && echo yes", Yes);
+            case "report_account":
+                return new($"systemctl show -p User --value {ReportJob.Unit}", o => o.Trim() == ReportJob.User);
+            case "report_folder_guarded":
+                return new($"stat -c %a {ReportJob.Folder}", o => o.Trim() is { Length: >= 3 } m && m[^1] is '0' or '1' or '4' or '5');
             case "unit_active": return new($"systemctl is-active {Unit()}", o => o.Trim() == "active");
             case "unit_enabled": return new($"systemctl is-enabled {Unit()}", o => o.Trim() == "enabled");
             case "timer_unit_active": return new($"systemctl is-active {Unit()}.timer", o => o.Trim() == "active");

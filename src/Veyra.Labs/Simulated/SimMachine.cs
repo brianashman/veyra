@@ -126,6 +126,22 @@ public sealed partial class SimMachine
                 settings.Content = string.Join('\n', settings.Content.Split('\n')
                     .Select(l => l.StartsWith(a["key"] + "=", StringComparison.Ordinal) ? $"{a["key"]}={a["value"]}" : l));
                 break;
+            case OperationCatalog.InstallRunaway:
+                Put(Runaway.Path, Runaway.Text);
+                ReloadUnits();
+                Units[Runaway.Unit] = Units[Runaway.Unit] with { Enabled = true, Active = true };
+                break;
+            case OperationCatalog.InstallReport:
+                Groups.TryAdd(ReportJob.User, []);
+                Put(ReportJob.Source, BackupJob.CurrentData);
+                Put(ReportJob.Folder + "/.keep", "");
+                Put(ReportJob.Script, ReportJob.ScriptText, mode: "755");
+                Put(ReportJob.UnitPath, ReportJob.UnitText);
+                ReloadUnits();
+                Units[ReportJob.Unit] = Units[ReportJob.Unit] with { Failed = true };
+                Put(ReportJob.Log, $"cp: cannot create regular file '{ReportJob.Target}': Permission denied\n");
+                Log("systemd[1]", $"{ReportJob.Unit}: Failed with result 'exit-code'.");
+                break;
             case OperationCatalog.InstallRival:
                 Stop();
                 Put(UnitFaults.RivalPath, UnitFaults.Rival(int.Parse(a["port"])));
