@@ -10,7 +10,7 @@ public sealed partial class SimCommands(SimMachine machine)
     public static readonly string[] Names =
     [
         "cat", "cd", "chage", "chgrp", "chmod", "chown", "clear", "curl", "echo", "exit", "getent", "gpasswd", "grep", "groups", "head",
-        "cmp", "cp", "groupadd", "help", "history", "hostname", "id", "journalctl", "ls", "mkdir", "nano", "passwd", "ping", "ps", "pwd", "rm", "sed",
+        "cmp", "cp", "groupadd", "help", "history", "hostname", "id", "journalctl", "ls", "mkdir", "nano", "nft", "passwd", "ping", "ps", "pwd", "rm", "sed",
         "sha256sum", "ss", "stat", "sudo", "systemctl", "tail", "tee", "test", "touch", "useradd", "usermod", "whoami",
     ];
 
@@ -151,6 +151,7 @@ public sealed partial class SimCommands(SimMachine machine)
             case "getent": return Getent(operands);
             case "ping": return Ping(operands);
             case "curl": return Curl(rest);
+            case "nft": return Nft(rest, user);
             case "ss":
                 return new Result("State   Local Address:Port   Process\nLISTEN  0.0.0.0:22           sshd\n" +
                                   (machine.Active ? $"LISTEN  127.0.0.1:{machine.ListeningPort}{new string(' ', 8)}{(user == "root" ? "python3" : "")}\n" : "") +
@@ -290,10 +291,12 @@ public sealed partial class SimCommands(SimMachine machine)
     {
         var inPlace = args.Remove("-i");
         args.Remove("-e");
+        args.Remove("-E");
         if (args.Count == 0) return Fail("sed: missing script");
         var script = args[0];
-        if (script.Length < 4 || script[0] != 's') return Fail("sed: only s/old/new/[g] is supported here");
-        var parts = script[2..].Split(script[1]);
+        var delete = script.Length > 3 && script[0] == '/' && script.EndsWith("/d", StringComparison.Ordinal);
+        if (!delete && (script.Length < 4 || script[0] != 's')) return Fail("sed: only s/old/new/[g] and /pattern/d are supported here");
+        var parts = delete ? [script[1..^2], "", ""] : script[2..].Split(script[1]);
         if (parts.Length != 3) return Fail("sed: unterminated `s' command");
         Regex pattern;
         try { pattern = new Regex(parts[0], RegexOptions.None, TimeSpan.FromMilliseconds(100)); }
@@ -301,7 +304,7 @@ public sealed partial class SimCommands(SimMachine machine)
         var replacement = parts[1].Replace("$", "$$").Replace("&", "$0");
         string Edit(string text)
         {
-            var edited = Lines(text).Select(l => pattern.Replace(l, replacement, parts[2].Contains('g') ? -1 : 1));
+            var edited = delete ? Lines(text).Where(l => !pattern.IsMatch(l)) : Lines(text).Select(l => pattern.Replace(l, replacement, parts[2].Contains('g') ? -1 : 1));
             return Join(edited);
         }
 
@@ -438,6 +441,13 @@ public sealed partial class SimCommands(SimMachine machine)
         var url = args.FirstOrDefault(a => a.StartsWith("http://") || a.StartsWith("localhost") || a.StartsWith("127."));
         if (url is null) return Fail("curl: try 'curl http://127.0.0.1:PORT/health'", 2);
         if (!Uri.TryCreate(url.Contains("://") ? url : "http://" + url, UriKind.Absolute, out var uri)) return Fail("curl: (3) URL rejected", 3);
+        // A dropped packet gets no answer at all, which is not the same as being refused.
+        if (Veyra.Labs.Environments.NetworkFaults.Blocks(machine.Ruleset, uri.Port))
+        {
+            var at = args.IndexOf("-w");
+            var written = at >= 0 && at + 1 < args.Count ? args[at + 1].Replace("%{http_code}", "000").Replace("\\n", "\n") : "";
+            return new Result(written, 28, $"curl: (28) Failed to connect to {uri.Host} port {uri.Port}: Connection timed out\n");
+        }
         var (status, body) = machine.Fetch(uri.Host, uri.Port, uri.AbsolutePath) ?? machine.Get(uri.Host, uri.Port);
         var format = args.IndexOf("-w");
         var discard = args.IndexOf("-o") >= 0;
@@ -455,6 +465,7 @@ public sealed partial class SimCommands(SimMachine machine)
     {
         if (operands.Count == 0) return Fail("usage: systemctl status|start|stop|restart|enable|disable|cat UNIT");
         var verb = operands[0];
+        if (FirewallUnit(operands, flags, user) is { } firewall) return firewall;
         if (OwnUnit(operands, flags, args, user) is { } own) return own;
         if (BackupUnit(operands, flags, args, user) is { } backup) return backup;
         if (verb == "daemon-reload") return user == "root" ? new Result("") : Fail("Failed to reload daemon: Access denied");

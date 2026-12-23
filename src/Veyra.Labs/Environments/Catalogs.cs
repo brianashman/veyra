@@ -113,7 +113,7 @@ public static partial class OperationCatalog
                 Arg(step, "mode", ProgramModePattern());
                 break;
             default:
-                if (ValidateFamily(step) || ValidateProject(step) || ValidateUnit(step)) break;
+                if (ValidateFamily(step) || ValidateProject(step) || ValidateUnit(step) || ValidateNetwork(step)) break;
                 throw new InvalidDataException($"Operation '{step.Op}' is not in the approved catalog.");
         }
     }
@@ -149,6 +149,7 @@ public static partial class OperationCatalog
             ConfigValue => $"set -e\nsed -i 's/^{a["key"]}=.*/{a["key"]}={a["value"]}/' {LabService.ConfigPath}",
             ProgramAccess => $"set -e\nchmod {a["mode"]} {LabService.ProgramPath}",
             InstallRival => RivalScript(int.Parse(a["port"])),
+            Firewall => FirewallScript(int.Parse(a["port"]), a["mode"]),
             UnitDropIn => DropInScript(a["user"]),
             UnitProgram => UnitProgramScript(a["program"]),
             _ => FamilyScript(step),
@@ -203,6 +204,15 @@ public static partial class CheckCatalog
                 return new($"sha256sum {LabService.ProgramPath}", o => o.TrimStart().StartsWith(expected, StringComparison.Ordinal));
             case "rival_stopped":
                 return new($"systemctl is-active {UnitFaults.RivalUnit}", o => o.Trim() is "inactive" or "failed");
+            case "port_open_at_boot" or "firewall_kept":
+                var watched = check.Args.GetValueOrDefault("port", "");
+                if (check.Type == "port_open_at_boot" && !Port().IsMatch(watched)) throw new InvalidDataException("port_open_at_boot needs a valid port.");
+                var rules = $"systemctl is-enabled {NetworkFaults.Unit}; cat {NetworkFaults.ConfigPath}";
+                // A firewall that does not start at boot blocks nothing then, and guards nothing either.
+                static bool AtBoot(string o) => o.Split('\n')[0].Trim() == "enabled";
+                return check.Type == "firewall_kept"
+                    ? new(rules, o => AtBoot(o) && NetworkFaults.StillGuards(o))
+                    : new(rules, o => !AtBoot(o) || !NetworkFaults.Blocks(o, int.Parse(watched)));
             case "rival_not_at_boot":
                 return new($"systemctl is-enabled {UnitFaults.RivalUnit}", o => o.Trim() != "enabled");
             case "name_resolves_locally":

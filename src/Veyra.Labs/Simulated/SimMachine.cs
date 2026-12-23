@@ -133,6 +133,12 @@ public sealed partial class SimMachine
                 Units[UnitFaults.RivalUnit] = Units[UnitFaults.RivalUnit] with { Enabled = true, Active = true };
                 Log("systemd[1]", $"Started {UnitFaults.RivalUnit} - Old inventory pages.");
                 break;
+            case OperationCatalog.Firewall:
+                var rules = NetworkFaults.Ruleset(int.Parse(a["port"]), a["mode"]);
+                Put(NetworkFaults.ConfigPath, rules, "root", "root", "755");
+                EnableFirewall(true);
+                LoadRules(rules);
+                break;
             case OperationCatalog.UnitDropIn:
                 Put(UnitFaults.DropInPath, UnitFaults.DropIn(a["user"]));
                 break;
