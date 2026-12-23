@@ -185,7 +185,9 @@ public static partial class OperationCatalog
                 "set -e",
                 $"echo \"tmpfs {BackupJob.Destination} tmpfs size=2m,uid=$(id -u {BackupJob.User}),gid=$(id -g {BackupJob.User}),mode=755 0 0\" >> /etc/fstab",
                 $"mount {BackupJob.Destination}",
-                $"dd if=/dev/zero of={BackupJob.Leftover} bs=1M count=2 2>/dev/null || true"),
+                $"dd if=/dev/zero of={BackupJob.Leftover} bs=1M count=2 2>/dev/null || true",
+                // So the job's last run is the failed one the ticket speaks of.
+                $"systemctl start {BackupJob.Name}.service || true"),
             InstallLabUser => string.Join('\n',
                 "set -e",
                 $"getent group {a["group"]} >/dev/null || groupadd {a["group"]}",

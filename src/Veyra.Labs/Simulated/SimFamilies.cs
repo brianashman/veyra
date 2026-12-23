@@ -101,6 +101,7 @@ public sealed partial class SimMachine
                 break;
             case OperationCatalog.FillBackupDisk:
                 Put(BackupJob.Leftover, new string('0', 64));
+                RunBackup(); // so the job's last run is the failed one the ticket speaks of
                 break;
             case OperationCatalog.InstallLabUser:
                 string labUser = a["user"];
