@@ -24,6 +24,7 @@ public static class Sessions
 {
     public const string Unit = "shop-checkout.service";
     public const string Folder = "/var/lib/shop";
+    public const string Image = "/var/lib/veyralab/shop.img";
     public const string Store = Folder + "/sessions";
     public const string Settings = Folder + "/settings.ini";
     public const string Script = "/opt/veyralab/shop/checkout.sh";
@@ -65,7 +66,11 @@ public static partial class OperationCatalog
         InstallShop => string.Join('\n',
             "set -e",
             "install -d -m 755 /opt/veyralab/shop " + Sessions.Folder,
-            $"echo 'tmpfs {Sessions.Folder} tmpfs size=8m,nr_inodes={Sessions.Inodes},mode=755 0 0' >> /etc/fstab",
+            // Kept in a file, not in memory: a restart must not empty the shop.
+            "install -d -m 755 /var/lib/veyralab",
+            $"truncate -s 8M {Sessions.Image}",
+            $"mkfs.ext4 -q -F -m 0 -N {Sessions.Inodes} -O ^has_journal {Sessions.Image}",
+            $"echo '{Sessions.Image} {Sessions.Folder} ext4 loop 0 0' >> /etc/fstab",
             $"mount {Sessions.Folder}",
             "install -d -m 755 " + Sessions.Store,
             Put(Sessions.Settings, Sessions.SettingsText),

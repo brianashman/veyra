@@ -26,8 +26,8 @@ public sealed partial class SimCommands
         var line = collector
             ? inodes ? $"tmpfs            500K      2   500K    1% {mount}\n"
                 : $"tmpfs           4.0M  {(held ? "4.0M     0 100%" : "4.0K  4.0M   1%")} {mount}\n"
-            : inodes ? $"tmpfs             {Sessions.Inodes,3}    {Sessions.Inodes - free,3}    {free,3}  {(Sessions.Inodes - free) * 100 / Sessions.Inodes,3}% {mount}\n"
-                : $"tmpfs           8.0M  8.0K  8.0M   1% {mount}\n";
+            : inodes ? $"/dev/loop0        {Sessions.Inodes,3}    {Sessions.Inodes - free,3}    {free,3}  {(Sessions.Inodes - free) * 100 / Sessions.Inodes,3}% {mount}\n"
+                : $"/dev/loop0      8.0M  8.0K  8.0M   1% {mount}\n";
         return new Result(header + (onlyOne ? "" : root) + line);
     }
 
