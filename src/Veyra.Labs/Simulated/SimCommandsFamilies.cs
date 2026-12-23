@@ -146,6 +146,13 @@ public sealed partial class SimCommands
         return new Result("");
     }
 
+    // As systemd reads it: the last User= of the unit and its drop-ins, so an edit shows.
+    private string BackupServiceUser() => machine.Files
+        .Where(f => f.Key == BackupJob.ServicePath || f.Key.StartsWith(BackupJob.ServicePath + ".d/", StringComparison.Ordinal))
+        .OrderBy(f => f.Key, StringComparer.Ordinal)
+        .SelectMany(f => f.Value.Content.Split('\n'))
+        .Select(l => l.Trim()).LastOrDefault(l => l.StartsWith("User=", StringComparison.Ordinal))?[5..] ?? "";
+
     /// <summary>systemctl for the backup job, or null when the command is about something else.</summary>
     private Result? BackupUnit(List<string> operands, List<string> flags, List<string> args, string user)
     {
@@ -192,7 +199,8 @@ public sealed partial class SimCommands
                 + string.Concat(machine.Files.Keys.Where(p => p.StartsWith(path + ".d/", StringComparison.Ordinal)).Order()
                     .Select(p => $"\n# {p}\n{machine.Files[p].Content}")));
             case "show" when args.Contains("-p"):
-                return new Result(args.Contains("--value") ? BackupJob.User + "\n" : $"User={BackupJob.User}\n");
+                var runsAs = BackupServiceUser();
+                return new Result(args.Contains("--value") ? runsAs + "\n" : $"User={runsAs}\n");
             case "status":
                 var active = timer
                     ? machine.TimerActive ? "active (waiting)" : "inactive (dead)"
