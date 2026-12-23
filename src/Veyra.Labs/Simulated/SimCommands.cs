@@ -135,8 +135,8 @@ public sealed partial class SimCommands(SimMachine machine)
                 if (user is not ("root" or SimMachine.Learner)) return Fail($"{user} is not in the sudoers file.");
                 return rest.Count == 0 ? Fail("usage: sudo [-u USER] command") : Execute(rest, stdin, runAs);
             case "help":
-                return new Result("Simulated shell. Available commands:\n  " + string.Join(' ', AllNames) +
-                                  "\nPipes, ;, &&, ||, redirection (>, >>, 2>&1, <), $VARIABLES and * patterns work. Edit files with: sudo nano FILE\n");
+                return new Result("Simulated shell. Available commands:\n" + Wrapped(AllNames) +
+                                  "\nPipes, ;, &&, ||, redirection (>, >>, 2>&1, <), $VARIABLES and * ? [ab] patterns work. Edit files with: sudo nano FILE\n");
             case "passwd":
                 return Passwd(rest, user);
             case "chage":
@@ -218,6 +218,19 @@ public sealed partial class SimCommands(SimMachine machine)
     }
 
     // ---- files -------------------------------------------------------------------------------
+
+    /// <summary>Names in indented lines that fit an 80-column terminal, so none is cut in two.</summary>
+    private static string Wrapped(IEnumerable<string> names)
+    {
+        var text = new StringBuilder();
+        var line = new StringBuilder();
+        foreach (var name in names)
+        {
+            if (line.Length + name.Length > 76) { text.Append(' ').Append(line).Append('\n'); line.Clear(); }
+            line.Append(' ').Append(name);
+        }
+        return text.Append(' ').Append(line).ToString();
+    }
 
     public string Full(string path)
     {
