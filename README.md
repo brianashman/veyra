@@ -85,7 +85,7 @@ run only in the benchmark harness. All measurements are in [`PROGRESS.md`](PROGR
 
 ## Get started
 
-You need Git and the [.NET SDK 10.0.405](https://dotnet.microsoft.com/download/dotnet/10.0). In PowerShell:
+You need Git and the [.NET SDK 11](https://dotnet.microsoft.com/download/dotnet/11.0). In PowerShell:
 
 ```powershell
 git clone https://github.com/vylera/Veyra.git

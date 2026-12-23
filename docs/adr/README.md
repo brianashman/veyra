@@ -8,7 +8,7 @@ All ADRs below are **Proposed**: they become Accepted when the owner approves th
 | ADR | Title | Area | Status |
 |---|---|---|---|
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Process | Proposed |
-| [0002](0002-target-dotnet-10-lts.md) | Target .NET 10 LTS | Platform | Proposed |
+| [0002](0002-target-dotnet-10-lts.md) | Target .NET 10 LTS | Platform | Superseded by 0025 |
 | [0003](0003-solution-structure.md) | Solution structure | Architecture | Proposed |
 | [0004](0004-core-isolation.md) | Core isolation | Architecture | Proposed |
 | [0005](0005-simulation-pipeline.md) | Action → observation → sensor simulation pipeline | Simulation | Proposed |
@@ -31,6 +31,7 @@ All ADRs below are **Proposed**: they become Accepted when the owner approves th
 | [0022](0022-synthetic-data-policy.md) | Synthetic data policy | Safety | Proposed (contains an owner decision) |
 | [0023](0023-canonical-dataset.md) | Canonical dataset as the single persisted record stream | Output | Proposed |
 | [0024](0024-analyzer-policy.md) | Analyzer policy | Quality | Proposed |
+| [0025](0025-target-dotnet-11.md) | Target .NET 11 | Platform | Accepted |
 
 ## Template
 

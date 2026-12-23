@@ -7,7 +7,7 @@
     Phase 0 (docs/roadmap/roadmap.md).
 
     Decisions recorded in:
-      docs/adr/0002-target-dotnet-10-lts.md          framework and SDK
+      docs/adr/0025-target-dotnet-11.md          framework and SDK
       docs/adr/0003-solution-structure.md            project roles used below
       docs/adr/0004-core-isolation.md                Core isolation guard
       docs/adr/0006-deterministic-generation.md      determinism guard
@@ -19,7 +19,7 @@
   -->
 
   <PropertyGroup Label="Framework and language">
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <!-- Explicit usings keep System.IO / System.Net.Http out of IO-free projects. -->
     <ImplicitUsings>disable</ImplicitUsings>
@@ -34,6 +34,9 @@
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <!-- Pinned (not "latest") so an SDK update cannot silently change the rule set. -->
     <AnalysisLevel>10.0-recommended</AnalysisLevel>
+    <!-- .NET 11 adds StringComparison overloads for single characters, which are always ordinal. CA1310 still
+         catches the calls that depend on the culture. -->
+    <NoWarn>$(NoWarn);CA1307</NoWarn>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Deterministic>true</Deterministic>

@@ -11,8 +11,8 @@
 
     Rules:
       * A package appears here only after it has an entry in the dependency evaluation.
-      * Microsoft packages follow the .NET 10 servicing train (10.0.x) to match the
-        LTS target framework (docs/adr/0002-target-dotnet-10-lts.md).
+      * Microsoft packages follow the .NET 11 servicing train (11.0.x) to match the
+        target framework (docs/adr/0025-target-dotnet-11.md).
       * Veyra.Core references no packages at all, except build-time analyzers
         (docs/adr/0004-core-isolation.md).
   -->
@@ -30,13 +30,13 @@
 
   <ItemGroup Label="Infrastructure and shared services">
     <!-- MIT. Microsoft.Data.Sqlite.Core declares IsAotCompatible. Pulls SQLitePCLRaw.bundle_e_sqlite3 2.1.14 (Apache-2.0). ADR-0012 -->
-    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <!-- MIT. Explicit registrations only, no assembly scanning. ADR-0014 -->
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
     <!-- MIT. Source-generated LoggerMessage only. ADR-0013 -->
-    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
     <!-- Apache-2.0. Serilog declares IsAotCompatible (net7.0+); Sinks.File and Extensions.Logging do not declare it.
          Provisional pending the Phase 0 AOT spike; fallback is an in-house file logger provider. ADR-0013 -->
     <PackageVersion Include="Serilog" Version="4.4.2" />

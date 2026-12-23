@@ -23,7 +23,7 @@ $changed = $false; $copied = @()
 try {
     if (-not $Source) {
         $root = Split-Path $PSScriptRoot -Parent
-        foreach ($c in @('artifacts\aot\win-x64\veyra.exe', 'src\Veyra.Cli\bin\Release\net10.0\veyra.exe')) { $p = Join-Path $root $c; if (Test-Path -LiteralPath $p) { $Source = $p; break } }
+        foreach ($c in @('artifacts\aot\win-x64\veyra.exe', 'src\Veyra.Cli\bin\Release\net11.0\veyra.exe')) { $p = Join-Path $root $c; if (Test-Path -LiteralPath $p) { $Source = $p; break } }
     }
     if (-not $Source -or -not (Test-Path -LiteralPath $Source -PathType Leaf)) { throw "Veyra executable not found. Build it first (see docs/USAGE.md) or pass -Source <path to veyra.exe>." }
     $srcDir = Split-Path (Resolve-Path -LiteralPath $Source).Path -Parent

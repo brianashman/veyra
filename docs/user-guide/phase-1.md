@@ -11,7 +11,7 @@ come in later phases.
 
 ## 1. Install and check
 
-Build once (SDK 10.0.405, see `global.json`) and publish the Native AOT binary:
+Build once (.NET 11 SDK, see `global.json`) and publish the Native AOT binary:
 
 ```powershell
 ./eng/scripts/aot-smoke.ps1 -Rid win-x64      # Linux/macOS: ./eng/scripts/aot-smoke.sh <rid>
