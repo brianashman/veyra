@@ -43,9 +43,11 @@ public sealed partial class SimCommands
         if (user != "root") return Fail($"{command}: Permission denied.");
         if (!machine.Groups.TryGetValue(person, out var groups)) return Fail($"{command}: user '{person}' does not exist", 6);
         if (!machine.GroupExists(group)) return Fail($"{command}: group '{group}' does not exist", 6);
+        // gpasswd says what it does, and says it before it finds out that there was nothing to remove.
+        var said = command == "gpasswd" ? $"{(add ? "Adding" : "Removing")} user {person} {(add ? "to" : "from")} group {group}\n" : "";
         if (add) groups.Add(group);
-        else if (!groups.Remove(group)) return Fail($"gpasswd: user '{person}' is not a member of '{group}'", 3);
-        return new Result("");
+        else if (!groups.Remove(group)) return new Result(said, 3, $"gpasswd: user '{person}' is not a member of '{group}'\n");
+        return new Result(said);
     }
 
     private Result Passwd(List<string> args, string user)
@@ -71,14 +73,27 @@ public sealed partial class SimCommands
         if (args is ["-l", var target])
         {
             if (!machine.UserExists(target)) return Fail($"chage: user '{target}' does not exist", 1);
-            bool expired = machine.ExpiredUsers.GetValueOrDefault(target);
-            return new Result($"Account expires\t\t\t\t\t: {(expired ? "Jan 01, 1970" : "never")}\n");
+            if (user != "root" && user != target) return Fail("chage: Permission denied.");
+            int? day = machine.AccountExpiry.TryGetValue(target, out var set) ? set : machine.ExpiredUsers.GetValueOrDefault(target) ? 0 : null;
+            var expires = day is { } d ? DateTime.UnixEpoch.AddDays(d).ToString("MMM dd, yyyy", System.Globalization.CultureInfo.InvariantCulture) : "never";
+            var system = Number(target) < 1000 && target != "root";
+            return new Result($"Last password change\t\t\t\t\t: Jan 01, 2026\nPassword expires\t\t\t\t\t: never\nPassword inactive\t\t\t\t\t: never\n"
+                + $"Account expires\t\t\t\t\t\t: {expires}\nMinimum number of days between password change\t\t: {(system ? -1 : 0)}\n"
+                + $"Maximum number of days between password change\t\t: {(system ? -1 : 99999)}\nNumber of days of warning before password expires\t: {(system ? -1 : 7)}\n");
         }
         if (args is ["-E", var when, var target2])
         {
             if (user != "root") return Fail("chage: Permission denied.");
             if (!machine.UserExists(target2)) return Fail($"chage: user '{target2}' does not exist", 1);
-            machine.ExpiredUsers[target2] = when == "0";
+            // A number of days since 1970, a date, or -1 (or nothing) for never.
+            int? day = when.Trim('"') is "" or "-1" ? null
+                : int.TryParse(when, out var days) && days >= 0 ? days
+                : DateTime.TryParseExact(when, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date)
+                    ? (int)(date - DateTime.UnixEpoch).TotalDays : -2;
+            if (day == -2) return Fail($"chage: invalid date '{when}'", 2);
+            if (day is { } kept) machine.AccountExpiry[target2] = kept;
+            else machine.AccountExpiry.Remove(target2);
+            machine.ExpiredUsers[target2] = day is { } until && DateTime.UnixEpoch.AddDays(until) <= DateTime.UtcNow.Date;
             return new Result("");
         }
         return Fail("usage: chage -l|-E VALUE USER");

@@ -12,6 +12,8 @@ public sealed partial class SimMachine
     public readonly Dictionary<string, bool> LockedUsers = new(StringComparer.Ordinal);
     public readonly Dictionary<string, bool> ExpiredUsers = new(StringComparer.Ordinal);
     public readonly Dictionary<string, string> UserShells = new(StringComparer.Ordinal);
+    /// <summary>The day an account stops working, counted from 1 January 1970 as /etc/shadow keeps it. Expired ones without a day are on day 0.</summary>
+    public readonly Dictionary<string, int> AccountExpiry = new(StringComparer.Ordinal);
     public bool TimerEnabled;
     public bool TimerActive;
     public bool BackupFailed;
@@ -111,6 +113,7 @@ public sealed partial class SimMachine
                 Groups[labUser].Add(labGroup);
                 LockedUsers[labUser] = false;
                 ExpiredUsers[labUser] = false;
+                AccountExpiry.Remove(labUser);
                 UserShells[labUser] = LabUser.BashShell;
                 Put($"/home/{labUser}/.keep", "");
                 Files.Remove($"/home/{labUser}/.keep");
@@ -124,6 +127,7 @@ public sealed partial class SimMachine
                 break;
             case OperationCatalog.SetUserExpired:
                 ExpiredUsers[a["user"]] = a["expired"] == "true";
+                if (a["expired"] == "true") AccountExpiry[a["user"]] = 0; else AccountExpiry.Remove(a["user"]);
                 break;
             case OperationCatalog.SetUserShell:
                 UserShells[a["user"]] = a["shell"];

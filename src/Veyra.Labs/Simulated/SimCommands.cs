@@ -305,7 +305,7 @@ public sealed partial class SimCommands(SimMachine machine)
         Regex pattern;
         try { pattern = new Regex(parts[0], RegexOptions.None, TimeSpan.FromMilliseconds(100)); }
         catch (ArgumentException) { return Fail("sed: invalid regular expression"); }
-        var replacement = parts[1].Replace("$", "$$").Replace("&", "$0");
+        var replacement = SedReplacement(parts[1]);
         string Edit(string text)
         {
             var edited = delete ? Lines(text).Where(l => !pattern.IsMatch(l)) : Lines(text).Select(l => pattern.Replace(l, replacement, parts[2].Contains('g') ? -1 : 1));
@@ -334,7 +334,13 @@ public sealed partial class SimCommands(SimMachine machine)
             if (!machine.Files.TryGetValue(Full(name), out var file)) return Fail($"chmod: cannot access '{name}': No such file or directory");
             if (user != "root" && file.Owner != user) return Fail($"chmod: changing permissions of '{name}': Operation not permitted");
             var spec = args[0];
-            if (OctalMode().IsMatch(spec)) { file.Mode = SimMachine.Octal(spec) & 0xFFF; continue; }
+            if (OctalMode().IsMatch(spec))
+            {
+                // As GNU chmod does, a directory keeps its set-user-ID and set-group-ID bits unless a fifth digit clears them.
+                var kept = file.IsDirectory && spec.Length < 5 ? file.Mode & 0b110_000_000_000 : 0;
+                file.Mode = (SimMachine.Octal(spec) & 0xFFF) | kept;
+                continue;
+            }
             var mode = file.Mode;
             foreach (var clause in spec.Split(','))
             {
@@ -380,6 +386,33 @@ public sealed partial class SimCommands(SimMachine machine)
             if (group != "") file.Group = group;
         }
         return new Result("");
+    }
+
+    /// <summary>
+    /// A sed replacement as a .NET one: &amp; is the match, \1 to \9 are groups, and \n, \t, \&amp; and \\ are a new line, a tab,
+    /// an ampersand and a backslash, as GNU sed reads them.
+    /// </summary>
+    private static string SedReplacement(string text)
+    {
+        var result = new StringBuilder();
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (c == '\\' && i + 1 < text.Length)
+            {
+                var next = text[++i];
+                result.Append(next switch
+                {
+                    'n' => "\n",
+                    't' => "\t",
+                    >= '1' and <= '9' => "$" + next,
+                    '$' => "$$",
+                    _ => next.ToString(),
+                });
+            }
+            else result.Append(c switch { '&' => "$0", '$' => "$$", _ => c.ToString() });
+        }
+        return result.ToString();
     }
 
     private Result Stat(List<string> args, string user)
@@ -450,7 +483,7 @@ public sealed partial class SimCommands(SimMachine machine)
         {
             var at = args.IndexOf("-w");
             var written = at >= 0 && at + 1 < args.Count ? args[at + 1].Replace("%{http_code}", "000").Replace("\\n", "\n") : "";
-            return new Result(written, 28, $"curl: (28) Failed to connect to {uri.Host} port {uri.Port}: Connection timed out\n");
+            return new Result(written, 28, Quiet(args) ? "" : $"curl: (28) Failed to connect to {uri.Host} port {uri.Port}: Connection timed out\n");
         }
         var (status, body) = machine.Fetch(uri.Host, uri.Port, uri.AbsolutePath) ?? machine.Get(uri.Host, uri.Port);
         var format = args.IndexOf("-w");
@@ -462,8 +495,13 @@ public sealed partial class SimCommands(SimMachine machine)
         if (format >= 0 && format + 1 < args.Count) output += args[format + 1].Replace("%{http_code}", status.ToString("000")).Replace("\\n", "\n");
         return status != 0
             ? new Result(output)
-            : new Result(output, 7, $"curl: (7) Failed to connect to {uri.Host} port {uri.Port}: Connection refused\n");
+            : new Result(output, 7, Quiet(args) ? "" : $"curl: (7) Failed to connect to {uri.Host} port {uri.Port}: Connection refused\n");
     }
+
+    /// <summary>-s keeps curl's errors to itself, unless -S asks for them back.</summary>
+    private static bool Quiet(List<string> args) =>
+        args.Any(a => a == "--silent" || a.Length > 1 && a[0] == '-' && a[1] != '-' && a.Contains('s'))
+        && !args.Any(a => a == "--show-error" || a.Length > 1 && a[0] == '-' && a[1] != '-' && a.Contains('S'));
 
     private Result Systemctl(List<string> operands, List<string> flags, List<string> args, string user)
     {

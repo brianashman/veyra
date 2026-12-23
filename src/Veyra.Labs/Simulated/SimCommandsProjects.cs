@@ -112,7 +112,8 @@ public sealed partial class SimCommands
             return new Result("");
         }
         var property = args.IndexOf("-p");
-        var given = operands.Skip(1).FirstOrDefault(o => property < 0 || o != args[property + 1]);
+        var signal = args.FindIndex(a => a is "-s" or "--signal");
+        var given = operands.Skip(1).FirstOrDefault(o => (property < 0 || o != args[property + 1]) && (signal < 0 || signal + 1 >= args.Count || o != args[signal + 1]));
         if (given is null) return null;
         var name = given.EndsWith(".service") || given.EndsWith(".timer") ? given : given + ".service";
         if (!SimMachine.IsOwnUnitName(name)) return null;
@@ -123,11 +124,15 @@ public sealed partial class SimCommands
             {
                 "is-active" => new Result("inactive\n", 3),
                 "is-enabled" => Fail($"Failed to get unit file state for {name}: No such file or directory"),
+                "kill" => Fail($"Failed to kill unit {name}: Unit {name} not loaded."),
+                "reset-failed" => Fail($"Failed to reset failed state of unit {name}: Unit {name} not loaded."),
                 _ => Fail($"Unit {name} could not be found." + (written ? " Run: systemctl daemon-reload" : ""), 4),
             };
         }
         if (verb is "start" or "stop" or "restart" or "enable" or "disable" && user != "root")
             return Fail($"Failed to {verb} {name}: Interactive authentication required.");
+        if (verb is "kill" or "reset-failed" && user != "root")
+            return Fail($"Failed to {(verb == "kill" ? "kill unit" : "reset failed state of unit")} {name}: Interactive authentication required.");
         var path = SimMachine.UnitFolder + name;
         switch (verb)
         {
@@ -160,6 +165,10 @@ public sealed partial class SimCommands
                 }
                 return new Result(enable ? $"Created symlink /etc/systemd/system/{SimMachine.Setting(unit, "WantedBy")}.wants/{name} → {path}.\n"
                     : $"Removed \"/etc/systemd/system/{SimMachine.Setting(unit, "WantedBy")}.wants/{name}\".\n");
+            case "kill": return KillUnit(name, unit, args);
+            case "reset-failed":
+                machine.Units[name] = unit with { Failed = false };
+                return new Result("");
             case "is-active":
                 var state = unit.Active ? "active" : unit.Failed ? "failed" : "inactive";
                 return new Result(state + "\n", unit.Active ? 0 : 3);
@@ -169,7 +178,14 @@ public sealed partial class SimCommands
                 // A share of one processor, as systemd reports the CPUQuota= setting.
                 var value = args[property + 1] == "CPUQuotaPerSecUSec"
                     ? int.TryParse(SimMachine.Setting(unit, "CPUQuota")?.TrimEnd('%'), out var share) ? $"{share * 10}ms" : "infinity"
-                    : SimMachine.Setting(unit, args[property + 1]) ?? "";
+                    : SimMachine.Setting(unit, args[property + 1]) ?? args[property + 1] switch
+                    {
+                        // What systemd reports for a setting the unit leaves out.
+                        "Restart" => "no",
+                        "RestartUSec" => SimMachine.Setting(unit, "RestartSec") is { } wait ? TimeSpanText(wait) : "100ms",
+                        "Type" => "simple",
+                        _ => "",
+                    };
                 return new Result(args.Contains("--value") ? value + "\n" : $"{args[property + 1]}={value}\n");
             case "status":
                 var shown = unit.Active ? name.EndsWith(".timer") ? "active (waiting)" : "active (running)"
@@ -178,6 +194,53 @@ public sealed partial class SimCommands
                     + Join(machine.Journal.Where(l => l.Contains(name.Split('.')[0])).TakeLast(6)), unit.Active ? 0 : 3);
             default: return Fail($"Unknown command verb {verb}.");
         }
+    }
+
+    /// <summary>
+    /// Sends a signal to a running service, as "systemctl kill" does. TERM, HUP, INT and PIPE count as a clean stop and
+    /// others as a failure, and Restart= decides whether systemd starts it again.
+    /// </summary>
+    private Result KillUnit(string name, SimUnit unit, List<string> args)
+    {
+        var at = args.FindIndex(a => a is "-s" or "--signal");
+        var given = args.FirstOrDefault(a => a.StartsWith("--signal=", StringComparison.Ordinal))?["--signal=".Length..]
+            ?? (at >= 0 && at + 1 < args.Count ? args[at + 1] : "TERM");
+        var signal = given.StartsWith("SIG", StringComparison.Ordinal) ? given[3..] : given;
+        signal = signal switch { "9" => "KILL", "15" => "TERM", "1" => "HUP", "2" => "INT", "13" => "PIPE", _ => signal };
+        if (signal is not ("KILL" or "TERM" or "HUP" or "INT" or "PIPE" or "QUIT" or "ABRT" or "USR1" or "USR2" or "SEGV"))
+            return Fail($"Failed to parse signal string {given}.");
+        // Nothing runs, so there is nothing to signal: systemd says nothing either.
+        if (!unit.Active || name.EndsWith(".timer", StringComparison.Ordinal)) return new Result("");
+        var clean = signal is "TERM" or "HUP" or "INT" or "PIPE";
+        var restart = SimMachine.Setting(unit, "Restart") ?? "no";
+        var again = restart == "always" || (clean ? restart == "on-success" : restart is "on-failure" or "on-abnormal" or "on-abort");
+        var number = signal switch { "KILL" => 9, "TERM" => 15, "HUP" => 1, "INT" => 2, "PIPE" => 13, "QUIT" => 3, "ABRT" => 6, "SEGV" => 11, "USR1" => 10, _ => 12 };
+        machine.Log("systemd[1]", $"{name}: Main process exited, code=killed, status={number}/{signal}");
+        if (!clean) machine.Log("systemd[1]", $"{name}: Failed with result 'signal'.");
+        if (again)
+        {
+            machine.Log("systemd[1]", $"{name}: Scheduled restart job, restart counter is at 1.");
+            machine.Units[name] = unit with { Active = false, Failed = false };
+            if (!StartUnit(name)) return new Result("");
+        }
+        else machine.Units[name] = unit with { Active = false, Failed = !clean };
+        return new Result("");
+    }
+
+    /// <summary>A time span as systemctl show prints it: 100ms, 10s, 2.500000s or 1min 30s.</summary>
+    private static string TimeSpanText(string span)
+    {
+        var total = 0.0;
+        foreach (Match part in Regex.Matches(span, @"([0-9]+(?:\.[0-9]+)?)\s*([a-z]*)"))
+            total += double.Parse(part.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) * part.Groups[2].Value switch
+            {
+                "ms" or "msec" => 0.001, "m" or "min" or "minute" or "minutes" => 60, "h" or "hr" or "hour" or "hours" => 3600, _ => 1,
+            };
+        if (total < 1) return $"{Math.Round(total * 1000)}ms";
+        var minutes = (int)(total / 60);
+        var seconds = total - minutes * 60;
+        var rest = seconds == Math.Floor(seconds) ? $"{seconds}s" : seconds.ToString("0.000000", System.Globalization.CultureInfo.InvariantCulture) + "s";
+        return minutes == 0 ? rest : seconds == 0 ? $"{minutes}min" : $"{minutes}min {rest}";
     }
 
     /// <summary>Starts a loaded unit, and records in the journal why it could not.</summary>
