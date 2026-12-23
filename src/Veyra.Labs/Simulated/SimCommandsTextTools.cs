@@ -591,6 +591,9 @@ public sealed partial class SimCommands
         for (var i = 0; i < args.Count; i++)
         {
             var a = args[i];
+            if (a.StartsWith("--", StringComparison.Ordinal) && a.IndexOf('=') is var equals and > 0)
+                a = a[..equals] switch { "--delimiter" => "-d", "--fields" => "-f", "--characters" => "-c", "--bytes" => "-b", _ => a[..equals] } + a[(equals + 1)..];
+            else if (a == "--only-delimited") a = "-s";
             if (a.Length < 2 || a[0] != '-') { files.Add(a); continue; }
             if (a == "-s") { onlyDelimited = true; continue; }
             var o = a[1];
@@ -671,7 +674,7 @@ public sealed partial class SimCommands
     private static string TrSet(string set)
     {
         var ascii = Enumerable.Range(0, 128).Select(i => (char)i).ToList();
-        set = Regex.Replace(set, @"\[:(upper|lower|digit|alpha|alnum|space|punct):\]", m => new string(ascii.Where(c => m.Groups[1].Value switch
+        set = Regex.Replace(set, @"\[:(upper|lower|digit|alpha|alnum|space|punct|blank|cntrl|xdigit|graph|print):\]", m => new string(ascii.Where(c => m.Groups[1].Value switch
         {
             "upper" => char.IsAsciiLetterUpper(c),
             "lower" => char.IsAsciiLetterLower(c),
@@ -679,6 +682,11 @@ public sealed partial class SimCommands
             "alpha" => char.IsAsciiLetter(c),
             "alnum" => char.IsAsciiLetterOrDigit(c),
             "space" => c is ' ' or >= '\t' and <= '\r',
+            "blank" => c is ' ' or '\t',
+            "cntrl" => char.IsControl(c),
+            "xdigit" => char.IsAsciiHexDigit(c),
+            "graph" => c is > ' ' and < '\x7f',
+            "print" => c is >= ' ' and < '\x7f',
             _ => char.IsPunctuation(c) || char.IsSymbol(c),
         }).ToArray()).Replace("\\", "\\\\").Replace("-", "\\-"));
         var chars = new List<(char Value, bool Escaped)>();
@@ -889,7 +897,7 @@ public sealed partial class SimCommands
                     };
                 }
                 case "-mtime" or "-mmin" or "-atime" or "-amin" or "-ctime" or "-cmin" or "-newer":
-                    problem ??= $"find: the simulated server keeps no file times, so {option} cannot be used here";
+                    problem ??= $"find: {option} is not supported on the simulated server";
                     return null;
                 default:
                     problem ??= $"find: unknown predicate `{option}'";

@@ -268,6 +268,8 @@ public sealed partial class SimCommands(SimMachine machine)
         path = Follow(path);
         if (path == "/dev/null") return ("", null);
         if (!machine.Files.TryGetValue(path, out var file)) return (null, "No such file or directory");
+        if (file.Link is not null && machine.Files.ContainsKey(Follow(path)) && machine.Files[Follow(path)].Link is not null)
+            return (null, "Too many levels of symbolic links");
         if (file.IsDirectory) return (null, "Is a directory");
         if (!Reachable(path, user) || !machine.Allows(file, user, 4)) return (null, "Permission denied");
         return (file.Content, null);

@@ -293,7 +293,11 @@ public sealed partial class SimCommands
         foreach (var name in names)
         {
             var path = Full(name);
-            if (canonical) output.Append(Follow(path)).Append('\n');
+            // -f needs every folder on the way to exist, -e the name too, -m nothing.
+            var target = Follow(path);
+            if (canonical && (args.Contains("-m") || (args.Contains("-e") ? machine.Files.ContainsKey(target)
+                : machine.Files.TryGetValue(Parent(target), out var above) && above.IsDirectory))) output.Append(target).Append('\n');
+            else if (canonical) code = 1;
             else if (machine.Files.TryGetValue(path, out var file) && file.Link is { } link) output.Append(link).Append('\n');
             else code = 1;
         }
@@ -361,9 +365,9 @@ public sealed partial class SimCommands
         foreach (var name in names)
         {
             var path = Full(name);
-            if (!machine.Files.ContainsKey(path) || !Reachable(path, user))
+            if (name.Length == 0 || !machine.Files.ContainsKey(path) || !Reachable(path, user))
             {
-                errors.Append($"ls: cannot access '{name}': {(machine.Files.ContainsKey(path) ? "Permission denied" : "No such file or directory")}\n");
+                errors.Append($"ls: cannot access '{name}': {(name.Length > 0 && machine.Files.ContainsKey(path) ? "Permission denied" : "No such file or directory")}\n");
                 code = 2;
                 continue;
             }
@@ -644,6 +648,13 @@ public sealed partial class SimCommands
         {
             if (text[i] != '\\' || i + 1 >= text.Length) { result.Append(text[i]); continue; }
             var c = text[++i];
+            if (c == 'x' && i + 1 < text.Length && char.IsAsciiHexDigit(text[i + 1]))
+            {
+                var digits = i + 2 < text.Length && char.IsAsciiHexDigit(text[i + 2]) ? 2 : 1;
+                result.Append((char)Convert.ToInt32(text.Substring(i + 1, digits), 16));
+                i += digits;
+                continue;
+            }
             result.Append(c switch { 'n' => "\n", 't' => "\t", 'r' => "\r", '\\' => "\\", 'a' => "\a", 'e' => "\x1b", '0' => "", _ => "\\" + c });
         }
         return result.ToString();
@@ -670,7 +681,7 @@ public sealed partial class SimCommands
                     continue;
                 }
                 if (format[i] != '%') { output.Append(format[i]); continue; }
-                var spec = Regex.Match(format[(i + 1)..], @"\A([-0 +]*)(\d*)(?:\.(\d+))?([sdibcxXo%])");
+                var spec = Regex.Match(format[(i + 1)..], @"\A([-0 +]*)(\d*)(\.\d*)?([sdibcxXo%])");
                 if (!spec.Success) { output.Append('%'); continue; }
                 i += spec.Length;
                 var conversion = spec.Groups[4].Value[0];
@@ -693,13 +704,13 @@ public sealed partial class SimCommands
                         _ => number.ToString(CultureInfo.InvariantCulture),
                     };
                     if (spec.Groups[1].Value.Contains('0') && !spec.Groups[1].Value.Contains('-') && int.TryParse(spec.Groups[2].Value, out var zeros))
-                        text = text.PadLeft(zeros, '0');
+                        text = text.StartsWith('-') ? "-" + text[1..].PadLeft(Math.Max(0, zeros - 1), '0') : text.PadLeft(zeros, '0');
                 }
                 else if (conversion == 'c') text = value is { Length: > 0 } ? value[..1] : "";
                 else
                 {
                     text = conversion == 'b' ? Unescape(value ?? "") : value ?? "";
-                    if (spec.Groups[3].Success && int.TryParse(spec.Groups[3].Value, out var precision) && precision < text.Length) text = text[..precision];
+                    if (spec.Groups[3].Success && int.TryParse("0" + spec.Groups[3].Value[1..], out var precision) && precision < text.Length) text = text[..precision];
                 }
                 if (int.TryParse(spec.Groups[2].Value, out var width))
                     text = spec.Groups[1].Value.Contains('-') ? text.PadRight(width) : text.PadLeft(width);
