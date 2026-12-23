@@ -127,9 +127,10 @@ public static partial class CheckCatalog
                         || lines.Length > 1 && Regex.Match(lines[^1], @"\A(\d+)ms\z") is { Success: true } m && int.Parse(m.Groups[1].Value) <= 500;
                 });
             }
-            // The old copy is removed first, so only what the job does now can pass.
+            // An old copy is overwritten first, so only what the job does now can pass. Not removed: a report file
+            // created for the job and given to its account is a sound fix, and has to stay theirs.
             case "report_written":
-                return new($"rm -f {ReportJob.Target}; systemctl start {ReportJob.Unit} && cmp -s {ReportJob.Source} {ReportJob.Target} && echo yes", Yes);
+                return new($"test -f {ReportJob.Target} && printf stale > {ReportJob.Target}; systemctl start {ReportJob.Unit} && cmp -s {ReportJob.Source} {ReportJob.Target} && echo yes", Yes);
             case "report_account":
                 return new($"systemctl show -p User --value {ReportJob.Unit}", o => o.Trim() == ReportJob.User);
             case "report_folder_guarded":
