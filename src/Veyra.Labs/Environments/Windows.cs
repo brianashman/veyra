@@ -70,7 +70,8 @@ public sealed partial class WindowsCatalog : ILabCatalog
                 Remove-Item '{ReportPath}' -ErrorAction SilentlyContinue
                 (Get-Date).ToUniversalTime().ToString('o') | Set-Content '{DataPath}\prepared.txt'
                 """,
-            _ => throw new InvalidDataException($"'{step.Op}' is not an approved operation."),
+            _ => WindowsParts.Operations.TryGetValue(step.Op, out var script) ? script
+                : throw new InvalidDataException($"'{step.Op}' is not an approved operation."),
         };
     }
 
@@ -106,7 +107,8 @@ public sealed partial class WindowsCatalog : ILabCatalog
             "win_task_account" => $"(Get-ScheduledTask -TaskName '{TaskName}').Principal.UserId -in 'LOCAL SERVICE', 'NT AUTHORITY\\LOCAL SERVICE', 'S-1-5-19'",
             "win_report_written" =>
                 $"(Get-Item '{ReportPath}').LastWriteTimeUtc -gt [datetime]::Parse((Get-Content '{DataPath}\\prepared.txt'), $null, 'RoundtripKind')",
-            _ => throw new InvalidDataException($"'{check.Type}' is not an approved check."),
+            _ => WindowsParts.Checks.TryGetValue(check.Type, out var other) ? other
+                : throw new InvalidDataException($"'{check.Type}' is not an approved check."),
         };
         // Anything that fails to run (a missing service, user or file) counts as not passing.
         return new($"$ErrorActionPreference = 'Stop'; try {{ [bool]$({expression}) }} catch {{ $false }}", o => o.Trim() == "True");
