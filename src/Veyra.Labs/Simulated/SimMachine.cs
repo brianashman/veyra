@@ -133,6 +133,9 @@ public sealed partial class SimMachine
                 Units[UnitFaults.RivalUnit] = Units[UnitFaults.RivalUnit] with { Enabled = true, Active = true };
                 Log("systemd[1]", $"Started {UnitFaults.RivalUnit} - Old inventory pages.");
                 break;
+            case OperationCatalog.NameSources:
+                Put(NetworkFaults.NameServicePath, $"passwd:         files systemd\ngroup:          files systemd\nshadow:         files\nhosts:          {a["sources"]}\nnetworks:       files\n", "root", "root", "644");
+                break;
             case OperationCatalog.Firewall:
                 var rules = NetworkFaults.Ruleset(int.Parse(a["port"]), a["mode"]);
                 Put(NetworkFaults.ConfigPath, rules, "root", "root", "755");
@@ -166,6 +169,10 @@ public sealed partial class SimMachine
     public string? Resolve(string name)
     {
         if (System.Net.IPAddress.TryParse(name, out _)) return name;
+        // Without "files" on the hosts line, /etc/hosts is never read.
+        var sources = Files.GetValueOrDefault(NetworkFaults.NameServicePath)?.Content.Split('\n')
+            .LastOrDefault(l => l.StartsWith("hosts:", StringComparison.Ordinal));
+        if (sources is not null && !sources.Split((char[])[' ', '\t'], StringSplitOptions.RemoveEmptyEntries).Contains("files")) return null;
         foreach (var line in Files.GetValueOrDefault("/etc/hosts")?.Content.Split('\n') ?? [])
         {
             var parts = line.Split('#')[0].Split((char[])[' ', '\t'], StringSplitOptions.RemoveEmptyEntries);

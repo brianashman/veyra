@@ -149,6 +149,7 @@ public static partial class OperationCatalog
             ConfigValue => $"set -e\nsed -i 's/^{a["key"]}=.*/{a["key"]}={a["value"]}/' {LabService.ConfigPath}",
             ProgramAccess => $"set -e\nchmod {a["mode"]} {LabService.ProgramPath}",
             InstallRival => RivalScript(int.Parse(a["port"])),
+            NameSources => NameSourceScript(a["sources"]),
             Firewall => FirewallScript(int.Parse(a["port"]), a["mode"]),
             UnitDropIn => DropInScript(a["user"]),
             UnitProgram => UnitProgramScript(a["program"]),

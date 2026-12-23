@@ -7,6 +7,7 @@ public static partial class NetworkFaults
 {
     public const string ConfigPath = "/etc/nftables.conf";
     public const string Unit = "nftables";
+    public const string NameServicePath = "/etc/nsswitch.conf";
 
     /// <summary>"block" drops the service's port; "allowlist" drops everything and lets the wrong port through.</summary>
     public static string Ruleset(int port, string mode)
@@ -40,8 +41,16 @@ public static partial class OperationCatalog
 {
     public const string Firewall = "set_firewall";
 
+    /// <summary>Takes /etc/hosts out of the places names are looked up.</summary>
+    public const string NameSources = "set_name_sources";
+
     private static bool ValidateNetwork(StepSpec step)
     {
+        if (step.Op == NameSources)
+        {
+            Arg(step, "sources", NameSourcePattern());
+            return true;
+        }
         if (step.Op != Firewall) return false;
         Arg(step, "port", PortPattern());
         Arg(step, "mode", FirewallModePattern());
@@ -54,5 +63,10 @@ public static partial class OperationCatalog
         $"systemctl enable {NetworkFaults.Unit}",
         $"systemctl restart {NetworkFaults.Unit}");
 
+    private static string NameSourceScript(string sources) => string.Join('\n',
+        "set -e",
+        $"sed -i 's/^hosts:.*/hosts:          {sources}/' {NetworkFaults.NameServicePath}");
+
+    [GeneratedRegex(@"\Amyhostname\z")] private static partial Regex NameSourcePattern();
     [GeneratedRegex(@"\A(block|allowlist)\z")] private static partial Regex FirewallModePattern();
 }
