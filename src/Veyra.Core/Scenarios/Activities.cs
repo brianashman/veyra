@@ -70,6 +70,8 @@ internal static class ActivityCatalog
             new DiscoveryCommandsActivity("benign.discovery.commands", CausalLabel.BenignSuspicious),
             new StaleMobileCredentialsActivity(),
             new HelpdeskUnlockActivity(),
+            new ServiceInstallActivity("adversary.persistence.service", CausalLabel.Malicious),
+            new ServiceInstallActivity("benign.software.service-install", CausalLabel.BenignSuspicious),
         ];
         var map = new Dictionary<string, Activity>(StringComparer.Ordinal);
         foreach (Activity activity in activities)
@@ -376,11 +378,53 @@ internal sealed class HelpdeskUnlockActivity : Activity
     }
 }
 
+/// <summary>A new service is registered with sc.exe in an open session, so it comes back after every restart.</summary>
+internal sealed class ServiceInstallActivity : Activity
+{
+    private readonly string _id;
+    private readonly CausalLabel _label;
+
+    public ServiceInstallActivity(string id, CausalLabel label)
+    {
+        _id = id;
+        _label = label;
+    }
+
+    public override string Id => _id;
+
+    public override CausalLabel Label => _label;
+
+    public override ImmutableArray<string> Parameters { get; } = ["target", "account", "serviceName", "imagePath"];
+
+    public override ImmutableArray<string> Required { get; } = ["target", "account", "serviceName", "imagePath"];
+
+    public override string ActorKind => "any";
+
+    public override ImmutableArray<string> Produces { get; } = [SourceIdsText.WindowsSysmon, SourceIdsText.WindowsSecurity, SourceIdsText.WindowsSystem];
+
+    public override StepResult Plan(ActivityContext context)
+    {
+        WorldHost target = context.Args.Host("target");
+        WorldAccount account = context.Args.Account("account");
+        string name = context.Args.Text("serviceName", "svc");
+        string path = context.Args.Text("imagePath", "");
+        string line = $"sc create {name} binPath= \"{path}\" start= auto";
+        CausalContext cause = context.NewCause();
+        context.Schedule(context.Start, new SessionCommandAction(target.Id, account.SamAccountName, SessionCommand.RunCommand, line, "sc", null), cause);
+
+        // Long enough for a shell to open first when the session has none yet.
+        SimInstant installed = context.Start + TimeSpan.FromSeconds(3);
+        context.Schedule(installed, new InstallServiceAction(target.Id, account.SamAccountName, name, path), cause);
+        return Result(context, installed, "success", ("serviceName", name), ("imagePath", path), ("commandLine", line));
+    }
+}
+
 /// <summary>Source identifiers that activities declare they can produce.</summary>
 internal static class SourceIdsText
 {
     public const string WindowsSecurity = "windows.security";
     public const string WindowsSysmon = "windows.sysmon";
+    public const string WindowsSystem = "windows.system";
     public const string WindowsTerminalServices = "windows.terminalservices";
     public const string Firewall = "firewall.pfsense";
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
+using System.Linq;
 using Veyra.Core.Observations;
 using Veyra.Core.Primitives;
 using Veyra.Core.Simulation;
@@ -499,6 +500,28 @@ internal sealed record SessionCommandAction(HostId Host, string Account, Session
 internal sealed record BackgroundDnsAction(HostId Host, string Name) : ActionRequest
 {
     public override string Kind => "windows.service.dns";
+}
+
+/// <summary>The service control manager registers a service that someone in a session asked for.</summary>
+internal sealed record InstallServiceAction(HostId Host, string Account, string ServiceName, string ImagePath) : ActionRequest
+{
+    public override string Kind => "windows.service.install";
+}
+
+internal sealed class InstallServiceHandler : IActionHandler<InstallServiceAction>
+{
+    private readonly WindowsRuntime _runtime;
+
+    public InstallServiceHandler(WindowsRuntime runtime) => _runtime = runtime;
+
+    public void Handle(InstallServiceAction request, ActionContext context)
+    {
+        // Nobody signed in, nobody to have asked.
+        if (_runtime.Host(request.Host).Sessions.Values.Any(s => string.Equals(s.Account.SamAccountName, request.Account, StringComparison.OrdinalIgnoreCase) && s.LogonType is 2 or 10))
+        {
+            context.Emit(new SystemEvent(request.Host, SystemEventKind.ServiceInstalled, request.ServiceName, request.ImagePath));
+        }
+    }
 }
 
 internal sealed class SessionCommandHandler : IActionHandler<SessionCommandAction>

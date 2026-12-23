@@ -1,0 +1,31 @@
+apiVersion: veyra/v1
+kind: QuestionSet
+metadata:
+  id: veyra.core/service-left-behind/questions
+  scenario: veyra.core/service-left-behind
+spec:
+  scoring: { pointsDefault: 10, hintCostDefault: 2 }
+  questions:
+    - id: q-service-name
+      prompt: What is the name of the service that was added?
+      answer: { type: text, ref: serviceName }
+      hints:
+        - { level: 1, text: The System log records every new service with event ID 7045. }
+    - id: q-compromised-account
+      prompt: Which account was signed in when the service was installed?
+      answer: { type: account, ref: compromisedAccount, accept: [samAccountName, downLevelLogonName, userPrincipalName] }
+    - id: q-operator-address
+      prompt: From which external IP address did that session come?
+      answer: { type: ipAddress, ref: operatorAddress }
+      hints:
+        - { level: 1, text: Look for the successful logon type 10 shortly before the service appeared. }
+    - id: q-purpose
+      prompt: Why would an intruder add a service that starts with Windows?
+      answer:
+        type: singleChoice
+        ref: purpose
+        options:
+          - { id: a, text: To hide the logon from the Security log }
+          - { id: b, text: "So their program runs again after a restart, without signing in" }
+          - { id: c, text: To guess other users' passwords faster }
+          - { id: d, text: To open the remote desktop port }

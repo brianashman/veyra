@@ -270,7 +270,7 @@ internal sealed class WindowsSystemSensor : WindowsChannelSensor, ISensor
                 Emit(observation, context, WindowsProviders.KernelGeneral, 1, 4, 0x8000000000000000UL, Fields("NewTime", e.Detail1, "OldTime", e.Detail2));
                 break;
             case SystemEventKind.ServiceInstalled:
-                Emit(observation, context, WindowsProviders.ServiceControlManager, 7045, 4, 0x8080000000000000UL, Fields("ServiceName", e.Detail1, "ImagePath", e.Detail2, "ServiceType", "user mode service", "StartType", "demand start", "AccountName", "LocalSystem"));
+                Emit(observation, context, WindowsProviders.ServiceControlManager, 7045, 4, 0x8080000000000000UL, Fields("ServiceName", e.Detail1, "ImagePath", e.Detail2, "ServiceType", "user mode service", "StartType", "auto start", "AccountName", "LocalSystem"));
                 break;
         }
     }

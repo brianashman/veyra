@@ -1,0 +1,19 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/service-left-behind/answer-key
+  scenario: veyra.core/service-left-behind
+spec:
+  answers:
+    serviceName: { value: "{{ steps.persistence.outputs.serviceName }}" }
+    compromisedAccount: { account: "binding:victim" }
+    operatorAddress: { value: "{{ bindings.attacker.address }}" }
+    purpose:
+      choice: b
+      evidence: { expectation: e-service-installed, select: first }
+      explanation: "The service is set to start with Windows, so {{ steps.persistence.outputs.imagePath }} comes back after every restart."
+  timeline:
+    include: [initial-access, discovery, persistence]
+    granularity: step
+  instructorNotes: >-
+    Removing the service is not enough on its own: the password that let them in has to be changed and the port closed.
