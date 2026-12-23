@@ -181,10 +181,11 @@ public static partial class CheckCatalog
             case "health_records_ok":
                 return new($"systemctl reset-failed {Unit()}; {EmptyHealthLog}; sudo systemctl start {Unit()}; sudo cat {ProjectNames.HealthLog}",
                     o => HealthLines(o).Any(l => Ok().IsMatch(l)));
-            // With the page stopped the job has to write something, and not claim success. The page is started again after.
+            // With the page stopped the job has to write something, and not claim success. The page is started again after, with a moment to
+            // open its port before the next check asks it.
             case "health_records_failure":
                 return new($"systemctl stop {ProjectNames.Units[0]}; {EmptyHealthLog}; sudo systemctl reset-failed {Unit()}; sudo systemctl start {Unit()}; "
-                    + $"sudo cat {ProjectNames.HealthLog}; sudo systemctl start {ProjectNames.Units[0]}",
+                    + $"sudo cat {ProjectNames.HealthLog}; sudo systemctl start {ProjectNames.Units[0]}; sleep 2",
                     o => HealthLines(o) is { Length: > 0 } lines && !lines.Any(l => Ok().IsMatch(l)));
             case "timer_unit_often": return new($"systemctl cat {Unit()}.timer", FiresOften);
             case "script_executable": return new($"bash -c '[ -x {ProjectNames.Script(Data())} ]' && echo yes", Yes);
