@@ -138,6 +138,7 @@ invoke, the ATT&CK techniques it can represent, and the artifacts it can produce
 | `adversary.staging.archive` | Creates an archive of selected files with a built-in or catalog archiver | T1560.001 |
 | `adversary.exfiltration.web-upload` | Uploads through the proxy to a synthetic cloud-storage service | T1567.002 |
 | `insider.bulk-share-access` | Off-hours bulk reads from shares the person can access | T1039 |
+| `adversary.persistence.local-account`, `benign.identity.local-account` | Creates a local account with `net user` and adds it to Administrators, in an open session; writes events 4720 and 4732 | T1136.001 |
 | `adversary.persistence.service` | Registers a Windows service with `sc create` in an open session; writes event 7045 | T1543.003 |
 | `adversary.command-and-control.dns-beacon` | Looks up one outside name at a steady interval, seen in DNS records | T1071.004 |
 | `benign.software.service-install` | The same actions by an administrator installing software | — |

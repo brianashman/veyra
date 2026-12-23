@@ -141,6 +141,7 @@ public static class RunGenerator
         registry.Register(new BootHostHandler());
         registry.Register(new SessionCommandHandler(runtime));
         registry.Register(new InstallServiceHandler(runtime));
+        registry.Register(new CreateLocalAdministratorHandler(runtime));
         registry.Register(new BackgroundDnsHandler(runtime));
         registry.Register(new DnsLookupHandler(world, platform.EphemeralPortMin, platform.EphemeralPortMax));
         registry.Register(new InternetProbeHandler(world));

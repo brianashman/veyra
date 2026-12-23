@@ -1,0 +1,19 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/account-left-behind/answer-key
+  scenario: veyra.core/account-left-behind
+spec:
+  answers:
+    newAccountName: { value: "{{ steps.persistence.outputs.userName }}" }
+    compromisedAccount: { account: "binding:victim" }
+    operatorAddress: { value: "{{ bindings.attacker.address }}" }
+    purpose:
+      choice: b
+      evidence: { expectation: e-account-created, select: first }
+      explanation: "{{ steps.persistence.outputs.userName }} has its own password, so changing the stolen one does not lock them out."
+  timeline:
+    include: [initial-access, discovery, persistence]
+    granularity: step
+  instructorNotes: >-
+    Removing the new account is not enough on its own: the password that let them in has to be changed and the port closed.

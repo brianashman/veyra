@@ -49,6 +49,31 @@ internal sealed class WindowsSecuritySensor : WindowsChannelSensor, ISensor
                     "SubjectDomainName", _world.NetBiosDomain,
                     "SubjectLogonId", "0x3e7"));
                 break;
+            // 4720: the account exists.
+            case LocalAdministratorCreated { Grouped: false } made when made.Host == _hostId && _policy.AccountManagement:
+                Emit(observation, context, 4720, 0, 13824, AuditSuccess, Fields(
+                    "TargetUserName", made.AccountName,
+                    "TargetDomainName", _host.Name,
+                    "TargetSid", made.AccountSid,
+                    "SubjectUserSid", made.ActorSid,
+                    "SubjectUserName", made.ActorName,
+                    "SubjectDomainName", _world.NetBiosDomain,
+                    "SubjectLogonId", Hex.Lower(made.ActorLogonId),
+                    "SamAccountName", made.AccountName));
+                break;
+            // 4732: it was added to a local group, here Administrators.
+            case LocalAdministratorCreated { Grouped: true } made when made.Host == _hostId && _policy.AccountManagement:
+                Emit(observation, context, 4732, 0, 13826, AuditSuccess, Fields(
+                    "MemberName", "-",
+                    "MemberSid", made.AccountSid,
+                    "TargetUserName", "Administrators",
+                    "TargetDomainName", "Builtin",
+                    "TargetSid", "S-1-5-32-544",
+                    "SubjectUserSid", made.ActorSid,
+                    "SubjectUserName", made.ActorName,
+                    "SubjectDomainName", _world.NetBiosDomain,
+                    "SubjectLogonId", Hex.Lower(made.ActorLogonId)));
+                break;
             case AccountUnlocked unlocked when unlocked.DomainController == _hostId && _policy.AccountManagement:
                 Emit(observation, context, 4767, 0, 13824, AuditSuccess, Fields(
                     "TargetUserName", unlocked.AccountName,

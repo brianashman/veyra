@@ -524,6 +524,32 @@ internal sealed class InstallServiceHandler : IActionHandler<InstallServiceActio
     }
 }
 
+/// <summary>Someone in a session creates a local account, or (when <c>Grouped</c>) makes it an administrator.</summary>
+internal sealed record CreateLocalAdministratorAction(HostId Host, string Account, string NewName, string Sid, bool Grouped) : ActionRequest
+{
+    public override string Kind => "windows.account.create";
+}
+
+internal sealed class CreateLocalAdministratorHandler : IActionHandler<CreateLocalAdministratorAction>
+{
+    private readonly WindowsRuntime _runtime;
+
+    public CreateLocalAdministratorHandler(WindowsRuntime runtime) => _runtime = runtime;
+
+    public void Handle(CreateLocalAdministratorAction request, ActionContext context)
+    {
+        // Nobody signed in, nobody to have asked.
+        LogonSession? session = _runtime.Host(request.Host).Sessions.Values
+            .Where(s => string.Equals(s.Account.SamAccountName, request.Account, StringComparison.OrdinalIgnoreCase) && s.LogonType is 2 or 10)
+            .OrderBy(s => s.LogonId)
+            .FirstOrDefault();
+        if (session is not null)
+        {
+            context.Emit(new LocalAdministratorCreated(request.Host, request.NewName, request.Sid, session.Account.SamAccountName, session.Account.Sid, session.LogonId, request.Grouped));
+        }
+    }
+}
+
 internal sealed class SessionCommandHandler : IActionHandler<SessionCommandAction>
 {
     private readonly WindowsRuntime _runtime;

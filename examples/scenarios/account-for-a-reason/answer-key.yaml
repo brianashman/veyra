@@ -1,0 +1,19 @@
+apiVersion: veyra/v1
+kind: AnswerKey
+metadata:
+  id: veyra.core/account-for-a-reason/answer-key
+  scenario: veyra.core/account-for-a-reason
+spec:
+  answers:
+    newAccountName: { value: "{{ steps.install.outputs.userName }}" }
+    administrator: { account: "binding:admin" }
+    sourceHost: { value: "{{ bindings.source.name }}" }
+    verdict:
+      choice: n
+      evidence: { expectation: e-internal-logon, select: first }
+      explanation: "The session came from {{ bindings.source.name }}, the administrator's own workstation, in working hours, so this is the administrator's own work."
+  timeline:
+    include: [session, discovery, install]
+    granularity: step
+  instructorNotes: >-
+    A new administrator account alone is not an incident. Who created it, from where and why decide it.

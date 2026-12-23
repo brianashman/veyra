@@ -1,0 +1,145 @@
+apiVersion: veyra/v1
+kind: Scenario
+metadata:
+  id: veyra.core/account-left-behind
+  version: 1.0.0
+  title: A new administrator on the remote desktop server
+  summary: >-
+    An external actor with an administrator's password signs in over an exposed remote desktop port at night, looks
+    around, and creates an administrator account of their own.
+  tags: [initial-access, discovery, persistence, windows, active-directory]
+spec:
+  family: password-spraying
+  benignTwin: veyra.core/admin-discovery-troubleshooting
+  difficulty:
+    base: 2
+    factors: [noise, sensorPosture, windowLength]
+  objectives:
+    - Identify the compromised account and the external address it was used from.
+    - Find what was left behind so that the intruder can come back, and name it.
+  narrative:
+    briefing: >-
+      A monthly review found a local administrator account on the remote desktop server that nobody remembers creating.
+      Work out when it appeared, who created it and how they got in.
+    background: >-
+      The remote desktop port is forwarded to the office server. An external actor who has the IT administrator's
+      password signs in between 01:00 and 04:00 local time, runs a few discovery commands, creates a local
+      administrator account, and disconnects.
+  attack:
+    version: "18"
+  compatibility:
+    blueprints: [veyra.core/small-business]
+    sensorPostures:
+      supported: [windows-default, baseline-recommended, verbose-lab]
+      recommended: baseline-recommended
+  bindings:
+    target:
+      select: host
+      where: { roles: { contains: RemoteDesktopHost } }
+      pick: { count: 1 }
+    victim:
+      select: account
+      where:
+        kind: User
+        enabled: true
+        administrator: true
+        owner: { exists: true }
+        entitlements: { contains: { userRight: SeRemoteInteractiveLogonRight, on: "binding:target" } }
+      pick: { count: 1 }
+    attacker:
+      external:
+        kind: adversary
+        infrastructure: { addressFrom: synthetic-internet, hosting: vps, addresses: 1 }
+        clientProfile: rdp-spray-tool-a
+  worldModifications:
+    - id: m-expose-rdp
+      when: { before: warmUp, effectiveFrom: { anchor: window.start, offset: "-P240D" } }
+      change:
+        natPortForward:
+          device: { edgeOf: "binding:target" }
+          externalPort: 3389
+          internal: { host: "binding:target", port: 3389 }
+          createdBy: { externalParty: it-contractor }
+      misconfiguration: net.rdp-exposed-to-internet
+  timeline:
+    - id: initial-access
+      activity: adversary.remote-session.rdp
+      actor: "binding:attacker"
+      at: { day: 1, local: { between: ["01:00", "04:00"] } }
+      with:
+        target: "binding:target"
+        credential: "binding:victim"
+        sessionLength: { dist: lognormal, median: PT25M, sigma: 0.5 }
+      attack: [T1133, T1078.002, T1021.001]
+    - id: discovery
+      activity: adversary.discovery.commands
+      actor: "binding:attacker"
+      at:
+        after: "step:initial-access"
+        delay: { dist: lognormal, median: PT50S, sigma: 0.4 }
+      within: "step:initial-access"
+      with:
+        target: "binding:target"
+        account: "binding:victim"
+        shell: cmd
+        commands:
+          - { tool: whoami, args: "/all" }
+          - { tool: quser }
+          - { tool: net, args: "user /domain" }
+          - { tool: net, args: "group \"Domain Admins\" /domain" }
+          - { tool: nltest, args: "/dclist:" }
+          - { tool: ipconfig, args: "/all" }
+        thinkTime: { dist: lognormal, median: PT12S, sigma: 0.7 }
+      attack: [T1033, T1087.002, T1069.002, T1018, T1016]
+    - id: persistence
+      activity: adversary.persistence.local-account
+      actor: "binding:attacker"
+      at:
+        after: "step:discovery"
+        delay: { dist: uniform, min: PT20S, max: PT60S }
+      within: "step:initial-access"
+      with:
+        target: "binding:target"
+        account: "binding:victim"
+        userName: svc_backup
+      attack: [T1136.001]
+  expectations:
+    - id: e-remote-logon
+      step: initial-access
+      source: windows.security
+      host: "binding:target"
+      match: { eventId: 4624, fields: { LogonType: "10", IpAddress: "{{ bindings.attacker.address }}" } }
+      count: { eq: 1 }
+      required: true
+    - id: e-rdp-session
+      step: initial-access
+      source: windows.terminalservices
+      host: "binding:target"
+      match: { eventId: 21 }
+      count: { eq: 1 }
+    - id: e-discovery-processes
+      step: discovery
+      source: windows.sysmon
+      host: "binding:target"
+      match: { eventId: 1, fields: { OriginalFileName: { in: [whoami.exe, quser.exe, net.exe, net1.exe, nltestrk.exe, ipconfig.exe] } } }
+      count: { gte: 6 }
+    - id: e-account-created
+      step: persistence
+      source: windows.security
+      host: "binding:target"
+      match: { eventId: 4720 }
+      count: { eq: 1 }
+      required: true
+  detections:
+    - id: d-discovery-burst
+      title: Several discovery utilities started from one session within minutes
+      techniques: [T1033, T1087.002, T1069.002]
+      sources: [windows.sysmon, windows.security]
+      match: { processStart: { originalFileName: { in: [whoami.exe, net.exe, nltestrk.exe, quser.exe, ipconfig.exe] } } }
+      aggregate: { groupBy: [host, logonSession], window: PT10M, count: { gte: 3 } }
+      expect: { hits: { gte: 1 } }
+  tests:
+    - blueprint: veyra.core/small-business
+      seeds: [101, 202]
+      window: P7D
+      postures: [windows-default, baseline-recommended, verbose-lab]
