@@ -19,4 +19,8 @@ before the change. On: every built-in scenario still passes its own checks over 
 the same files twice; a lunch hour is quieter than the hour before; a sign-in on another machine occurs. A sample
 day is also read by hand.
 
+**Checked (2026-12-23).** Event files with it off matched byte for byte for all three scenarios; 452 tests passed; over
+18 runs about three people per run signed in on a second computer, and workstation DNS lookups dipped by about a third
+over the lunch hours.
+
 **Not included.** Screen lock and unlock events (they need new event types), meetings, holidays per person.
