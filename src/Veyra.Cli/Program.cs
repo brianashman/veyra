@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.CommandLine;
 using System.Linq;
 using Veyra.Cli.Commands;
@@ -25,7 +26,7 @@ internal static class Program
                 Console.Error.WriteLine("error VY2000: " + Readable(error.Message));
             }
 
-            if (Suggest(args) is { } suggestion)
+            if (Suggest(args, root.Subcommands.Select(c => c.Name)) is { } suggestion)
             {
                 Console.Error.WriteLine("help: " + suggestion);
             }
@@ -51,9 +52,15 @@ internal static class Program
         return $"{message[..at]}. It needs {kind}.";
     }
 
-    /// <summary>The likely slip behind a parse error: a scenario named without its option.</summary>
-    internal static string? Suggest(string[] args)
+    /// <summary>The likely slip behind a parse error: a misspelled command, or a scenario named without its option.</summary>
+    internal static string? Suggest(string[] args, IEnumerable<string>? commands = null)
     {
+        if (commands?.ToArray() is { } known && args.Length > 0 && !args[0].StartsWith('-') && !known.Contains(args[0])
+            && Closest.To(args[0], known) is { } meant)
+        {
+            return $"Did you mean `veyra {meant}`?";
+        }
+
         int named = Array.FindIndex(args, a => ScenarioIds.All.Contains(a));
         return args.Length > 1 && args[0] == "generate" && named > 0 && args[named - 1] != "--scenario"
             ? $"Name the scenario with its option: veyra generate --scenario {args[named]}"

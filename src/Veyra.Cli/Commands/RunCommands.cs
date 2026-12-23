@@ -83,7 +83,8 @@ internal static class RunCommands
             string scenarioId = StripPack(scenarios[0]);
             if (!ScenarioIds.All.Contains(scenarioId))
             {
-                return ctx.Fail(Cmd, ExitCodes.NotFound, "VY2002", "Unknown scenario: " + scenarios[0], "Use `veyra scenario list`.");
+                return ctx.Fail(Cmd, ExitCodes.NotFound, "VY2002", "Unknown scenario: " + scenarios[0],
+                    Closest.To(scenarioId, ScenarioIds.All) is { } near ? $"Did you mean --scenario {near}?" : "The scenarios are: " + string.Join(", ", ScenarioIds.All) + ".");
             }
 
             if (StripPack(result.GetValue(blueprint)!) != RunSpecification.BlueprintId)
