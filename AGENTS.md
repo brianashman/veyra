@@ -1,6 +1,6 @@
 # Veyra: agent guide
 
-Simulates a small company and writes the logs of an incident (.NET 10, C#). Veyra Labs (`../VeyraLabs`) builds against
+Simulates a small company and writes the logs of an incident (.NET 11, C#). Veyra Labs (`../VeyraLabs`) builds against
 it for those logs and for its practice servers. To add something, read this page and **one** recipe.
 
 ## Where things are
@@ -36,7 +36,8 @@ One class: add `--filter-class "*SimulatedLabTests"`. One group: `--filter-trait
 | A Linux fault or check | [linux-fault.md](docs/agents/linux-fault.md) |
 | A Windows Server operation or check | [windows-part.md](docs/agents/windows-part.md) |
 | Another operating system's catalog | [lab-catalog.md](docs/agents/lab-catalog.md) |
-| An investigation scenario | [scenario.md](docs/agents/scenario.md) |
+| An investigation scenario (Windows or Linux) | [scenario.md](docs/agents/scenario.md) |
+| Days of one signal, for rule tuning | `src/Veyra.Application/Detections/`, see `../VeyraLabs/docs/agents/tuning-rule.md` |
 | Something that can happen in a timeline | [activity.md](docs/agents/activity.md) |
 | A CLI command | [cli-command.md](docs/agents/cli-command.md) |
 

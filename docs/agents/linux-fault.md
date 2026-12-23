@@ -5,7 +5,8 @@ All paths are under `src/Veyra.Labs`.
 **An operation** (a way to break the server). Follow `set_report_mode`:
 
 1. `Environments/Families.cs`: a `const` name, its case and argument pattern in `ValidateFamily`, and the root shell
-   script for a real VM in `FamilyScript`. (`Units.cs`, `Network.cs` and `Projects.cs` hold other groups.)
+   script for a real VM in `FamilyScript`. Other groups have their own file with their own `Validate...`, script and probe methods, called from `Catalogs.cs`:
+   `Units.cs`, `Network.cs`, `Projects.cs`, `Storage.cs`, `Access.cs`, `UnitSettings.cs`. A new group copies `Storage.cs`.
 2. `Simulated/SimFamilies.cs`: what it does to the simulated machine.
 3. `Simulated/SimCommands*.cs`: any command a learner needs to see and fix it.
 

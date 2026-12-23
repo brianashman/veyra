@@ -17,3 +17,5 @@ dotnet build src/Veyra.Labs -c Release
 ```
 
 then the Veyra Labs tests. Scripts are unproven until they run on a real VM, which needs the owner's permission.
+
+`Environments/Rocky.cs` (`RockyCatalog`) is the smallest example: it builds on the Linux operations.

@@ -1,10 +1,10 @@
 # Add a Windows Server operation or check
 
-**If `src/Veyra.Labs/Environments/WindowsServer/WindowsParts.cs` exists**, add one file beside it with a `WindowsPart`
-(setup scripts and checks by name), list it in `WindowsParts.All`, and copy `WindowsDns.cs`.
+**Add** one file in `src/Veyra.Labs/Environments/WindowsServer/` with a `WindowsPart` (setup scripts and checks by
+name) and list it in `WindowsParts.All` (`WindowsParts.cs`). A check is PowerShell whose last value says whether it
+holds.
 
-**Otherwise** edit `src/Veyra.Labs/Environments/Windows.cs`: a case in `ToScript` (PowerShell run as administrator,
-every argument limited to a fixed list) and a case in `Probe` (one read-only expression whose value is True when fixed).
+**Copy** `WindowsDns.cs`. The older problems are switch cases in `Environments/Windows.cs`.
 
 Then add the problem in Veyra Labs: `../VeyraLabs/docs/agents/windows-problem.md`.
 
