@@ -90,7 +90,6 @@ You need Git and the [.NET SDK 10.0.405](https://dotnet.microsoft.com/download/d
 ```powershell
 git clone https://github.com/vylera/Veyra.git
 cd Veyra
-git checkout feat/phase-1
 dotnet build Veyra.slnx -c Release
 .\scripts\install.ps1      # current user only, no administrator rights
 ```
