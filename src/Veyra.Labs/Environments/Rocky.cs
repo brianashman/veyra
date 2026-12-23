@@ -157,7 +157,8 @@ public sealed partial class RockyCatalog : ILabCatalog
             // An fstab line or an enabled mount unit, either of which mounts it at boot.
             "rocky_volume_at_boot" => $"{{ {{ findmnt --fstab --noheadings {VolumePath} >/dev/null && ! findmnt --fstab -no OPTIONS {VolumePath} | grep -q noauto; }} "
                 + "|| [ \"$(systemctl is-enabled srv-reports.mount 2>/dev/null)\" = enabled ]; } && findmnt --verify >/dev/null 2>&1",
-            "rocky_reports_intact" => $"echo \"{ReportsHash}  {VolumePath}/quarterly.txt\" | sha256sum -c --status",
+            "rocky_reports_intact" => $"echo \"{ReportsHash}  {VolumePath}/quarterly.txt\" | sha256sum -c --status"
+                + (check.Args.GetValueOrDefault("archive") == "true" ? $" && [ -e {VolumePath}/archive.bin ]" : ""),
             _ => throw new InvalidDataException($"'{check.Type}' is not an approved check."),
         };
         if (script.Contains('\'')) throw new InvalidDataException($"{check.Type} cannot be quoted safely.");
@@ -207,6 +208,8 @@ public sealed partial class RockyCatalog : ILabCatalog
     private const string Web =
         """
         command -v httpd >/dev/null && command -v semanage >/dev/null || { echo 'Run the lab setup script again with internet access: it installs what these problems need.' >&2; exit 1; }
+        # The lab's host-only network has no DNS, and Apache would wait a minute at every start looking up its own name.
+        echo 'ServerName localhost' > /etc/httpd/conf.d/veyra-servername.conf
         systemctl enable --now --quiet firewalld
         firewall-cmd --quiet --permanent --add-service=http
         firewall-cmd --quiet --reload
