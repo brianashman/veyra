@@ -65,10 +65,20 @@ public sealed partial class SimCommands
         var output = new Stream(Sink.Out);
         var error = new Stream(Sink.Error);
         var opened = new List<(string Path, bool Append)>();
+        var assignments = new List<(string Name, string Value)>();
+        // What a $( ) on this command complains of is shown with the command's own complaints.
+        var earlier = _substitutionErrors.Length;
+        var substituted = tokens.Any(t => t.Text.Contains(SubMark) || t.Text.Contains(QuotedSubMark));
         for (var i = 0; i < tokens.Count; i++)
         {
             var token = tokens[i];
-            if (!token.Operator) { args.AddRange(Expand(token.Text, user)); continue; }
+            if (!token.Operator)
+            {
+                if (args.Count == 0 && Assigned(token.Text) is { } variable)
+                    assignments.Add((variable, string.Concat(Expand(token.Text[(variable.Length + 1)..].Replace(SubMark, QuotedSubMark), user))));
+                else args.AddRange(Expand(token.Text, user));
+                continue;
+            }
             var op = token.Text;
             if (op is ">&1" or "2>&2") continue;
             if (op == ">&2") { output = error; continue; }
@@ -100,9 +110,14 @@ public sealed partial class SimCommands
             else if (!append) Write(path, "", user);
             else if (!machine.Files.ContainsKey(Follow(path))) Write(path, "", user, append: true);
 
+        // NAME=value on its own sets a variable; before a command it is only for that command, which none here reads.
+        if (args.Count == 0)
+            foreach (var (name, value) in assignments) _variables[name] = value;
+
         _toTerminal = Interactive && !piped && output.Sink == Sink.Out;
         var result = Guarded(args, stdin, user);
         _toTerminal = false;
+        if (args.Count == 0 && substituted) result = result with { Code = _status };
         var shown = new StringBuilder();
         var complaints = new StringBuilder();
         var files = new Dictionary<string, StringBuilder>(StringComparer.Ordinal);
@@ -115,6 +130,11 @@ public sealed partial class SimCommands
                 if (!files.TryGetValue(to.Path, out var file)) files[to.Path] = file = new StringBuilder();
                 file.Append(text);
             }
+        }
+        if (_substitutions == 0 || substituted)
+        {
+            complaints.Append(_substitutionErrors.ToString(earlier, _substitutionErrors.Length - earlier));
+            _substitutionErrors.Length = earlier;
         }
         Send(error, result.Error);
         Send(output, result.Output);
@@ -146,6 +166,7 @@ public sealed partial class SimCommands
     [
         ("SHELL", "/bin/bash"), ("PWD", Cwd), ("LOGNAME", user), ("HOME", HomeOf(user)), ("LANG", "C.UTF-8"), ("TERM", "xterm-256color"), ("USER", user),
         ("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"),
+        .. _exported.Where(_variables.ContainsKey).Order(StringComparer.Ordinal).Select(n => (n, _variables[n])),
     ];
 
     private string Value(string name, string user) => name switch
@@ -157,7 +178,7 @@ public sealed partial class SimCommands
         "HOSTNAME" => machine.Name,
         "UID" => Id(user).ToString(CultureInfo.InvariantCulture),
         // As in bash, a variable nobody set is empty.
-        _ => Environment(user).FirstOrDefault(v => v.Name == name).Value ?? "",
+        _ => _variables.GetValueOrDefault(name) ?? Environment(user).FirstOrDefault(v => v.Name == name).Value ?? "",
     };
 
     /// <summary>The word as it was typed, for messages.</summary>
@@ -194,6 +215,12 @@ public sealed partial class SimCommands
 
     private List<string> Expand(string word, string user)
     {
+        if (word.Contains(SubMark) || word.Contains(QuotedSubMark))
+        {
+            var filled = Substitute(word, user, split: true);
+            return [.. filled.Split(FieldBreak, StringSplitOptions.RemoveEmptyEntries).SelectMany(part => Expand(part, user))];
+        }
+
         word = Regex.Replace(word, $"{VarMark}([^{VarEnd}]*){VarEnd}", m => Value(m.Groups[1].Value, user))
             .Replace(HomeMark.ToString(), HomeOf(user));
         if (!IsPattern(word)) return [word.Replace(SetMark, '[')];
@@ -450,7 +477,10 @@ public sealed partial class SimCommands
     private string Describe(List<(string Name, string Path)> entries, Func<char, bool> has, bool total)
     {
         // On a terminal ls fills columns down an 80-character screen; into a pipe or a file it writes one name a line.
-        if (!has('l')) return entries.Count == 0 ? "" : has('1') || !_toTerminal ? Join(entries.Select(e => e.Name)) : Columns(entries.Select(e => e.Name).ToList(), 80);
+        // -F marks what each name is: a folder, a link or a program.
+        string Marked((string Name, string Path) e) => !has('F') ? e.Name : e.Name + (machine.Files[e.Path] is { Link: not null } ? "@"
+            : machine.Files[e.Path].IsDirectory ? "/" : (machine.Files[e.Path].Mode & 0b001_001_001) != 0 ? "*" : "");
+        if (!has('l')) return entries.Count == 0 ? "" : has('1') || !_toTerminal ? Join(entries.Select(Marked)) : Columns(entries.Select(Marked).ToList(), 80);
         var text = new StringBuilder();
         var rows = entries.Select(e => (e.Name, e.Path, File: machine.Files[e.Path])).ToList();
         if (total)
@@ -635,7 +665,70 @@ public sealed partial class SimCommands
         })));
     }
 
-    private static readonly string[] ShellBuiltins = ["cd", "echo", "exit", "false", "help", "history", "kill", "printf", "pwd", "test", "true", "type"];
+    private static readonly string[] ShellBuiltins = ["cd", "command", "echo", "exit", "export", "false", "help", "history", "kill", "printf", "pwd", "test", "true", "type", "unset"];
+
+    /// <summary>The permission bits "u+s", "o+w" or "go=r" name, or null when it is not written that way.</summary>
+    private static int? SymbolicBits(string mode)
+    {
+        var total = 0;
+        foreach (var clause in mode.Split(','))
+        {
+            var match = SymbolicMode().Match(clause);
+            if (!match.Success || match.Groups[2].Value == "-") return null;
+            var who = match.Groups[1].Value is "" or "a" ? "ugo" : match.Groups[1].Value;
+            foreach (var what in match.Groups[3].Value)
+                foreach (var whose in who)
+                    total |= (what, whose) switch
+                    {
+                        ('s', 'u') => 0x800, ('s', 'g') => 0x400, ('t', _) => 0x200, ('s', _) => 0,
+                        _ => (what == 'r' ? 4 : what == 'w' ? 2 : what == 'x' ? 1 : 0) << (whose == 'u' ? 6 : whose == 'g' ? 3 : 0),
+                    };
+        }
+        return total;
+    }
+
+    /// <summary>"command -v": where each name is, and nothing for one that is not there.</summary>
+    private Result CommandV(List<string> names, string user, bool wordy)
+    {
+        var output = new StringBuilder();
+        var found = false;
+        foreach (var name in names)
+        {
+            var at = ShellBuiltins.Contains(name) ? name : Program(name, user);
+            if (at is null) continue;
+            found = true;
+            output.Append(!wordy ? at : at == name ? $"{name} is a shell builtin" : $"{name} is {at}").Append('\n');
+        }
+        return new Result(output.ToString(), found ? 0 : 1);
+    }
+
+    /// <summary>With -v, rm, mkdir, cp and mv say what they did.</summary>
+    private Result Told(string command, List<string> flags, List<string> operands, Func<Result> act)
+    {
+        var verbose = flags.Any(f => f == "--verbose" || (!f.StartsWith("--", StringComparison.Ordinal) && f.Contains('v')));
+        if (!verbose) return act();
+        // What is there now is what a folder removal or creation is told against.
+        var before = machine.Files.ToDictionary(f => f.Key, f => f.Value.IsDirectory, StringComparer.Ordinal);
+        var targets = operands.Count > 1 ? operands[^1] : "";
+        var into = targets.Length > 0 && machine.Files.TryGetValue(Full(targets), out var there) && there.IsDirectory;
+        var result = act();
+        var lines = new StringBuilder();
+        string Named(string path, string given) => given.StartsWith('/') ? path : given.TrimEnd('/') + path[Full(given).Length..];
+        if (command is "rm")
+            foreach (var given in operands)
+                foreach (var path in before.Keys.Where(p => p == Full(given) || p.StartsWith(Full(given) + "/", StringComparison.Ordinal))
+                    .Where(p => !machine.Files.ContainsKey(p)).OrderDescending(StringComparer.Ordinal))
+                    lines.Append(before[path] ? "removed directory " : "removed ").Append('\'').Append(Named(path, given)).Append("'\n");
+        else if (command is "mkdir")
+            foreach (var path in machine.Files.Keys.Where(p => !before.ContainsKey(p)).Order(StringComparer.Ordinal))
+                lines.Append("mkdir: created directory '").Append(operands.Select(o => (Given: o, Full: Full(o))).Where(o => o.Full == path || o.Full.StartsWith(path + "/", StringComparison.Ordinal))
+                    .Select(o => o.Given[..Math.Max(0, o.Given.Length - (o.Full.Length - path.Length))]).FirstOrDefault() ?? path).Append("'\n");
+        else if (result.Code == 0)
+            foreach (var source in operands.SkipLast(1))
+                lines.Append(command == "mv" ? "renamed '" : "'").Append(source).Append("' -> '")
+                    .Append(into ? targets.TrimEnd('/') + "/" + LastPart(source) : targets).Append("'\n");
+        return result with { Output = lines + result.Output };
+    }
 
     private Result TypeOf(List<string> args, string user)
     {

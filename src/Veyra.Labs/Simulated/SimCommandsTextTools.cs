@@ -920,6 +920,8 @@ public sealed partial class SimCommands
                 {
                     var kind = value.Length > 0 && value[0] is '-' or '/' ? value[0] : ' ';
                     var digits = kind == ' ' ? value : value[1..];
+                    // "-o+w" and its like name the bits by letter.
+                    if (SymbolicBits(digits) is { } named) digits = Convert.ToString(named, 8);
                     if (!Regex.IsMatch(digits, @"\A[0-7]{1,4}\z")) { problem ??= $"find: invalid mode ‘{value}’"; return null; }
                     var mode = SimMachine.Octal(digits);
                     return f => kind == '-' ? (f.File.Mode & mode) == mode : kind == '/' ? mode == 0 || (f.File.Mode & mode) != 0 : (f.File.Mode & 0xFFF) == mode;

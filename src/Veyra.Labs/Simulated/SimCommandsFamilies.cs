@@ -40,6 +40,7 @@ public sealed partial class SimCommands
         if (args is ["-S", var target])
         {
             if (!machine.UserExists(target)) return Fail($"passwd: user '{target}' does not exist", 1);
+            if (user != "root" && user != target) return Fail($"passwd: You may not view or modify password information for {target}.");
             bool locked = machine.LockedUsers.GetValueOrDefault(target);
             return new Result($"{target} {(locked ? "L" : "P")} 2026-01-01 0 99999 7 -1\n");
         }

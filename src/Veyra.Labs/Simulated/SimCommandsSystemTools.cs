@@ -389,6 +389,7 @@ public sealed partial class SimCommands
     private Result Ps(List<string> args, string user)
     {
         bool all = false, bsd = false, full = false, headers = true, anyTty = false;
+        bool? bare = null;
         string? sort = null;
         List<string>? columns = null;
         List<string>? users = null, pids = null, names = null;
@@ -429,6 +430,8 @@ public sealed partial class SimCommands
                     if (list is null) return Fail("error: improper format list");
                     columns ??= [];
                     columns.AddRange(list.Split(',').Select(c => c.Split('=')[0]));
+                    // "comm=" gives a column an empty heading, and no heading line is printed when all are empty.
+                    bare = (bare ?? true) && list.Split(',').All(c => c.EndsWith('='));
                     break;
                 default:
                     return Fail($"error: unsupported SysV option\n\nUsage:\n ps [options]\n\n Try 'ps --help <simple|list|output|threads|misc|all>'\n  or 'ps --help <s|l|o|t|m|a>'\n for additional help text.\n\nFor more details see ps(1).");
@@ -504,7 +507,7 @@ public sealed partial class SimCommands
             }
             text.Append(line.ToString().TrimEnd()).Append('\n');
         }
-        if (headers) Line(columns.Select(Title).ToList());
+        if (headers && bare != true) Line(columns.Select(Title).ToList());
         foreach (var row in table) Line(row);
         return new Result(text.ToString(), rows.Count == 0 && selected ? 1 : 0);
     }
@@ -546,12 +549,7 @@ public sealed partial class SimCommands
 
     private Result Environ(string command, List<string> args, string user)
     {
-        var home = user == "root" ? "/root" : $"/home/{user}";
-        (string Name, string Value)[] variables =
-        [
-            ("SHELL", "/bin/bash"), ("PWD", Cwd), ("LOGNAME", user), ("HOME", home), ("LANG", "C.UTF-8"), ("TERM", "xterm-256color"), ("USER", user),
-            ("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"),
-        ];
+        var variables = Environment(user);
         if (args.Count == 0) return new Result(Join(variables.Select(v => $"{v.Name}={v.Value}")));
         if (command == "env") return Fail("env: the simulated server only lists the environment");
         var values = args.Select(a => variables.FirstOrDefault(v => v.Name == a).Value).ToList();

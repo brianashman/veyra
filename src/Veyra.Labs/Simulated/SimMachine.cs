@@ -77,9 +77,10 @@ public sealed partial class SimMachine
     public SimMachine(TimeProvider? clock = null)
     {
         Clock = clock ?? TimeProvider.System;
-        foreach (var dir in new[] { "/", "/etc", "/etc/systemd", "/etc/systemd/system", "/opt", "/home", "/var", "/var/log", "/var/backups", "/srv", "/usr", "/usr/local", "/usr/local/bin", "/tmp" })
+        foreach (var dir in new[] { "/", "/etc", "/etc/systemd", "/etc/systemd/system", "/opt", "/home", "/var", "/var/log", "/var/backups", "/srv", "/usr", "/usr/local", "/usr/local/bin", "/tmp", "/root" })
             Files[dir] = new SimFile { IsDirectory = true, Mode = Octal("755"), Modified = Now };
         Files["/tmp"].Mode = Octal("777");
+        Files["/root"].Mode = Octal("700");
         Files[$"/home/{Learner}"] = new SimFile { IsDirectory = true, Owner = Learner, Group = Learner, Mode = Octal("750"), Modified = Now };
         Put("/etc/hostname", HostName + "\n");
         Put("/etc/hosts", $"127.0.0.1 localhost\n127.0.1.1 {HostName}\n");

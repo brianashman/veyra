@@ -15,7 +15,7 @@ public sealed partial class SimCommands
         var m = args.IndexOf("-m");
         if (m >= 0 && m + 1 < args.Count)
         {
-            if (!OctalMode().IsMatch(args[m + 1])) return Fail($"mkdir: invalid mode '{args[m + 1]}'");
+            if (!OctalMode().IsMatch(args[m + 1])) return Fail($"mkdir: invalid mode ‘{args[m + 1]}’");
             mode = SimMachine.Octal(args[m + 1]) & 0xFFF;
             args.RemoveRange(m, 2);
         }
@@ -26,16 +26,16 @@ public sealed partial class SimCommands
             if (machine.Files.TryGetValue(path, out var existing))
             {
                 if (parents && existing.IsDirectory) continue;
-                return Fail($"mkdir: cannot create directory '{name}': File exists");
+                return Fail($"mkdir: cannot create directory ‘{name}’: File exists");
             }
             var missing = new Stack<string>();
             for (var at = path; !machine.Files.ContainsKey(at); at = Parent(at)) missing.Push(at);
-            if (!parents && missing.Count > 1) return Fail($"mkdir: cannot create directory '{name}': No such file or directory");
+            if (!parents && missing.Count > 1) return Fail($"mkdir: cannot create directory ‘{name}’: No such file or directory");
             while (missing.TryPop(out var next))
             {
                 var above = machine.Files[Parent(next)];
                 if (!above.IsDirectory || !Reachable(next, user) || !machine.Allows(above, user, 2))
-                    return Fail($"mkdir: cannot create directory '{name}': Permission denied");
+                    return Fail($"mkdir: cannot create directory ‘{name}’: Permission denied");
                 var inherits = above.Mode & SimMachine.SetGroupId;
                 machine.Files[next] = new SimFile
                 {

@@ -13,6 +13,7 @@ public sealed partial class SimCommands(SimMachine machine)
         "cmp", "cp", "groupadd", "help", "history", "hostname", "id", "journalctl", "ls", "mkdir", "nano", "nft", "passwd", "ping", "printf", "pwd", "rm", "sed",
         "sha256sum", "stat", "sudo", "systemctl", "tail", "tee", "test", "touch", "useradd", "adduser", "deluser", "chsh", "visudo", "usermod", "whoami",
         "basename", "dirname", "false", "file", "less", "ln", "more", "mv", "readlink", "rmdir", "true", "type",
+        "command", "diff", "export", "sleep", "unset", "xargs",
     ];
 
     /// <summary>Every command the simulated shell knows, in order, for help and tab completion.</summary>
@@ -218,12 +219,27 @@ public sealed partial class SimCommands(SimMachine machine)
             case "whoami": return new Result(user + "\n");
             case "id":
                 var who = operands.FirstOrDefault() ?? user;
-                if (!machine.UserExists(who)) return Fail($"id: '{who}': no such user");
-                if (flags.Contains("-nG")) return new Result(string.Join(' ', machine.GroupsOf(who)) + "\n");
+                if (!machine.UserExists(who)) return Fail($"id: ‘{who}’: no such user");
+                if (flags.Contains("-nG") || flags.Contains("-Gn")) return new Result(string.Join(' ', machine.GroupsOf(who)) + "\n");
+                if (flags.Contains("-G")) return new Result(string.Join(' ', machine.GroupsOf(who).Select(Id)) + "\n");
+                if (flags.Contains("-u") || flags.Contains("-g")) return new Result($"{Id(who)}\n");
+                if (flags.Contains("-un") || flags.Contains("-gn")) return new Result($"{who}\n");
                 return new Result($"uid={Id(who)}({who}) gid={Id(who)}({who}) groups={string.Join(',', machine.GroupsOf(who).Select(g => $"{Id(g)}({g})"))}\n");
             case "groups":
                 var member = operands.FirstOrDefault() ?? user;
-                return machine.UserExists(member) ? new Result(string.Join(' ', machine.GroupsOf(member)) + "\n") : Fail($"groups: '{member}': no such user");
+                if (!machine.UserExists(member)) return Fail($"groups: ‘{member}’: no such user");
+                // Asked about a name, groups says whose they are.
+                return new Result((operands.Count > 0 ? $"{member} : " : "") + string.Join(' ', machine.GroupsOf(member)) + "\n");
+            case "export": return Export(rest);
+            case "diff": return Diff(rest, stdin, user);
+            case "xargs": return Xargs(rest, stdin, user);
+            case "unset": return Unset(rest);
+            case "command" when rest is ["-v" or "-V", .. var asked]: return CommandV(asked, user, rest[0] == "-V");
+            case "command": return rest.Count == 0 ? new Result("") : Execute(rest, stdin, user);
+            case "sleep":
+                if (rest.Count == 0) return Missing("sleep", "missing operand");
+                // Nothing here takes time, so there is nothing to wait for.
+                return rest.FirstOrDefault(a => !SleepTime().IsMatch(a)) is { } odd ? Missing("sleep", $"invalid time interval ‘{odd}’") : new Result("");
             case "usermod" or "gpasswd": return Membership(command, rest, user);
             case "chsh": return Chsh(rest, user);
             case "adduser": return AddUser(rest, user);
@@ -237,11 +253,11 @@ public sealed partial class SimCommands(SimMachine machine)
                 return unread is null ? new SimCommands(machine) { Interactive = false }.RunScript(body ?? "", user) : Fail($"{command}: {file}: {unread}", 127);
             case "cmp": return Compare(operands, flags, user);
             case "touch": return Touch(operands, user);
-            case "rm": return Remove(operands, user, flags.Any(f => f.Contains('f')), flags.Any(f => f.Contains('r') || f.Contains('R')));
+            case "rm": return Told(command, flags, operands, () => Remove(operands, user, flags.Any(f => f.Contains('f')), flags.Any(f => f.Contains('r') || f.Contains('R'))));
             case "find": return Find(rest, user);
             case "truncate": return Truncate(rest, user);
-            case "mkdir": return MakeDirectory(rest, user);
-            case "cp": return Copy(operands, user, flags.Any(f => f is "--recursive" || (!f.StartsWith("--") && (f.Contains('r') || f.Contains('R') || f.Contains('a')))));
+            case "mkdir": return Told(command, flags, operands, () => MakeDirectory([.. rest.Where(a => a is not ("-v" or "--verbose")).Select(a => a is "-pv" or "-vp" ? "-p" : a)], user));
+            case "cp": return Told(command, flags, operands, () => Copy(operands, user, flags.Any(f => f is "--recursive" || (!f.StartsWith("--") && (f.Contains('r') || f.Contains('R') || f.Contains('a'))))));
             case "groupadd": return GroupAdd(rest, user);
             case "useradd": return UserAdd(rest, user);
             case "hostname": return Hostname(rest);
@@ -271,7 +287,7 @@ public sealed partial class SimCommands(SimMachine machine)
             case "nft": return Nft(rest, user);
             case "systemctl": return Systemctl(operands, flags, rest, user);
             case "journalctl": return Journalctl(rest, user);
-            case "mv": return Move(operands, user);
+            case "mv": return Told(command, flags, operands, () => Move(operands, user));
             case "true": return new Result("");
             case "false": return new Result("", 1);
             case "less" or "more": return operands.Count == 0 ? new Result(stdin) : Page(command, operands, user);
@@ -420,41 +436,6 @@ public sealed partial class SimCommands(SimMachine machine)
         return text.ToString();
     }
 
-    private Result Sed(List<string> args, string stdin, string user)
-    {
-        var inPlace = args.Remove("-i");
-        args.Remove("-e");
-        args.Remove("-E");
-        if (args.Count == 0) return Fail("sed: missing script");
-        var script = args[0];
-        var delete = script.Length > 3 && script[0] == '/' && script.EndsWith("/d", StringComparison.Ordinal);
-        if (!delete && (script.Length < 4 || script[0] != 's')) return Fail("sed: only s/old/new/[g] and /pattern/d are supported here");
-        var parts = delete ? [script[1..^2], "", ""] : script[2..].Split(script[1]);
-        if (parts.Length != 3) return Fail("sed: unterminated `s' command");
-        Regex pattern;
-        try { pattern = new Regex(parts[0], RegexOptions.None, TimeSpan.FromMilliseconds(100)); }
-        catch (ArgumentException) { return Fail("sed: invalid regular expression"); }
-        var replacement = SedReplacement(parts[1]);
-        string Edit(string text)
-        {
-            var edited = delete ? Lines(text).Where(l => !pattern.IsMatch(l)) : Lines(text).Select(l => pattern.Replace(l, replacement, parts[2].Contains('g') ? -1 : 1));
-            return Join(edited);
-        }
-
-        var files = args.Skip(1).ToList();
-        if (files.Count == 0) return new Result(Edit(stdin));
-        var output = new StringBuilder();
-        foreach (var name in files)
-        {
-            var path = Full(name);
-            var (content, error) = Read(path, user);
-            if (error is not null) return Fail($"sed: can't read {name}: {error}", 2);
-            if (!inPlace) output.Append(Edit(content!));
-            else if (Write(path, Edit(content!), user) is { } why) return Fail($"sed: couldn't edit {name}: {why}", 4);
-        }
-        return new Result(output.ToString());
-    }
-
     /// <summary>The named files, and with -R everything inside the folders among them.</summary>
     private IEnumerable<(string Name, SimFile? File)> Targets(IEnumerable<string> names, bool recursive)
     {
@@ -475,7 +456,7 @@ public sealed partial class SimCommands(SimMachine machine)
         // A mode such as -x starts with a dash too, so only the real options are taken out.
         var recursive = args.RemoveAll(a => a is "-R" or "--recursive" or "-Rv" or "-vR") > 0;
         args.RemoveAll(a => a is "-v" or "-f" or "--verbose");
-        if (args.Count < 2) return Missing("chmod", args.Count == 0 ? "missing operand" : $"missing operand after '{args[0]}'");
+        if (args.Count < 2) return Missing("chmod", args.Count == 0 ? "missing operand" : $"missing operand after ‘{args[0]}’");
         var spec = args[0];
         foreach (var (name, file) in Targets(args.Skip(1), recursive))
         {
@@ -492,7 +473,7 @@ public sealed partial class SimCommands(SimMachine machine)
             foreach (var clause in spec.Split(','))
             {
                 var match = SymbolicMode().Match(clause);
-                if (!match.Success) return Fail($"chmod: invalid mode: '{spec}'");
+                if (!match.Success) return Fail($"chmod: invalid mode: ‘{spec}’\nTry 'chmod --help' for more information.");
                 var who = match.Groups[1].Value is "" or "a" ? "ugo" : match.Groups[1].Value;
                 // X is execute for folders, and for files that someone may already run.
                 var runs = file.IsDirectory || (mode & 0b001_001_001) != 0;
@@ -528,7 +509,7 @@ public sealed partial class SimCommands(SimMachine machine)
         // "chown name:" gives the file that account's own group too.
         if (command == "chown" && spec.Length > 1 && group == "") group = owner;
         foreach (var id in new[] { owner, group }.Where(v => v != ""))
-            if (!machine.GroupExists(id)) return Fail($"{command}: invalid {(id == group ? "group" : "user")}: '{operands[0]}'");
+            if (!machine.GroupExists(id)) return Fail($"{command}: invalid {(id == group ? "group" : "user")}: ‘{operands[0]}’");
         foreach (var (name, file) in Targets(operands.Skip(1), recursive))
         {
             if (file is null) return Fail($"{command}: cannot access '{name}': No such file or directory");
@@ -771,6 +752,7 @@ public sealed partial class SimCommands(SimMachine machine)
                 for (i++; i < line.Length && line[i] != '"'; i++)
                 {
                     if (line[i] == '\\' && i + 1 < line.Length && line[i + 1] is '"' or '\\' or '$' or '`') word.Append(line[++i]);
+                    else if (line[i] is '$' or '`' && Substitution(line, ref i, quoted: true) is { } command) word.Append(command);
                     else if (line[i] == '$' && Variable(line, ref i) is { } inside) word.Append(inside);
                     else word.Append(line[i]);
                 }
@@ -827,7 +809,8 @@ public sealed partial class SimCommands(SimMachine machine)
             else if (c == '#' && !started) break;
             else
             {
-                if (c == '$' && Variable(line, ref i) is { } mark) word.Append(mark);
+                if (c is '$' or '`' && Substitution(line, ref i, quoted: false) is { } command) word.Append(command);
+                else if (c == '$' && Variable(line, ref i) is { } mark) word.Append(mark);
                 else if (c == '*') word.Append(StarMark);
                 else if (c == '?') word.Append(AnyMark);
                 else if (c == '[') word.Append(SetMark);
@@ -866,6 +849,7 @@ public sealed partial class SimCommands(SimMachine machine)
     private static List<string> Lines(string text) => text.Length == 0 ? [] : (text.EndsWith('\n') ? text[..^1] : text).Split('\n').ToList();
     private static string Join(IEnumerable<string> lines) => string.Concat(lines.Select(l => l + "\n"));
 
+    [GeneratedRegex(@"\A\d+(\.\d+)?[smhd]?\z")] private static partial Regex SleepTime();
     [GeneratedRegex(@"\A[0-7]{3,5}\z")] private static partial Regex OctalMode();
     [GeneratedRegex(@"\A([ugo]*|a)([+\-=])([rwxXs]*)\z")] private static partial Regex SymbolicMode();
 }
