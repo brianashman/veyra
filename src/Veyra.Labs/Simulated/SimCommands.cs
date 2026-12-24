@@ -208,7 +208,9 @@ public sealed partial class SimCommands(SimMachine machine)
             case "rmdir": return RemoveFolder(rest, user);
             default:
                 return TextTools(command, rest, stdin, user) ?? SystemTools(command, rest, stdin, user) ?? NetworkTools(command, rest, stdin, user)
-                    ?? Fail($"{command}: command not found", 127);
+                    ?? (command is "python3" or "python" or "sh" or "bash"
+                        ? Fail($"{command}: the simulated server cannot run programs by hand. Start the service, then read its journal.", 126)
+                        : Fail($"{command}: command not found", 127));
         }
     }
 

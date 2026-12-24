@@ -60,7 +60,7 @@ public sealed partial class SimCommands
             if (SimMachine.WebServerOf(unit) is { } s)
                 list.Add(new(pid++, s.User, "python3", $"/usr/bin/python3 -m http.server --bind {s.Address} --directory {s.Directory} {s.Port}", 0, 18400, name));
         if (machine.Units.GetValueOrDefault(Runaway.Unit) is { Active: true })
-            list.Add(new(1900, "nobody", "sh", $"/bin/sh -c {Runaway.Loop}", 99.3, 1900, Runaway.Unit));
+            list.Add(new(1900, "nobody", "sh", $"/bin/sh -c {Runaway.Loop}", RunawayCpu, 1900, Runaway.Unit));
         if (machine.Units.GetValueOrDefault(Collector.Unit) is { Active: true })
             list.Add(new(2100, "root", "sleep", "sleep infinity", 0, 1100, Collector.Unit));
         list.Add(new(2001, SimMachine.Learner, "bash", "-bash", 0, 5200, Tty: "pts/0"));
@@ -68,6 +68,10 @@ public sealed partial class SimCommands
     }
 
     private bool Busy => machine.Units.GetValueOrDefault(Runaway.Unit) is { Active: true };
+
+    // A CPUQuota= on the unit holds the loop to that share of the processor.
+    private double RunawayCpu => int.TryParse(SimMachine.Setting(machine.Units[Runaway.Unit], "CPUQuota")?.TrimEnd('%'), out var share)
+        ? Math.Min(share, 99.3) : 99.3;
 
     private DateTime LoggedIn => machine.Now.AddMinutes(-17);
 
@@ -132,7 +136,7 @@ public sealed partial class SimCommands
         var text = new StringBuilder()
             .Append($"top - {UptimeLine().TrimStart()}\n")
             .Append($"Tasks: {processes.Count,3} total, {running,3} running, {processes.Count - running,3} sleeping,   0 stopped,   0 zombie\n")
-            .Append(Busy ? "%Cpu(s): 99.3 us,  0.7 sy,  0.0 ni,  0.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st\n"
+            .Append(Busy ? string.Create(CultureInfo.InvariantCulture, $"%Cpu(s): {RunawayCpu,4:0.0} us,  0.7 sy,  0.0 ni, {99.3 - RunawayCpu,4:0.0} id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st\n")
                 : "%Cpu(s):  0.0 us,  0.3 sy,  0.0 ni, 99.7 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st\n")
             .Append("MiB Mem :   1967.0 total,   1000.0 free,    403.0 used,    564.0 buff/cache\n")
             .Append("MiB Swap:   2048.0 total,   2048.0 free,      0.0 used.   1564.0 avail Mem\n\n")

@@ -212,12 +212,6 @@ public sealed partial class SimCommands
     {
         if (!machine.Files.ContainsKey(BackupJob.TimerPath)) return null;
         var verb = operands[0];
-        var next = machine.Files[BackupJob.TimerPath].Content.Contains("*-*-01 ")
-            ? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1) : DateTime.Today.AddDays(1);
-        if (verb == "list-timers")
-            return new Result(machine.TimerActive
-                ? $"NEXT                        UNIT                ACTIVATES\n{next.AddHours(2):ddd yyyy-MM-dd HH:mm:ss}     veyra-backup.timer  veyra-backup.service\n\n1 timers listed.\n"
-                : "0 timers listed.\n");
         if ((verb == "--failed" || verb == "list-units" || flags.Contains("--failed")) && machine.BackupFailed && !machine.Failed)
             return new Result("● veyra-backup.service loaded failed failed Nightly data backup\n");
         var unit = operands.Skip(1).FirstOrDefault(o => o.StartsWith(BackupJob.Name, StringComparison.Ordinal));
@@ -261,7 +255,9 @@ public sealed partial class SimCommands
                     : machine.BackupFailed ? "failed (Result: exit-code)" : "inactive (dead)";
                 var loaded = timer ? $"{path}; {(machine.TimerEnabled ? "enabled" : "disabled")}" : $"{path}; static";
                 var recent = timer ? "" : "\n" + Join(machine.Journal.Where(l => l.Contains(BackupJob.Name)).TakeLast(5));
-                return new Result($"{(timer && machine.TimerActive ? "●" : "○")} {(timer ? unit : BackupJob.Name + ".service")}\n     Loaded: loaded ({loaded})\n     Active: {active}\n{recent}",
+                var mark = timer && machine.TimerActive ? "●" : !timer && machine.BackupFailed ? "×" : "○";
+                var about = timer ? "Run the data backup every night" : "Nightly data backup";
+                return new Result($"{mark} {(timer ? BackupJob.Name + ".timer" : BackupJob.Name + ".service")} - {about}\n     Loaded: loaded ({loaded})\n     Active: {active}\n{recent}",
                     timer && machine.TimerActive ? 0 : 3);
             default: return Fail($"Unknown command verb {verb}.");
         }
