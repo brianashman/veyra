@@ -491,6 +491,9 @@ public sealed partial class SimCommands(SimMachine machine)
     /// <summary>getent group, passwd and hosts: the named entries, or all of them when none is named.</summary>
     private Result Getent(List<string> operands)
     {
+        if (operands is [var other, ..] && other is not ("group" or "passwd" or "hosts" or "services" or "shadow" or "gshadow" or "ahosts" or "ahostsv4"
+            or "ahostsv6" or "aliases" or "ethers" or "initgroups" or "netgroup" or "networks" or "protocols" or "rpc"))
+            return Fail($"Unknown database: {other}\nTry `getent --help' or `getent --usage' for more information.");
         if (operands is not [var database, .. var keys] || database is not ("group" or "passwd" or "hosts"))
             return Fail("usage: getent group [NAME...], getent passwd [USER...], or getent hosts [NAME...]");
         if (database == "hosts" && keys.Count == 0)
@@ -574,7 +577,7 @@ public sealed partial class SimCommands(SimMachine machine)
     private Result LabUnit(List<string> operands, List<string> flags, List<string> args, string user)
     {
         var verb = operands[0];
-        if (verb == "daemon-reload") return user == "root" ? new Result("") : Fail("Failed to reload daemon: Access denied");
+        if (verb == "daemon-reload") return user == "root" ? new Result("") : Fail("Reload daemon failed: Interactive authentication required.");
         var property = args.IndexOf("-p");
         var names = operands.Skip(1).Where(o => property < 0 || o != args[property + 1]).ToList();
         if (names.Count == 0) return Fail("Too few arguments.");
@@ -582,9 +585,10 @@ public sealed partial class SimCommands(SimMachine machine)
         if (name != LabService.Unit || !machine.Files.ContainsKey(LabService.UnitPath))
             return verb switch
             {
-                "is-active" => new Result("inactive\n", 3),
-                "is-enabled" => Fail($"Failed to get unit file state for {names[0]}.service: No such file or directory"),
-                _ => Fail($"Unit {name}.service could not be found.", 4),
+                "is-active" => new Result("inactive\n", 4),
+                "is-enabled" => new Result("not-found\n", 4),
+                "cat" => Fail($"No files found for {WithSuffix(name)}."),
+                _ => Fail($"Unit {WithSuffix(name)} could not be found.", 4),
             };
 
         if (verb is "start" or "stop" or "restart" or "enable" or "disable" && user != "root")

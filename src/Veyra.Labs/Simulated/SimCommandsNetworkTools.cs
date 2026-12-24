@@ -357,7 +357,15 @@ public sealed partial class SimCommands
         }
         if (name is null) return Fail(usage);
         type ??= "A";
-        if (!RecordTypes.Contains(type)) return Fail($";; Warning, ignoring invalid type {type}\n{usage}");
+        if (!RecordTypes.Contains(type))
+        {
+            // Real dig warns about a word that is no record type and asks for the address. A real type it has and
+            // this server lacks is refused instead, so that it is not answered with the wrong records.
+            if (type is "SOA" or "CNAME" or "ANY" or "SRV" or "CAA" or "AXFR" or "DNSKEY" or "DS" or "NAPTR") return Fail($"dig: the simulated server does not have {type} records\n{usage}");
+            var flag = args.IndexOf("-t");
+            var asked = Dig([.. args.Take(flag), .. args.Skip(flag + 2)]);
+            return asked with { Output = $";; Warning, ignoring invalid type {args[flag + 1]}\n" + asked.Output };
+        }
 
         const string banner = "\n; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> ";
         // A server that is not this machine's own resolver gets no answer, as on a lab network with no way out.

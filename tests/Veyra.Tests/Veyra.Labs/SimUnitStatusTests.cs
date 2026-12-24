@@ -32,7 +32,7 @@ public sealed class SimUnitStatusTests
     {
         SimCommands.Result result = new SimCommands(new SimMachine()).Run("systemctl status 4242");
         result.Code.Should().Be(1);
-        result.Error.Should().Be("Failed to get unit for PID 4242: PID 4242 does not belong to any loaded unit.\n");
+        result.Error.Should().Be("Failed to open PID 4242: No such process\n");
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class SimSystemctlTests
     }
 
     [Theory]
-    [InlineData("systemctl frobnicate ssh", "Unknown command verb frobnicate.")]
+    [InlineData("systemctl frobnicate ssh", "Unknown command verb 'frobnicate'.")]
     [InlineData("systemctl --bogus", "unrecognized option '--bogus'")]
     [InlineData("systemctl restart", "Too few arguments.")]
     [InlineData("sudo systemctl stop ssh", "locked out")]

@@ -119,7 +119,7 @@ public sealed partial class SimCommands
     {
         if (operands is not ["status", var given] || !int.TryParse(given, NumberStyles.None, CultureInfo.InvariantCulture, out var pid)) return null;
         if (Processes("root").FirstOrDefault(p => p.Pid == pid) is not { } process)
-            return Fail($"Failed to get unit for PID {pid}: PID {pid} does not belong to any loaded unit.");
+            return Fail($"Failed to open PID {pid}: No such process");
         if (process.Unit is { } unit) return Systemctl(["status", unit], flags, args, user);
         var (name, description) = pid switch
         {
@@ -136,13 +136,27 @@ public sealed partial class SimCommands
         ? $"   Main PID: {main.Pid} ({main.Name})\n     CGroup: /system.slice/{unit}\n             └─{main.Pid} {main.CommandLine}\n"
         : "";
 
+    /// <summary>The unit a name means: a name with no type is a service.</summary>
+    private static string WithSuffix(string name) =>
+        new[] { ".service", ".timer", ".socket", ".target", ".mount", ".path" }.Any(s => name.EndsWith(s, StringComparison.Ordinal)) ? name : name + ".service";
+
+    /// <summary>What "systemctl show" says of a unit that does not exist.</summary>
+    private static string? MissingProperty(string property) => property switch
+    {
+        "MainPID" => "MainPID=0",
+        "LoadState" => "LoadState=not-found",
+        "ActiveState" => "ActiveState=inactive",
+        "SubState" => "SubState=dead",
+        _ => null,
+    };
+
     /// <summary>systemctl for units the learner wrote, or null when the command is about something else.</summary>
     private Result? OwnUnit(List<string> operands, List<string> flags, List<string> args, string user)
     {
         var verb = operands[0];
         if (verb == "daemon-reload")
         {
-            if (user != "root") return Fail("Failed to reload daemon: Access denied");
+            if (user != "root") return Fail("Reload daemon failed: Interactive authentication required.");
             machine.ReloadUnits();
             return new Result("");
         }
@@ -150,15 +164,17 @@ public sealed partial class SimCommands
         var signal = args.FindIndex(a => a is "-s" or "--signal");
         var given = operands.Skip(1).FirstOrDefault(o => (property < 0 || o != args[property + 1]) && (signal < 0 || signal + 1 >= args.Count || o != args[signal + 1]));
         if (given is null) return null;
-        var name = given.EndsWith(".service") || given.EndsWith(".timer") ? given : given + ".service";
+        var name = WithSuffix(given);
         if (!SimMachine.IsOwnUnitName(name)) return null;
         if (!machine.Units.TryGetValue(name, out var unit))
         {
             var written = machine.Files.ContainsKey(SimMachine.UnitFolder + name);
             return verb switch
             {
-                "is-active" => new Result("inactive\n", 3),
-                "is-enabled" => Fail($"Failed to get unit file state for {name}: No such file or directory"),
+                "is-active" => new Result("inactive\n", 4),
+                "is-enabled" => new Result("not-found\n", 4),
+                "cat" => Fail($"No files found for {name}."),
+                "show" when property >= 0 && property + 1 < args.Count => new Result(Join(args[property + 1].Split(',').Select(MissingProperty).OfType<string>())),
                 "kill" => Fail($"Failed to kill unit {name}: Unit {name} not loaded."),
                 "reset-failed" => Fail($"Failed to reset failed state of unit {name}: Unit {name} not loaded."),
                 _ => Fail($"Unit {name} could not be found." + (written ? " Run: systemctl daemon-reload" : ""), 4),

@@ -321,6 +321,9 @@ public sealed partial class SimCommands
         if (path is not null && !machine.Files.ContainsKey(Full(path)))
             return Fail($"lsof: status error on {path}: No such file or directory");
 
+        if (owner is not null && Getent(["passwd", owner]).Code != 0)
+            return Fail($"lsof: can't get UID for {owner}");
+
         // Without sudo, only your own processes can be looked into.
         var visible = Processes(user).Where(p => (user == "root" || p.User == user) && (pid is null || p.Pid == pid)
             && (owner is null || p.User == owner) && (command is null || p.Name.StartsWith(command, StringComparison.Ordinal))).ToList();
@@ -358,7 +361,8 @@ public sealed partial class SimCommands
             rows.Add((p, "3u", s.Address == "::1" ? "IPv6" : "IPv4", "TCP", $"{host}:{service} (LISTEN)", null));
         }
         _ = listen; // every socket modelled here is a listening one
-        if (rows.Count == 0) return new Result("", 1);
+        // +L1 on its own names nothing to search for, so finding nothing is not a failure.
+        if (rows.Count == 0) return new Result("", unlinked && !internet && pid is null && command is null && owner is null && path is null ? 0 : 1);
         if (terse) return new Result(Join(rows.Select(r => $"{r.Owner.Pid}").Distinct()));
         string Row((Process Owner, string Fd, string Type, string Node, string Name, int? Deleted) r)
         {

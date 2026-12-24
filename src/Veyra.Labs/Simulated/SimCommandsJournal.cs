@@ -46,6 +46,7 @@ public sealed partial class SimCommands
         if (text == "now") return now;
         if (text == "today") return now.Date;
         if (text == "yesterday") return now.Date.AddDays(-1);
+        if (text == "tomorrow") return now.Date.AddDays(1);
         var ago = Regex.Match(text, @"\A(?:-(\d+)\s*(\w+)|(\d+)\s*(\w+)\s+ago)\z");
         if (ago.Success)
         {

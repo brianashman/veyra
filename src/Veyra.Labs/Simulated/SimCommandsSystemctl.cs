@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Veyra.Labs.Environments;
 
 namespace Veyra.Labs.Simulated;
@@ -31,7 +32,7 @@ public sealed partial class SimCommands
 
         switch (verb)
         {
-            case "list-units": return ListUnits(failedOnly);
+            case "list-units": return ListUnits(failedOnly, flags, [.. operands.Skip(1)]);
             case "list-unit-files": return ListUnitFiles();
             case "daemon-reexec":
                 return user == "root" ? new Result("") : Fail("Failed to reexecute daemon: Access denied");
@@ -42,7 +43,7 @@ public sealed partial class SimCommands
         if (!UnitVerbs.Contains(verb))
         {
             return verb is "daemon-reload" or "cat" or "show" or "kill" or "set-property" or "reset-failed" or "list-timers"
-                ? OneUnit(operands, flags, args, user) : Fail($"Unknown command verb {verb}.");
+                ? OneUnit(operands, flags, args, user) : Fail($"Unknown command verb '{verb}'.");
         }
         if (operands.Count == 1) return Fail("Too few arguments.");
 
@@ -126,14 +127,26 @@ public sealed partial class SimCommands
         return [.. list.OrderBy(u => u.Name, StringComparer.Ordinal)];
     }
 
-    private Result ListUnits(bool failedOnly)
+    private const string UnitLegend = "\nLegend: LOAD   → Reflects whether the unit definition was properly loaded.\n"
+        + "        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.\n"
+        + "        SUB    → The low-level unit activation state, values depend on unit type.\n";
+
+    private Result ListUnits(bool failedOnly, List<string> flags, List<string> patterns)
     {
-        var units = AllUnits().Where(u => failedOnly ? u.Active == "failed" : u.Active != "inactive").ToList();
+        var all = flags.Contains("--all") || flags.Contains("-a");
+        var wanted = patterns.Select(p => new Regex(@"\A" + Regex.Escape(p).Replace(@"\*", ".*").Replace(@"\?", ".") + @"(\.service)?\z")).ToList();
+        var units = AllUnits().Where(u => failedOnly ? u.Active == "failed" : all || u.Active != "inactive")
+            .Where(u => wanted.Count == 0 || wanted.Any(w => w.IsMatch(u.Name))).ToList();
         var width = units.Select(u => u.Name.Length).Append(4).Max();
         var text = new StringBuilder($"  {"UNIT".PadRight(width)} LOAD   ACTIVE SUB     DESCRIPTION\n");
         foreach (var u in units)
             text.Append($"{(u.Active == "failed" ? "●" : " ")} {u.Name.PadRight(width)} loaded {u.Active,-6} {u.Sub,-7} {u.Description}\n");
-        text.Append($"\n{units.Count} loaded units listed.\n");
+        if (flags.Contains("--no-legend"))
+            return new Result(string.Concat(text.ToString().Split('\n').Skip(1).Where(l => l.Length > 0).Select(l => l + "\n")));
+        if (units.Count > 0) text.Append(UnitLegend);
+        text.Append($"\n{units.Count} loaded units listed.");
+        if (!all) text.Append(" Pass --all to see loaded but inactive units, too.");
+        text.Append("\nTo show all installed unit files use 'systemctl list-unit-files'.\n");
         return new Result(text.ToString());
     }
 
