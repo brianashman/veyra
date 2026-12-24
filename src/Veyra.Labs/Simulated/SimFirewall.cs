@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Veyra.Labs.Environments;
@@ -29,17 +30,73 @@ public sealed partial class SimCommands
     {
         if (user != "root") return Fail("Error: Operation not permitted (you must be root)", 1);
         var line = string.Join(' ', args);
-        if (line is "list ruleset" or "-a list ruleset") return new Result(Listed(machine.Ruleset));
+        if (line == "list ruleset") return new Result(Listed(machine.Ruleset));
+        if (line is "-a list ruleset" or "list ruleset -a" or "--handle list ruleset")
+        {
+            NumberRules();
+            return new Result(Listed(machine.Ruleset, handles: true));
+        }
+        if (args is ["add" or "insert" or "delete", "rule", var family, var table, var chain, .. var rest] && rest.Count > 0)
+            return ChangeRule(args[0], family, table, chain, rest);
         if (line == "flush ruleset") { machine.LoadRules(""); return new Result(""); }
         if (args is ["-f", var path] && machine.Files.TryGetValue(Full(path), out var file)) { machine.LoadRules(file.Content); return new Result(""); }
-        return Fail("The simulated server supports: nft list ruleset, nft flush ruleset, nft -f FILE", 1);
+        return Fail("The simulated server supports: nft [-a] list ruleset, nft flush ruleset, nft -f FILE, nft add|insert|delete rule FAMILY TABLE CHAIN ...", 1);
+    }
+
+    private static bool IsRule(string line) => line.Split('#')[0].Trim() is { Length: > 0 } text && !text.EndsWith('{') && text != "}"
+        && text != "flush ruleset" && !text.StartsWith("type ", StringComparison.Ordinal) && !text.StartsWith("policy ", StringComparison.Ordinal);
+
+    [GeneratedRegex(@"# handle (\d+)\s*\z")] private static partial Regex Handle();
+
+    // A rule keeps its number until it is deleted, so it is written beside the rule as a comment.
+    private void NumberRules()
+    {
+        if (machine.Ruleset.Length == 0) return;
+        var lines = machine.Ruleset.Split('\n');
+        var next = lines.Select(l => Handle().Match(l)).Where(m => m.Success).Select(m => int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).Append(3).Max();
+        for (var i = 0; i < lines.Length; i++)
+            if (IsRule(lines[i]) && !Handle().IsMatch(lines[i])) lines[i] = $"{lines[i].TrimEnd()} # handle {++next}";
+        machine.LoadRules(string.Join('\n', lines));
+    }
+
+    private Result ChangeRule(string verb, string family, string table, string chain, List<string> rest)
+    {
+        const string Missing = "Error: Could not process rule: No such file or directory";
+        NumberRules();
+        var lines = machine.Ruleset.Split('\n').ToList();
+        var (inTable, start, end) = (false, -1, -1);
+        for (var i = 0; i < lines.Count && end < 0; i++)
+        {
+            var text = lines[i].Split('#')[0].Trim();
+            if (text.StartsWith("table ", StringComparison.Ordinal)) inTable = text.TrimEnd('{').Trim() == $"table {family} {table}";
+            else if (inTable && text.TrimEnd('{').Trim() == $"chain {chain}") start = i;
+            else if (start >= 0 && text == "}") end = i;
+        }
+        if (end < 0) return Fail(Missing, 1);
+
+        if (verb == "delete")
+        {
+            if (rest is not ["handle", var number]) return Fail("Error: syntax error, expecting handle", 1);
+            var at = lines.FindIndex(start, end - start, l => Handle().Match(l) is { Success: true } m && m.Groups[1].Value == number);
+            if (at < 0) return Fail(Missing, 1);
+            lines.RemoveAt(at);
+        }
+        else
+        {
+            // "insert" goes before the first rule, "add" after the last.
+            var first = lines.FindIndex(start, end - start, IsRule);
+            lines.Insert(verb == "insert" && first >= 0 ? first : end, "    " + string.Join(' ', rest));
+        }
+        machine.LoadRules(string.Join('\n', lines));
+        NumberRules();
+        return new Result("");
     }
 
     /// <summary>
     /// Rules as "nft list ruleset" prints them: without comments, the flush and blank lines, indented by tabs, with
     /// port names as numbers, the priority by name, the policy always shown and counters with their counts.
     /// </summary>
-    public static string Listed(string rules)
+    public static string Listed(string rules, bool handles = false)
     {
         var output = new StringBuilder();
         var (depth, closed) = (0, -1);
@@ -66,7 +123,8 @@ public sealed partial class SimCommands
             // A chain or table after another one at the same level has an empty line before it.
             if (text != "}" && closed == depth) output.Append('\n');
             closed = text == "}" ? depth : -1;
-            output.Append('\t', depth).Append(text).Append('\n');
+            var handle = handles && IsRule(raw) && Handle().Match(raw) is { Success: true } numbered ? " # handle " + numbered.Groups[1].Value : "";
+            output.Append('\t', depth).Append(text).Append(handle).Append('\n');
             if (text.EndsWith('{')) depth++;
         }
         return output.ToString();

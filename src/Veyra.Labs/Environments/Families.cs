@@ -61,6 +61,7 @@ public static partial class OperationCatalog
     public const string BackupMode = "set_backup_mode";
     public const string InstallLabUser = "install_lab_user";
     public const string FillBackupDisk = "fill_backup_disk";
+    public const string RunBackupJob = "run_backup_job";
     public const string SetUserLocked = "set_user_locked";
     public const string SetUserExpired = "set_user_expired";
     public const string SetUserShell = "set_user_shell";
@@ -105,7 +106,7 @@ public static partial class OperationCatalog
             case BackupMode:
                 Arg(step, "mode", BackupModePattern());
                 break;
-            case FillBackupDisk: break;
+            case FillBackupDisk or RunBackupJob: break;
             case InstallLabUser:
                 Arg(step, "user", LabUserPattern());
                 Arg(step, "group", LabGroupPattern());
@@ -188,6 +189,8 @@ public static partial class OperationCatalog
                 $"dd if=/dev/zero of={BackupJob.Leftover} bs=1M count=2 2>/dev/null || true",
                 // So the job's last run is the failed one the ticket speaks of.
                 $"systemctl start {BackupJob.Name}.service || true"),
+            // So a broken job has a failed run to show, as the one that runs every night would.
+            RunBackupJob => $"systemctl start {BackupJob.Name}.service || true",
             InstallLabUser => string.Join('\n',
                 "set -e",
                 $"getent group {a["group"]} >/dev/null || groupadd {a["group"]}",
@@ -266,6 +269,8 @@ public static partial class CheckCatalog
             // Through systemctl, so a drop-in made with "systemctl edit" counts as much as editing the unit.
             "timer_nightly" => new($"systemctl cat {BackupJob.Name}.timer", o => Regex.IsMatch(o, @"^OnCalendar=(daily|\*-\*-\* \d{1,2}:\d\d(:\d\d)?)[ \t\r]*$", RegexOptions.Multiline)),
             "backup_current" => new($"cmp -s {BackupJob.Source(Data())} {BackupJob.Destination}/{Data()}.csv && echo yes", Yes),
+            // Runs the job first, so a copy made by hand does not count for a job that still saves the wrong thing.
+            "backup_job_current" => new($"bash -c 'systemctl start {BackupJob.Name}.service && cmp -s {BackupJob.Source(Data())} {BackupJob.Destination}/{Data()}.csv' && echo yes", Yes),
             "backup_user" => new($"systemctl show -p User --value {BackupJob.Name}.service", o => o.Trim() == BackupJob.User),
             "backup_not_writable_by_all" => new($"stat -c %a {BackupJob.Destination}", o => Mode(o) is { Length: >= 3 } m && m[^1] is '0' or '1' or '4' or '5'),
             // Expired, not only locked: a locked password still lets an SSH key in.

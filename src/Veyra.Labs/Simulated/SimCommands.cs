@@ -65,6 +65,80 @@ public sealed partial class SimCommands(SimMachine machine)
         _ => $"{command}: the simulated server cannot run this",
     };
 
+    /// <summary>
+    /// A shell script: one command to a line or between semicolons, with "if", "else" and "fi". No variables or loops.
+    /// </summary>
+    internal Result RunScript(string script, string user)
+    {
+        var lines = script.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && l[0] != '#').ToList();
+        var stopOnError = lines.Any(l => l.StartsWith("set -e", StringComparison.Ordinal));
+        if (lines.Any(l => l.Contains('$'))) return Fail("The simulated server cannot run variables or $( ). Write the paths out in full.", 2);
+
+        var output = new StringBuilder();
+        var errors = new StringBuilder();
+        var code = 0;
+        // For each open "if": whether the lines around it run, and whether its condition held.
+        var open = new Stack<(bool Outer, bool Held)>();
+        var active = true;
+        foreach (var statement in lines.SelectMany(Statements))
+        {
+            var text = statement;
+            if (text.StartsWith("if ", StringComparison.Ordinal))
+            {
+                var tried = active ? Run(text[3..], user) : null;
+                output.Append(tried?.Output);
+                errors.Append(tried?.Error);
+                open.Push((active, tried?.Code == 0));
+                continue;
+            }
+            if (text == "then" || text.StartsWith("then ", StringComparison.Ordinal))
+            {
+                if (open.Count == 0) return Fail("sh: syntax error near \"then\"", 2);
+                active = open.Peek() is { Outer: true, Held: true };
+                text = text[4..].Trim();
+            }
+            else if (text == "else" || text.StartsWith("else ", StringComparison.Ordinal))
+            {
+                if (open.Count == 0) return Fail("sh: syntax error near \"else\"", 2);
+                active = open.Peek() is { Outer: true, Held: false };
+                text = text[4..].Trim();
+            }
+            else if (text == "fi")
+            {
+                if (open.Count == 0) return Fail("sh: syntax error near \"fi\"", 2);
+                active = open.Pop().Outer;
+                continue;
+            }
+            if (!active || text.Length == 0 || text.StartsWith("set ", StringComparison.Ordinal)) continue;
+            var result = Run(text, user);
+            output.Append(result.Output);
+            errors.Append(result.Error);
+            code = result.Code;
+            if (code != 0 && stopOnError) break;
+        }
+        return open.Count > 0 && !(stopOnError && code != 0)
+            ? Fail("sh: syntax error: unexpected end of file (missing \"fi\")", 2)
+            : new Result(output.ToString(), code, errors.ToString());
+    }
+
+    // A line split at its semicolons, leaving alone the ones inside quotes.
+    private static IEnumerable<string> Statements(string line)
+    {
+        var from = 0;
+        var quote = '\0';
+        for (var i = 0; i < line.Length; i++)
+        {
+            if (quote != '\0') quote = line[i] == quote ? '\0' : quote;
+            else if (line[i] is '"' or '\'') quote = line[i];
+            else if (line[i] == ';')
+            {
+                yield return line[from..i].Trim();
+                from = i + 1;
+            }
+        }
+        yield return line[from..].Trim();
+    }
+
     private Result Interpret(string line, string user)
     {
             var output = new StringBuilder();
@@ -156,9 +230,11 @@ public sealed partial class SimCommands(SimMachine machine)
             case "deluser": return DelUser(rest, user);
             case "visudo": return Visudo(rest, user);
             case "test" or "[": return Test(rest, user, command);
-            // Only the form the access checks use.
-            case "bash" when rest is ["-c", var inner] && inner.Split(' ', StringSplitOptions.RemoveEmptyEntries) is ["[", var option, var target, "]"]:
-                return Test([option, target], user);
+            case "bash" or "sh" or "/bin/sh" or "/bin/bash" when rest is ["-c", var inner]:
+                return new SimCommands(machine) { Interactive = false }.RunScript(inner, user);
+            case "bash" or "sh" or "/bin/sh" or "/bin/bash" when rest is [var file]:
+                var (body, unread) = Read(Full(file), user);
+                return unread is null ? new SimCommands(machine) { Interactive = false }.RunScript(body ?? "", user) : Fail($"{command}: {file}: {unread}", 127);
             case "cmp": return Compare(operands, flags, user);
             case "touch": return Touch(operands, user);
             case "rm": return Remove(operands, user, flags.Any(f => f.Contains('f')), flags.Any(f => f.Contains('r') || f.Contains('R')));

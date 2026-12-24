@@ -349,6 +349,8 @@ public sealed partial class SimCommands
         var words = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var interpreter = words[0] is "/bin/sh" or "/bin/bash" or "/usr/bin/bash";
         if (interpreter && words.Length < 2) return "Nothing for the shell to run.";
+        if (interpreter && words[1] == "-c") return words.Length < 3 ? "-c: option requires an argument"
+            : RunAs($"sh -c {command[(command.IndexOf(" -c ", StringComparison.Ordinal) + 4)..]}", user);
         if (!interpreter && !words[0].StartsWith('/')) return $"{words[0]}: ExecStart= needs a full path.";
         if (!interpreter && words[0] is "/bin/cp" or "/usr/bin/cp") return RunAs("cp " + string.Join(' ', words.Skip(1)), user);
 
@@ -358,15 +360,8 @@ public sealed partial class SimCommands
             return $"Failed at step EXEC spawning {path}: Permission denied";
         if (!interpreter && !script.Content.StartsWith("#!")) return $"Failed at step EXEC spawning {path}: Exec format error";
 
-        var stopOnError = script.Content.Split('\n').Any(l => l.Trim().StartsWith("set -e"));
-        string? fault = null;
-        foreach (var line in script.Content.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && l[0] != '#' && !l.StartsWith("set ")))
-        {
-            if (line.Contains('$')) return "The simulated server cannot run variables or $( ). Write the paths out in full.";
-            fault = RunAs(line, user);
-            if (fault is not null && stopOnError) break;
-        }
-        return fault;
+        var ran = new SimCommands(machine) { Interactive = false }.RunScript(script.Content, user);
+        return ran.Code == 0 ? null : ran.Error.Length > 0 ? ran.Error.Trim().Split('\n')[^1] : $"{path}: exit status {ran.Code}";
     }
 
     private string? RunAs(string line, string user)
