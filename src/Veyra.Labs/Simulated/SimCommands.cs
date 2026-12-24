@@ -11,7 +11,7 @@ public sealed partial class SimCommands(SimMachine machine)
     [
         "cat", "cd", "find", "truncate", "chage", "chgrp", "chmod", "chown", "clear", "curl", "df", "du", "echo", "exit", "getent", "gpasswd", "grep", "groups", "head",
         "cmp", "cp", "groupadd", "help", "history", "hostname", "id", "journalctl", "ls", "mkdir", "nano", "nft", "passwd", "ping", "printf", "pwd", "rm", "sed",
-        "sha256sum", "stat", "sudo", "systemctl", "tail", "tee", "test", "touch", "useradd", "usermod", "whoami",
+        "sha256sum", "stat", "sudo", "systemctl", "tail", "tee", "test", "touch", "useradd", "adduser", "deluser", "chsh", "visudo", "usermod", "whoami",
         "basename", "dirname", "false", "file", "less", "ln", "more", "mv", "readlink", "rmdir", "true", "type",
     ];
 
@@ -44,6 +44,7 @@ public sealed partial class SimCommands(SimMachine machine)
         {
             try
             {
+                SyncAccountFiles();
                 return Interpret(line, user);
             }
 #pragma warning disable CA1031 // Whatever was typed, the learner gets a message and the next prompt.
@@ -145,11 +146,15 @@ public sealed partial class SimCommands(SimMachine machine)
                 var who = operands.FirstOrDefault() ?? user;
                 if (!machine.UserExists(who)) return Fail($"id: '{who}': no such user");
                 if (flags.Contains("-nG")) return new Result(string.Join(' ', machine.GroupsOf(who)) + "\n");
-                return new Result($"uid={Number(who)}({who}) gid={Number(who)}({who}) groups={string.Join(',', machine.GroupsOf(who).Select(g => $"{Number(g)}({g})"))}\n");
+                return new Result($"uid={Id(who)}({who}) gid={Id(who)}({who}) groups={string.Join(',', machine.GroupsOf(who).Select(g => $"{Id(g)}({g})"))}\n");
             case "groups":
                 var member = operands.FirstOrDefault() ?? user;
                 return machine.UserExists(member) ? new Result(string.Join(' ', machine.GroupsOf(member)) + "\n") : Fail($"groups: '{member}': no such user");
             case "usermod" or "gpasswd": return Membership(command, rest, user);
+            case "chsh": return Chsh(rest, user);
+            case "adduser": return AddUser(rest, user);
+            case "deluser": return DelUser(rest, user);
+            case "visudo": return Visudo(rest, user);
             case "test" or "[": return Test(rest, user, command);
             // Only the form the access checks use.
             case "bash" when rest is ["-c", var inner] && inner.Split(' ', StringSplitOptions.RemoveEmptyEntries) is ["[", var option, var target, "]"]:
@@ -181,7 +186,7 @@ public sealed partial class SimCommands(SimMachine machine)
                 return new Result(stdin);
             case "sed": return Sed(rest, stdin, user);
             case "chmod": return Chmod(rest, user);
-            case "chown" or "chgrp": return Chown(command, operands, user);
+            case "chown" or "chgrp": return Chown(command, operands, user, flags.Any(a => a == "--recursive" || (!a.StartsWith("--", StringComparison.Ordinal) && a.Contains('R'))));
             case "stat": return StatAll(rest, user);
             case "sha256sum": return Sha(operands, user);
             case "getent": return Getent(operands);
@@ -273,6 +278,7 @@ public sealed partial class SimCommands(SimMachine machine)
         lock (machine.Gate)
         {
             path = Follow(path);
+            if (IsAccountFile(path)) return "The simulated server writes this file itself. Change accounts with usermod, passwd, chsh or gpasswd, and keep sudo rules in /etc/sudoers.d";
             if (machine.NoRoom(path, !machine.Files.ContainsKey(path))) return "No space left on device";
             if (machine.Files.TryGetValue(path, out var file))
             {
@@ -371,14 +377,32 @@ public sealed partial class SimCommands(SimMachine machine)
         return new Result(output.ToString());
     }
 
+    /// <summary>The named files, and with -R everything inside the folders among them.</summary>
+    private IEnumerable<(string Name, SimFile? File)> Targets(IEnumerable<string> names, bool recursive)
+    {
+        foreach (var name in names)
+        {
+            var path = Full(name);
+            var file = machine.Files.GetValueOrDefault(path);
+            yield return (name, file);
+            if (!recursive || file is not { IsDirectory: true }) continue;
+            var below = path.TrimEnd('/') + "/";
+            foreach (var key in machine.Files.Keys.Where(k => k.StartsWith(below, StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToList())
+                yield return (key, machine.Files[key]);
+        }
+    }
+
     private Result Chmod(List<string> args, string user)
     {
+        // A mode such as -x starts with a dash too, so only the real options are taken out.
+        var recursive = args.RemoveAll(a => a is "-R" or "--recursive" or "-Rv" or "-vR") > 0;
+        args.RemoveAll(a => a is "-v" or "-f" or "--verbose");
         if (args.Count < 2) return Missing("chmod", args.Count == 0 ? "missing operand" : $"missing operand after '{args[0]}'");
-        foreach (var name in args.Skip(1))
+        var spec = args[0];
+        foreach (var (name, file) in Targets(args.Skip(1), recursive))
         {
-            if (!machine.Files.TryGetValue(Full(name), out var file)) return Fail($"chmod: cannot access '{name}': No such file or directory");
+            if (file is null) return Fail($"chmod: cannot access '{name}': No such file or directory");
             if (user != "root" && file.Owner != user) return Fail($"chmod: changing permissions of '{name}': Operation not permitted");
-            var spec = args[0];
             if (OctalMode().IsMatch(spec))
             {
                 // As GNU chmod does, a directory keeps its set-user-ID and set-group-ID bits unless a fifth digit clears them.
@@ -392,7 +416,9 @@ public sealed partial class SimCommands(SimMachine machine)
                 var match = SymbolicMode().Match(clause);
                 if (!match.Success) return Fail($"chmod: invalid mode: '{spec}'");
                 var who = match.Groups[1].Value is "" or "a" ? "ugo" : match.Groups[1].Value;
-                var bits = match.Groups[3].Value.Sum(c => c == 'r' ? 4 : c == 'w' ? 2 : c == 'x' ? 1 : 0);
+                // X is execute for folders, and for files that someone may already run.
+                var runs = file.IsDirectory || (mode & 0b001_001_001) != 0;
+                var bits = match.Groups[3].Value.Sum(c => c == 'r' ? 4 : c == 'w' ? 2 : c == 'x' || (c == 'X' && runs) ? 1 : 0);
                 if (who.Contains('g'))
                 {
                     var setgid = match.Groups[3].Value.Contains('s');
@@ -415,17 +441,19 @@ public sealed partial class SimCommands(SimMachine machine)
         return new Result("");
     }
 
-    private Result Chown(string command, List<string> operands, string user)
+    private Result Chown(string command, List<string> operands, string user, bool recursive)
     {
         if (operands.Count < 2) return Missing(command, operands.Count == 0 ? "missing operand" : $"missing operand after '{operands[0]}'");
         var spec = operands[0].Split(':', 2);
         var owner = command == "chown" ? spec[0] : "";
         var group = command == "chgrp" ? operands[0] : spec.Length > 1 ? spec[1] : "";
+        // "chown name:" gives the file that account's own group too.
+        if (command == "chown" && spec.Length > 1 && group == "") group = owner;
         foreach (var id in new[] { owner, group }.Where(v => v != ""))
             if (!machine.GroupExists(id)) return Fail($"{command}: invalid {(id == group ? "group" : "user")}: '{operands[0]}'");
-        foreach (var name in operands.Skip(1))
+        foreach (var (name, file) in Targets(operands.Skip(1), recursive))
         {
-            if (!machine.Files.TryGetValue(Full(name), out var file)) return Fail($"{command}: cannot access '{name}': No such file or directory");
+            if (file is null) return Fail($"{command}: cannot access '{name}': No such file or directory");
             if (user != "root") return Fail($"{command}: changing ownership of '{name}': Operation not permitted");
             if (owner != "") file.Owner = owner;
             if (group != "") file.Group = group;
@@ -506,7 +534,7 @@ public sealed partial class SimCommands(SimMachine machine)
             .Concat(machine.Groups.Keys);
         if (database == "group") known = known.Concat(machine.Groups.Values.SelectMany(g => g)).Concat(machine.NamedGroups);
         if (keys.Count == 0)
-            keys = [.. known.Where(n => database == "group" ? machine.GroupExists(n) : machine.UserExists(n)).Distinct().OrderBy(Number).ThenBy(n => n, StringComparer.Ordinal)];
+            keys = [.. known.Where(n => database == "group" ? machine.GroupExists(n) : machine.UserExists(n)).Distinct().OrderBy(Id).ThenBy(n => n, StringComparer.Ordinal)];
 
         var lines = new List<string>();
         var missing = false;
@@ -519,10 +547,10 @@ public sealed partial class SimCommands(SimMachine machine)
             }
             else if (database == "group" ? !machine.GroupExists(key) : !machine.UserExists(key)) missing = true;
             else if (database == "group")
-                lines.Add($"{key}:x:{Number(key)}:{string.Join(',', machine.Groups.Where(g => g.Value.Contains(key)).Select(g => g.Key).Order())}");
+                lines.Add(GroupLine(key));
             else
             {
-                var n = Number(key);
+                var n = Id(key);
                 var shell = machine.UserShells.GetValueOrDefault(key, key == SimMachine.Learner ? "/bin/bash" : "/usr/sbin/nologin");
                 lines.Add($"{key}:x:{n}:{n}::/home/{key}:{shell}");
             }
@@ -766,5 +794,5 @@ public sealed partial class SimCommands(SimMachine machine)
     private static string Join(IEnumerable<string> lines) => string.Concat(lines.Select(l => l + "\n"));
 
     [GeneratedRegex(@"\A[0-7]{3,5}\z")] private static partial Regex OctalMode();
-    [GeneratedRegex(@"\A([ugo]*|a)([+\-=])([rwxs]+)\z")] private static partial Regex SymbolicMode();
+    [GeneratedRegex(@"\A([ugo]*|a)([+\-=])([rwxXs]*)\z")] private static partial Regex SymbolicMode();
 }

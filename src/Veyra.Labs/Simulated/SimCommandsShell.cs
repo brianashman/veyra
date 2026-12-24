@@ -155,7 +155,7 @@ public sealed partial class SimCommands
         "0" => "-bash",
         "#" => "0",
         "HOSTNAME" => machine.Name,
-        "UID" => Number(user).ToString(CultureInfo.InvariantCulture),
+        "UID" => Id(user).ToString(CultureInfo.InvariantCulture),
         // As in bash, a variable nobody set is empty.
         _ => Environment(user).FirstOrDefault(v => v.Name == name).Value ?? "",
     };

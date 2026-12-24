@@ -168,7 +168,7 @@ public sealed partial class SimTerminal : ITerminalSession
         var words = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var sudo = words.Length > 0 && words[0] == "sudo";
         var rest = words.Skip(sudo ? 1 : 0).ToArray();
-        if (rest is ["nano" or "vim" or "vi", var file])
+        if ((rest is ["nano" or "vim" or "vi", _] || (sudo && rest is ["visudo", "-f", _])) && rest[^1] is var file)
         {
             var user = sudo ? "root" : SimMachine.Learner;
             var path = _commands.Full(file);
