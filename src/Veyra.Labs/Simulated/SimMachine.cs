@@ -133,6 +133,12 @@ public sealed partial class SimMachine
 
     public void Apply(StepSpec step)
     {
+        if (step.Op == Environments.RockyCatalog.WrongZone)
+        {
+            Environments.RockyCatalog.Instance.ValidateOperation(step);
+            SetUpRocky(int.Parse(step.Args["port"]));
+            return;
+        }
         OperationCatalog.Validate(step);
         var a = step.Args;
         switch (step.Op)

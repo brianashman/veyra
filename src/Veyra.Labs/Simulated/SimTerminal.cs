@@ -12,7 +12,12 @@ public sealed class SimulatedLab : ILab
     public Action? Changed { get; set; }
 
     public Task<string[]> RunChecksAsync(IReadOnlyList<string> commands, CancellationToken cancel) =>
-        Task.FromResult(commands.Select(c => new SimCommands(Copy()) { Interactive = false }.Run(c, "root").Output).ToArray());
+        Task.FromResult(commands.Select(c => Check(Copy(), c)).ToArray());
+
+    // A Rocky check is a script for a real VM, which the simulated shell cannot run, so the machine is read instead.
+    private static string Check(SimMachine copy, string command) => copy.IsRocky
+        ? copy.RockyHolds(command) ? "ok\n" : ""
+        : new SimCommands(copy) { Interactive = false }.Run(command, "root").Output;
 
     // Checks look at a copy, so that running them leaves no trace for the learner to trip over.
     private SimMachine Copy()
