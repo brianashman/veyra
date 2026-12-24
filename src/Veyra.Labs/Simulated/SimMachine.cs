@@ -64,7 +64,16 @@ public sealed partial class SimMachine
         Put("/etc/os-release", "PRETTY_NAME=\"Ubuntu Server (simulated)\"\nID=ubuntu\n");
     }
 
-    public SimState Export() => new(
+    // Both take the gate: the app saves and resets from its own threads while a terminal may be changing the machine.
+    public SimState Export()
+    {
+        lock (_gate)
+        {
+            return Snapshot();
+        }
+    }
+
+    private SimState Snapshot() => new(
         Files.ToDictionary(f => f.Key, f => new SimFileState(f.Value.Content, f.Value.Owner, f.Value.Group, f.Value.Mode, f.Value.IsDirectory, f.Value.Link, f.Value.Modified)),
         [.. Journal], Enabled, Active, Failed, ListeningPort, _dbHost,
         Groups.ToDictionary(g => g.Key, g => g.Value.ToArray()), TimerEnabled, TimerActive, BackupFailed,
@@ -72,6 +81,14 @@ public sealed partial class SimMachine
         new(LockedUsers), new(ExpiredUsers), new(UserShells), new(AccountExpiry));
 
     public void Import(SimState state)
+    {
+        lock (_gate)
+        {
+            Replace(state);
+        }
+    }
+
+    private void Replace(SimState state)
     {
         Files.Clear();
         foreach (var (path, f) in state.Files)
