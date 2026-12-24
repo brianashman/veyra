@@ -174,10 +174,7 @@ public sealed partial class SimCommands(SimMachine machine)
                 return new Result("Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda2        25G  6.1G   18G  26% /\n"
                     + (machine.Files.ContainsKey(BackupJob.Destination)
                         ? $"tmpfs           2.0M  {(full ? "2.0M     0 100%" : "4.0K  2.0M   1%")} {BackupJob.Destination}\n" : ""));
-            case "du":
-                var folder = Full(operands.LastOrDefault() ?? ".").TrimEnd('/');
-                return new Result(Join(machine.Files.Where(f => !f.Value.IsDirectory && f.Key.StartsWith(folder + "/", StringComparison.Ordinal))
-                    .Select(f => $"{(f.Key == BackupJob.Leftover ? "2.0M" : "4.0K")}\t{f.Key}")));
+            case "du": return Du(rest, user);
             case "cd": return ChangeDirectory(operands.FirstOrDefault() ?? "~", user);
             case "ls": return ListAll(operands, flags, user);
             case "cat": return Cat(rest, stdin, user);
