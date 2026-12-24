@@ -38,7 +38,8 @@ internal static class WindowsDisk
             ["win_disk_space"] = "$d = Get-PSDrive V; $d.Free / ($d.Free + $d.Used) -ge 0.5",
             ["win_disk_orders"] = $"(Get-FileHash 'V:\\Orders\\orders.db').Hash -eq (Get-Content '{WindowsCatalog.DataPath}\\orders.hash')",
             ["win_disk_audit"] = @"(Get-Item 'V:\Audit\audit-2026.log').Length -eq 20971520",
-            ["win_disk_today"] = @"Test-Path ""V:\Logs\app-$((Get-Date).ToString('yyyy-MM-dd')).log""",
+            // The newest dated log, whichever day the problem was set up on.
+            ["win_disk_today"] = @"[bool](Get-ChildItem 'V:\Logs' -Filter 'app-????-??-??.log' | Where-Object LastWriteTime -gt (Get-Date).AddDays(-7))",
             ["win_disk_cleanup_on"] = @"
                 $t = Get-ScheduledTask -TaskName 'Veyra Log Cleanup'
                 $t.State -ne 'Disabled' -and @($t.Triggers | Where-Object Enabled).Count -gt 0",

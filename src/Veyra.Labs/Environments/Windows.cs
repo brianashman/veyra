@@ -105,14 +105,28 @@ public sealed partial class WindowsCatalog : ILabCatalog
             "win_task_daily" =>
                 $"[bool]((Get-ScheduledTask -TaskName '{TaskName}').Triggers | Where-Object {{ $_.Enabled -and $_.CimClass.CimClassName -eq 'MSFT_TaskDailyTrigger' }})",
             "win_task_account" => $"(Get-ScheduledTask -TaskName '{TaskName}').Principal.UserId -in 'LOCAL SERVICE', 'NT AUTHORITY\\LOCAL SERVICE', 'S-1-5-19'",
-            "win_report_written" =>
-                $"(Get-Item '{ReportPath}').LastWriteTimeUtc -gt [datetime]::Parse((Get-Content '{DataPath}\\prepared.txt'), $null, 'RoundtripKind')",
+            "win_report_written" => ReportWritten,
             _ => WindowsParts.Checks.TryGetValue(check.Type, out var other) ? other
                 : throw new InvalidDataException($"'{check.Type}' is not an approved check."),
         };
         // Anything that fails to run (a missing service, user or file) counts as not passing.
         return new($"$ErrorActionPreference = 'Stop'; try {{ [bool]$({expression}) }} catch {{ $false }}", o => o.Trim() == "True");
     }
+
+    /// <summary>
+    /// A report has been written since the problem was set up, and running the task writes it again. A report made by
+    /// hand does not show that the task works.
+    /// </summary>
+    private const string ReportWritten =
+        $$"""
+        $before = (Get-Item '{{ReportPath}}').LastWriteTimeUtc
+        $since = $before -gt {{WindowsParts.Since}}
+        if ($since) {
+            Start-ScheduledTask -TaskName '{{TaskName}}'
+            for ($i = 0; $i -lt 30 -and (Get-Item '{{ReportPath}}').LastWriteTimeUtc -le $before; $i++) { Start-Sleep -Milliseconds 500 }
+        }
+        $since -and ((Get-Item '{{ReportPath}}').LastWriteTimeUtc -gt $before)
+        """;
 
     private static string InGroup(string group) =>
         $"[bool](([ADSI](\"WinNT://./\" + {group} + \",group\")).psbase.Invoke('Members') | Where-Object {{ $_.GetType().InvokeMember('Name', 'GetProperty', $null, $_, $null) -eq '{User}' }})";
