@@ -494,22 +494,44 @@ public sealed partial class SimCommands(SimMachine machine)
 
     // ---- network and services ----------------------------------------------------------------
 
+    /// <summary>getent group, passwd and hosts: the named entries, or all of them when none is named.</summary>
     private Result Getent(List<string> operands)
     {
-        if (operands is ["group", var group])
-            return machine.GroupExists(group)
-                ? new Result($"{group}:x:{Number(group)}:{string.Join(',', machine.Groups.Where(g => g.Value.Contains(group)).Select(g => g.Key).Order())}\n")
-                : new Result("", 2);
-        if (operands is ["passwd", var person])
+        if (operands is not [var database, .. var keys] || database is not ("group" or "passwd" or "hosts"))
+            return Fail("usage: getent group [NAME...], getent passwd [USER...], or getent hosts [NAME...]");
+        if (database == "hosts" && keys.Count == 0)
+            return new Result(Join((machine.Files.GetValueOrDefault("/etc/hosts")?.Content ?? "").Split('\n')
+                .Select(l => l.Split('#')[0].Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+                .Where(w => w.Length > 1).Select(w => $"{w[0],-15} {string.Join(' ', w.Skip(1))}")));
+
+        // Every account and group the machine knows, in the order of their numbers.
+        var known = new[] { "root", SimMachine.Learner, LabService.User, BackupJob.User, "nobody" }
+            .Concat(machine.Groups.Keys);
+        if (database == "group") known = known.Concat(machine.Groups.Values.SelectMany(g => g)).Concat(machine.NamedGroups);
+        if (keys.Count == 0)
+            keys = [.. known.Where(n => database == "group" ? machine.GroupExists(n) : machine.UserExists(n)).Distinct().OrderBy(Number).ThenBy(n => n, StringComparer.Ordinal)];
+
+        var lines = new List<string>();
+        var missing = false;
+        foreach (var key in keys)
         {
-            if (!machine.UserExists(person)) return new Result("", 2);
-            var n = Number(person);
-            var shell = machine.UserShells.GetValueOrDefault(person, person == SimMachine.Learner ? "/bin/bash" : "/usr/sbin/nologin");
-            return new Result($"{person}:x:{n}:{n}::/home/{person}:{shell}\n");
+            if (database == "hosts")
+            {
+                if (machine.Resolve(key) is { } address) lines.Add($"{address,-15} {key}");
+                else missing = true;
+            }
+            else if (database == "group" ? !machine.GroupExists(key) : !machine.UserExists(key)) missing = true;
+            else if (database == "group")
+                lines.Add($"{key}:x:{Number(key)}:{string.Join(',', machine.Groups.Where(g => g.Value.Contains(key)).Select(g => g.Key).Order())}");
+            else
+            {
+                var n = Number(key);
+                var shell = machine.UserShells.GetValueOrDefault(key, key == SimMachine.Learner ? "/bin/bash" : "/usr/sbin/nologin");
+                lines.Add($"{key}:x:{n}:{n}::/home/{key}:{shell}");
+            }
         }
-        if (operands.Count < 2 || operands[0] != "hosts") return Fail("usage: getent hosts NAME, getent group NAME, or getent passwd USER");
-        var address = machine.Resolve(operands[1]);
-        return address is null ? new Result("", 2) : new Result($"{address,-15} {operands[1]}\n");
+        // getent answers 2 when a key was not found.
+        return new Result(Join(lines), missing ? 2 : 0);
     }
 
     private Result Ping(List<string> operands)
