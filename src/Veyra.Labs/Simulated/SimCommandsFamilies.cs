@@ -93,7 +93,7 @@ public sealed partial class SimCommands
             if (day == -2) return Fail($"chage: invalid date '{when}'", 2);
             if (day is { } kept) machine.AccountExpiry[target2] = kept;
             else machine.AccountExpiry.Remove(target2);
-            machine.ExpiredUsers[target2] = day is { } until && DateTime.UnixEpoch.AddDays(until) <= DateTime.UtcNow.Date;
+            machine.ExpiredUsers[target2] = day is { } until && DateTime.UnixEpoch.AddDays(until) <= machine.Clock.GetUtcNow().UtcDateTime.Date;
             return new Result("");
         }
         return Fail("usage: chage -l|-E VALUE USER");
@@ -184,7 +184,7 @@ public sealed partial class SimCommands
             if (machine.Files.TryGetValue(Follow(path), out var existing))
             {
                 if (user != "root" && existing.Owner != user && !machine.Allows(existing, user, 2)) return Fail($"touch: cannot touch '{name}': Permission denied");
-                existing.Modified = DateTime.Now;
+                existing.Modified = machine.Now;
                 continue;
             }
             if (Write(path, "", user) is { } why) return Fail($"touch: cannot touch '{name}': {why}");

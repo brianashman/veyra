@@ -38,6 +38,7 @@ public sealed partial class SimCommands
                 var inherits = above.Mode & SimMachine.SetGroupId;
                 machine.Files[next] = new SimFile
                 {
+                    Modified = machine.Now,
                     IsDirectory = true, Owner = user, Group = inherits != 0 ? above.Group : user,
                     Mode = (next == path ? mode : SimMachine.Octal("755")) | inherits,
                 };

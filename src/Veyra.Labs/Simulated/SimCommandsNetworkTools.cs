@@ -319,7 +319,7 @@ public sealed partial class SimCommands
         if (found.Count > 0) text.Append(";; ANSWER SECTION:\n" + Join(found.Select(a => $"{full}\t\t0\tIN\tA\t{a}")) + "\n");
         var at = server ?? StubDns;
         text.Append($";; Query time: 0 msec\n;; SERVER: {at}#53({at}) (UDP)\n");
-        text.Append($";; WHEN: {DateTime.UtcNow.ToString("ddd MMM dd HH:mm:ss 'UTC' yyyy", CultureInfo.InvariantCulture)}\n");
+        text.Append($";; WHEN: {machine.Clock.GetUtcNow().UtcDateTime.ToString("ddd MMM dd HH:mm:ss 'UTC' yyyy", CultureInfo.InvariantCulture)}\n");
         text.Append($";; MSG SIZE  rcvd: {12 + full.Length + 5 + found.Count * 16 + 11}\n\n");
         return new Result(text.ToString());
     }
@@ -387,7 +387,7 @@ public sealed partial class SimCommands
         if (!Uri.TryCreate(url.Contains("://") ? url : "http://" + url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
             return Fail($"{url}: Invalid URL.");
 
-        string Now() => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        string Now() => machine.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
         var log = new StringBuilder($"--{Now()}--  {uri.AbsoluteUri}\n");
         Result End(int code, string body = "") => new(body, code, quiet ? "" : log.ToString());
 

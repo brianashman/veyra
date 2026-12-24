@@ -4,7 +4,10 @@ namespace Veyra.Labs.Simulated;
 
 public sealed class SimulatedLab : ILab
 {
-    public SimMachine Machine { get; } = new();
+    public SimMachine Machine { get; }
+
+    public SimulatedLab(TimeProvider? clock = null) => Machine = new(clock);
+
     /// <summary>Called after anything the learner does that may have changed the machine.</summary>
     public Action? Changed { get; set; }
 
@@ -14,7 +17,7 @@ public sealed class SimulatedLab : ILab
     // Checks look at a copy, so that running them leaves no trace for the learner to trip over.
     private SimMachine Copy()
     {
-        var copy = new SimMachine();
+        var copy = new SimMachine(Machine.Clock);
         lock (Machine.Gate) copy.Import(Machine.Export());
         return copy;
     }

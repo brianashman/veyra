@@ -287,14 +287,14 @@ public sealed partial class SimCommands(SimMachine machine)
                 if (file.IsDirectory) return "Is a directory";
                 if (!Reachable(path, user) || !machine.Allows(file, user, 2)) return "Permission denied";
                 file.Content = append ? file.Content + content : content;
-                file.Modified = DateTime.Now;
+                file.Modified = machine.Now;
                 return null;
             }
             if (!machine.Files.TryGetValue(Parent(path), out var dir)) return "No such file or directory";
             if (!dir.IsDirectory) return "Not a directory";
             if (!Reachable(path, user) || !machine.Allows(dir, user, 2)) return "Permission denied";
             // A setgid folder hands its group to what is made inside it.
-            machine.Files[path] = new SimFile { Content = content, Owner = user, Group = (dir.Mode & SimMachine.SetGroupId) != 0 ? dir.Group : user };
+            machine.Files[path] = new SimFile { Content = content, Owner = user, Group = (dir.Mode & SimMachine.SetGroupId) != 0 ? dir.Group : user, Modified = machine.Now };
             return null;
         }
     }

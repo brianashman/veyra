@@ -307,7 +307,7 @@ public sealed partial class SimCommands
         if (!symbolic && Mount(Follow(Full(target))) != Mount(path)) return Fail($"ln: failed to create hard link '{name}' => '{target}': Invalid cross-device link");
         // A hard link is the same file under a second name, so a change through one shows through the other.
         machine.Files[path] = symbolic
-            ? new SimFile { Link = target, Owner = user, Group = user, Mode = SimMachine.Octal("777") }
+            ? new SimFile { Link = target, Owner = user, Group = user, Mode = SimMachine.Octal("777"), Modified = machine.Now }
             : machine.Files[Follow(Full(target))];
         return new Result("");
     }
@@ -345,7 +345,7 @@ public sealed partial class SimCommands
         : (Math.Ceiling(bytes / 104857.6) / 10).ToString("0.0", CultureInfo.InvariantCulture) + "M";
 
     /// <summary>A time as ls -l shows it: the hour within the last half year, the year otherwise.</summary>
-    private static string Stamp(DateTime at) => at > DateTime.Now.AddDays(-182) && at <= DateTime.Now.AddMinutes(1)
+    private string Stamp(DateTime at) => at > machine.Now.AddDays(-182) && at <= machine.Now.AddMinutes(1)
         ? at.ToString("MMM", CultureInfo.InvariantCulture) + $" {at.Day,2} " + at.ToString("HH:mm", CultureInfo.InvariantCulture)
         : at.ToString("MMM", CultureInfo.InvariantCulture) + $" {at.Day,2}  " + at.ToString("yyyy", CultureInfo.InvariantCulture);
 

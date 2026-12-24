@@ -69,20 +69,20 @@ public sealed partial class SimCommands
 
     private bool Busy => machine.Units.GetValueOrDefault(Runaway.Unit) is { Active: true };
 
-    private static DateTime LoggedIn => DateTime.Now.AddMinutes(-17);
+    private DateTime LoggedIn => machine.Now.AddMinutes(-17);
 
     private static string Stamp(DateTime at, string format) => at.ToString(format, CultureInfo.InvariantCulture);
 
     private string Load => Busy ? "1.02, 0.97, 0.88" : "0.00, 0.01, 0.00";
 
     private string UptimeLine() =>
-        $" {Stamp(DateTime.Now, "HH:mm:ss")} up {UpFor.Days} days, {UpFor.Hours,2}:{UpFor.Minutes:00},  1 user,  load average: {Load}";
+        $" {Stamp(machine.Now, "HH:mm:ss")} up {UpFor.Days} days, {UpFor.Hours,2}:{UpFor.Minutes:00},  1 user,  load average: {Load}";
 
     private Result Uptime(List<string> args) => args switch
     {
         [] => new Result(UptimeLine() + "\n"),
         ["-p" or "--pretty"] => new Result($"up {UpFor.Days} days, {UpFor.Hours} hours, {UpFor.Minutes} minutes\n"),
-        ["-s" or "--since"] => new Result(Stamp(DateTime.Now - UpFor, "yyyy-MM-dd HH:mm:ss") + "\n"),
+        ["-s" or "--since"] => new Result(Stamp(machine.Now - UpFor, "yyyy-MM-dd HH:mm:ss") + "\n"),
         _ => Fail($"uptime: invalid option -- '{args[0].TrimStart('-')}'"),
     };
 
@@ -450,7 +450,7 @@ public sealed partial class SimCommands
             "rss" => p.Kib.ToString(CultureInfo.InvariantCulture),
             "tty" => p.Tty,
             "stat" => p.Cpu > 0 ? "R" : p.Pid == 2002 ? "R+" : p.Pid == 2001 ? "Ss" : "Ss",
-            "start" or "stime" => Stamp(DateTime.Now - (p.Pid < 1000 ? UpFor : TimeSpan.FromMinutes(17)), "HH:mm"),
+            "start" or "stime" => Stamp(machine.Now - (p.Pid < 1000 ? UpFor : TimeSpan.FromMinutes(17)), "HH:mm"),
             "time" => full || columns.Contains("cmd-short") ? (p.Cpu > 0 ? "00:42:07" : "00:00:00") : p.Cpu > 0 ? "42:07" : "0:00",
             "c" => ((int)p.Cpu).ToString(CultureInfo.InvariantCulture),
             "etime" => p.Pid < 1000 ? $"{UpFor.Days}-{UpFor.Hours:00}:{UpFor.Minutes:00}:00" : "17:00",
@@ -487,15 +487,17 @@ public sealed partial class SimCommands
     private Result Date(List<string> args)
     {
         var utc = args.Remove("-u") | args.Remove("--utc");
-        var now = utc ? DateTime.UtcNow : DateTime.Now;
-        var zone = utc || TimeZoneInfo.Local.BaseUtcOffset == TimeSpan.Zero ? "UTC"
-            : (DateTimeOffset.Now.Offset < TimeSpan.Zero ? "-" : "+") + DateTimeOffset.Now.Offset.ToString("hh", CultureInfo.InvariantCulture);
+        var instant = machine.Clock.GetUtcNow();
+        var offset = machine.Clock.LocalTimeZone.GetUtcOffset(instant);
+        var now = utc ? instant.UtcDateTime : machine.Now;
+        var zone = utc || machine.Clock.LocalTimeZone.BaseUtcOffset == TimeSpan.Zero ? "UTC"
+            : (offset < TimeSpan.Zero ? "-" : "+") + offset.ToString("hh", CultureInfo.InvariantCulture);
         string Part(char c) => c switch
         {
             'Y' => Stamp(now, "yyyy"), 'm' => Stamp(now, "MM"), 'd' => Stamp(now, "dd"), 'H' => Stamp(now, "HH"),
             'M' => Stamp(now, "mm"), 'S' => Stamp(now, "ss"), 'F' => Stamp(now, "yyyy-MM-dd"), 'T' => Stamp(now, "HH:mm:ss"),
             'a' => Stamp(now, "ddd"), 'b' => Stamp(now, "MMM"), 'e' => $"{now.Day,2}", 'Z' => zone, '%' => "%",
-            's' => DateTimeOffset.Now.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture),
+            's' => instant.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture),
             _ => "%" + c,
         };
         string Format(string pattern)
@@ -604,7 +606,7 @@ public sealed partial class SimCommands
         if (user != "root") return Fail("dmesg: read kernel buffer failed: Operation not permitted");
         var human = args.Remove("-T") | args.Remove("--ctime");
         if (args.Count > 0) return Fail($"dmesg: invalid option -- '{args[0].TrimStart('-')}'");
-        var boot = DateTime.Now - UpFor;
+        var boot = machine.Now - UpFor;
         (double At, string Text)[] messages =
         [
             (0, $"Linux version {Kernel} (buildd@lcy02-amd64-075) #45-Ubuntu SMP PREEMPT_DYNAMIC"),

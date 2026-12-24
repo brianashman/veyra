@@ -46,12 +46,19 @@ public sealed partial class SimMachine
 
     public Lock Gate => _gate;
 
-    public SimMachine()
+    /// <summary>Where the machine's time comes from. The real clock unless a test or a scenario gives another.</summary>
+    public TimeProvider Clock { get; }
+
+    /// <summary>The time on the machine, as its own zone reads it.</summary>
+    public DateTime Now => Clock.GetLocalNow().DateTime;
+
+    public SimMachine(TimeProvider? clock = null)
     {
+        Clock = clock ?? TimeProvider.System;
         foreach (var dir in new[] { "/", "/etc", "/etc/systemd", "/etc/systemd/system", "/opt", "/home", "/var", "/var/log", "/var/backups", "/srv", "/usr", "/usr/local", "/usr/local/bin", "/tmp" })
-            Files[dir] = new SimFile { IsDirectory = true, Mode = Octal("755") };
+            Files[dir] = new SimFile { IsDirectory = true, Mode = Octal("755"), Modified = Now };
         Files["/tmp"].Mode = Octal("777");
-        Files[$"/home/{Learner}"] = new SimFile { IsDirectory = true, Owner = Learner, Group = Learner, Mode = Octal("750") };
+        Files[$"/home/{Learner}"] = new SimFile { IsDirectory = true, Owner = Learner, Group = Learner, Mode = Octal("750"), Modified = Now };
         Put("/etc/hostname", HostName + "\n");
         Put("/etc/hosts", $"127.0.0.1 localhost\n127.0.1.1 {HostName}\n");
         Put("/etc/os-release", "PRETTY_NAME=\"Ubuntu Server (simulated)\"\nID=ubuntu\n");
@@ -68,7 +75,7 @@ public sealed partial class SimMachine
     {
         Files.Clear();
         foreach (var (path, f) in state.Files)
-            Files[path] = new SimFile { Content = f.Content, Owner = f.Owner, Group = f.Group, Mode = f.Mode, IsDirectory = f.IsDirectory, Link = f.Link, Modified = f.Modified ?? DateTime.Now };
+            Files[path] = new SimFile { Content = f.Content, Owner = f.Owner, Group = f.Group, Mode = f.Mode, IsDirectory = f.IsDirectory, Link = f.Link, Modified = f.Modified ?? Now };
         Journal.Clear();
         Journal.AddRange(state.Journal);
         (Enabled, Active, Failed, ListeningPort, _dbHost) = (state.Enabled, state.Active, state.Failed, state.ListeningPort, state.DbHost);
@@ -98,8 +105,8 @@ public sealed partial class SimMachine
         var parent = path[..path.LastIndexOf('/')];
         for (var i = 1; i <= parent.Length; i++)
             if ((i == parent.Length || parent[i] == '/') && !Files.ContainsKey(parent[..i]))
-                Files[parent[..i]] = new SimFile { IsDirectory = true, Mode = Octal("755") };
-        Files[path] = new SimFile { Content = content, Owner = owner, Group = group, Mode = Octal(mode) };
+                Files[parent[..i]] = new SimFile { IsDirectory = true, Mode = Octal("755"), Modified = Now };
+        Files[path] = new SimFile { Content = content, Owner = owner, Group = group, Mode = Octal(mode), Modified = Now };
     }
 
     public void Apply(StepSpec step)
@@ -209,7 +216,7 @@ public sealed partial class SimMachine
         return null;
     }
 
-    public void Log(string source, string message) => Journal.Add($"{DateTime.Now:MMM dd HH:mm:ss} {HostName} {source}: {message}");
+    public void Log(string source, string message) => Journal.Add($"{Now:MMM dd HH:mm:ss} {HostName} {source}: {message}");
 
     public void Stop()
     {
