@@ -36,11 +36,11 @@ public sealed partial class SimCommands
 
     // ---- addresses and the host name ---------------------------------------------------------
 
-    private static Result Hostname(List<string> args) => new(args switch
+    private Result Hostname(List<string> args) => new(args switch
     {
         ["-I" or "--all-ip-addresses"] => OwnAddress + " \n",
         ["-i" or "--ip-address"] => "127.0.1.1\n",
-        _ => SimMachine.HostName + "\n",
+        _ => machine.Name + "\n",
     });
 
     private Result HostnameControl(List<string> args)
@@ -48,7 +48,7 @@ public sealed partial class SimCommands
         if (args.Count > 0 && args is not ["status"]) return Fail("The simulated server supports: hostnamectl [status]");
         var system = machine.Files.GetValueOrDefault("/etc/os-release")?.Content.Split('\n')
             .FirstOrDefault(l => l.StartsWith("PRETTY_NAME=", StringComparison.Ordinal))?[12..].Trim('"');
-        return new Result($" Static hostname: {SimMachine.HostName}\n       Icon name: computer-vm\n         Chassis: vm\n"
+        return new Result($" Static hostname: {machine.Name}\n       Icon name: computer-vm\n         Chassis: vm\n"
             + "  Virtualization: kvm\n" + $"Operating System: {system}\n          Kernel: Linux 6.8.0-41-generic\n    Architecture: x86-64\n");
     }
 
@@ -311,7 +311,7 @@ public sealed partial class SimCommands
             .Where(p => p.Length > 1 && !p[0].Contains(':') && p.Skip(1).Contains(name, StringComparer.OrdinalIgnoreCase))
             .Select(p => p[0]).Distinct().ToList();
         if (found.Count == 0 && name == "localhost") found.Add("127.0.0.1");
-        if (found.Count == 0 && name == SimMachine.HostName) found.Add("127.0.1.1");
+        if (found.Count == 0 && (name == machine.Name || name == SimMachine.HostName)) found.Add("127.0.1.1");
         return found;
     }
 

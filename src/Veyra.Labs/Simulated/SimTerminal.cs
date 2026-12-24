@@ -24,6 +24,7 @@ public sealed class SimulatedLab : ILab
     {
         var copy = new SimMachine(Machine.Clock);
         lock (Machine.Gate) copy.Import(Machine.Export());
+        copy.Rename(Machine.Name);
         copy.CutOffFrom = Machine.CutOffFrom;
         return copy;
     }
@@ -66,12 +67,12 @@ public sealed partial class SimTerminal : ITerminalSession
         return _commands.Cwd.StartsWith(home) ? "~" + _commands.Cwd[home.Length..] : _commands.Cwd;
     }
 
-    private int PromptWidth() => $"{SimMachine.Learner}@{SimMachine.HostName}:{ShortCwd()}$ ".Length;
+    private int PromptWidth() => $"{SimMachine.Learner}@{_machine.Name}:{ShortCwd()}$ ".Length;
 
     private string Prompt()
     {
         var cwd = ShortCwd();
-        return $"\x1b[1;32m{SimMachine.Learner}@{SimMachine.HostName}\x1b[0m:\x1b[1;34m{cwd}\x1b[0m$ ";
+        return $"\x1b[1;32m{SimMachine.Learner}@{_machine.Name}\x1b[0m:\x1b[1;34m{cwd}\x1b[0m$ ";
     }
 
     public void Resize(int columns, int rows)

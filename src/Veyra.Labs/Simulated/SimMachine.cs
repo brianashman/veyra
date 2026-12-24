@@ -35,6 +35,23 @@ public sealed partial class SimMachine
     public const string HostName = "veyra-sim";
     public const string Learner = "student";
 
+    /// <summary>What this machine calls itself: in the prompt, to hostname and in its journal.</summary>
+    public string Name { get; private set; } = HostName;
+
+    /// <summary>Gives the machine the name it goes by where it stands, such as web-01.</summary>
+    public void Rename(string name)
+    {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(name, @"\A[a-z][a-z0-9-]{0,30}\z")) throw new ArgumentException("Not a host name: " + name, nameof(name));
+        lock (_gate)
+        {
+            if (name == Name) return;
+            if (Files.TryGetValue("/etc/hosts", out var hosts))
+                hosts.Content = hosts.Content.Replace($"127.0.1.1 {Name}\n", $"127.0.1.1 {name}\n", StringComparison.Ordinal);
+            if (Files.TryGetValue("/etc/hostname", out var file) && file.Content == Name + "\n") file.Content = name + "\n";
+            Name = name;
+        }
+    }
+
     public readonly Dictionary<string, SimFile> Files = new(StringComparer.Ordinal);
     public readonly List<string> Journal = [];
     public bool Enabled;
@@ -244,7 +261,7 @@ public sealed partial class SimMachine
         return null;
     }
 
-    public void Log(string source, string message) => Journal.Add($"{Now:MMM dd HH:mm:ss} {HostName} {source}: {message}");
+    public void Log(string source, string message) => Journal.Add($"{Now:MMM dd HH:mm:ss} {Name} {source}: {message}");
 
     public void Stop()
     {

@@ -69,8 +69,8 @@ public sealed partial class SimCommands
                 .Where(l => l.StartsWith(target + " ", StringComparison.Ordinal)
                     || l.StartsWith('%') && machine.GroupsOf(target).Contains(l.Split(' ')[0][1..])).ToList();
             if (machine.GroupsOf(target).Contains("sudo")) rules.Add("%sudo ALL=(ALL:ALL) ALL");
-            return new Result(rules.Count == 0 ? $"User {target} is not allowed to run sudo on {SimMachine.HostName}.\n"
-                : $"User {target} may run the following commands on {SimMachine.HostName}:\n" + Join(rules.Select(r => "    " + r)));
+            return new Result(rules.Count == 0 ? $"User {target} is not allowed to run sudo on {machine.Name}.\n"
+                : $"User {target} may run the following commands on {machine.Name}:\n" + Join(rules.Select(r => "    " + r)));
         }
         var command = string.Join(' ', args);
         if (command.StartsWith("/bin/", StringComparison.Ordinal)) command = "/usr" + command;

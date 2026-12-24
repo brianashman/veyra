@@ -156,7 +156,7 @@ public sealed partial class SimCommands
         "getenforce" => new Result(machine.Files.ContainsKey(SimMachine.Permissive) ? "Permissive\n" : "Enforcing\n"),
         "sestatus" => new Result($"SELinux status:                 enabled\nCurrent mode:                   {(machine.Files.ContainsKey(SimMachine.Permissive) ? "permissive" : "enforcing")}\nMode from config file:          enforcing\n"),
         "setenforce" => SetEnforce(args, user),
-        "uname" => new Result(args.Contains("-r") ? "6.12.0-124.el10.x86_64\n" : args.Contains("-a") ? $"Linux {SimMachine.HostName} 6.12.0-124.el10.x86_64 #1 SMP x86_64 GNU/Linux\n" : "Linux\n"),
+        "uname" => new Result(args.Contains("-r") ? "6.12.0-124.el10.x86_64\n" : args.Contains("-a") ? $"Linux {machine.Name} 6.12.0-124.el10.x86_64 #1 SMP x86_64 GNU/Linux\n" : "Linux\n"),
         "help" => new Result("A simulated Rocky Linux web server. These work here:\n"
             + "  firewall-cmd   zones and rules (--get-active-zones, --list-all, --add-port, --permanent, --reload)\n"
             + "  nmcli          the network connection and its zone\n  systemctl      httpd and firewalld\n"
@@ -181,7 +181,7 @@ public sealed partial class SimCommands
         var parts = Regex.Match(url, @"^(?:http://)?([^/:]+)(?::(\d+))?(/.*)?$");
         var host = parts.Groups[1].Value;
         var port = parts.Groups[2].Success ? int.Parse(parts.Groups[2].Value) : 80;
-        if (host is not ("localhost" or "127.0.0.1" or SimMachine.Address or SimMachine.HostName))
+        if (host is not ("localhost" or "127.0.0.1" or SimMachine.Address or SimMachine.HostName) && host != machine.Name)
             return Fail($"curl: (6) Could not resolve host: {host}", 6);
         if (machine.HttpdPort != port) return Fail($"curl: (7) Failed to connect to {host} port {port}: Couldn't connect to server", 7);
         var path = parts.Groups[3].Value is "" or "/" ? "/index.html" : parts.Groups[3].Value;

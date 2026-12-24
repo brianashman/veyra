@@ -121,7 +121,7 @@ public sealed partial class SimCommands
         const string version = "#45-Ubuntu SMP PREEMPT_DYNAMIC Fri Aug 30 12:02:04 UTC 2024";
         var all = letters.Contains('a');
         (char Flag, string Value)[] parts =
-            [('s', "Linux"), ('n', SimMachine.HostName), ('r', Kernel), ('v', version), ('m', "x86_64"), ('p', "x86_64"), ('i', "x86_64"), ('o', "GNU/Linux")];
+            [('s', "Linux"), ('n', machine.Name), ('r', Kernel), ('v', version), ('m', "x86_64"), ('p', "x86_64"), ('i', "x86_64"), ('o', "GNU/Linux")];
         return new Result(string.Join(' ', parts.Where(p => all || letters.Contains(p.Flag)).Select(p => p.Value)) + "\n");
     }
 
@@ -634,7 +634,7 @@ public sealed partial class SimCommands
             (1.402118, "sd 0:0:0:0: [sda] 52428800 512-byte logical blocks: (26.8 GB/25.0 GiB)"),
             (1.911870, "EXT4-fs (sda2): mounted filesystem with ordered data mode. Quota mode: none."),
             (2.530901, "systemd[1]: Detected virtualization kvm."),
-            (2.633004, $"systemd[1]: Hostname set to <{SimMachine.HostName}>."),
+            (2.633004, $"systemd[1]: Hostname set to <{machine.Name}>."),
         ];
         return new Result(Join(messages.Select(m => human
             ? $"[{Stamp(boot.AddSeconds(m.At), "ddd MMM d HH:mm:ss yyyy")}] {m.Text}"

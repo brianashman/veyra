@@ -150,6 +150,6 @@ public sealed partial class SimCommands
     {
         var units = AllUnits();
         var failed = units.Count(u => u.Active == "failed");
-        return new Result($"● {SimMachine.HostName}\n    State: {(failed == 0 ? "running" : "degraded")}\n    Units: {units.Count} loaded\n     Jobs: 0 queued\n   Failed: {failed} units\n");
+        return new Result($"● {machine.Name}\n    State: {(failed == 0 ? "running" : "degraded")}\n    Units: {units.Count} loaded\n     Jobs: 0 queued\n   Failed: {failed} units\n");
     }
 }

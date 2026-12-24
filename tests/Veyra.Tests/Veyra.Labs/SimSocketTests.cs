@@ -1,3 +1,4 @@
+using System;
 using AwesomeAssertions;
 using Veyra.Labs.Environments;
 using Veyra.Labs.Simulated;
@@ -63,5 +64,25 @@ public sealed class SimDigTests
         Run("dig localhost MX").Output.Should().Contain("status: NOERROR").And.Contain("ANSWER: 0").And.Contain("IN\tMX");
         Run("dig nothing.example").Output.Should().Contain("status: NXDOMAIN");
         Run("dig +trace localhost").Error.Should().Contain("does not have the option '+trace'");
+    }
+}
+
+[Trait("Category", "Labs")]
+[Trait("Speed", "Fast")]
+public sealed class SimNameTests
+{
+    [Fact]
+    public void Rename_ChangesWhatTheMachineCallsItself()
+    {
+        SimMachine machine = new();
+        machine.Rename("web-01");
+        SimCommands shell = new(machine) { Interactive = false };
+        shell.Run("hostname").Output.Should().Be("web-01\n");
+        shell.Run("cat /etc/hostname").Output.Should().Be("web-01\n");
+        shell.Run("grep 127.0.1.1 /etc/hosts").Output.Should().Be("127.0.1.1 web-01\n");
+        shell.Run("uname -n").Output.Should().Be("web-01\n");
+        machine.Log("systemd[1]", "x");
+        machine.Journal[^1].Should().Contain(" web-01 ");
+        machine.Invoking(m => m.Rename("Not A Name")).Should().Throw<ArgumentException>();
     }
 }
