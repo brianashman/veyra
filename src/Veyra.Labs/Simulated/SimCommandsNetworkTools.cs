@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Veyra.Labs.Simulated;
 
@@ -135,22 +136,37 @@ public sealed partial class SimCommands
 
     private static string Service(int port) => port switch { 22 => "ssh", 53 => "domain", 80 => "http", 443 => "https", 8080 => "http-alt", _ => port.ToString(CultureInfo.InvariantCulture) };
 
-    /// <summary>ss for sockets: -t, -u, -l, -a, -n, -p, -4 and -6, laid out as iproute2 prints them.</summary>
+    /// <summary>ss for sockets: -t, -u, -l, -a, -n, -p, -4, -6, -H and "sport = :PORT", laid out as iproute2 prints them.</summary>
     private Result Ss(List<string> args, string user)
     {
         var letters = "";
+        // What is left after the options is a filter on ports, which may come as one quoted word or several.
+        var words = new List<string>();
         foreach (var a in args)
         {
-            if (a is "--tcp") letters += "t";
+            if (words.Count > 0 || a.Length == 0 || a[0] != '-') words.AddRange(a.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+            else if (a is "--no-header") letters += "H";
+            else if (a is "--tcp") letters += "t";
             else if (a is "--udp") letters += "u";
             else if (a is "--listening") letters += "l";
             else if (a is "--numeric") letters += "n";
             else if (a is "--processes") letters += "p";
             else if (a is "--all") letters += "a";
             else if (a.Length > 1 && a[0] == '-' && a[1] != '-') letters += a[1..];
-            else return Fail($"ss: the simulated server lists sockets only, not filters such as '{a}'");
+            else return Fail($"ss: unrecognized option '{a}'");
         }
-        if (letters.FirstOrDefault(c => !"tulnpa46xHrs".Contains(c)) is var bad and not '\0')
+        var filter = string.Concat(words.Where(w => w is not ("(" or ")")));
+        var wanted = Regex.Match(filter, @"\A(sport|dport)(?:=|==|eq):([a-z0-9-]+)\z");
+        int? port = null;
+        if (filter.Length > 0)
+        {
+            var given = wanted.Groups[2].Value;
+            port = int.TryParse(given, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number
+                : given switch { "ssh" => 22, "domain" => 53, "http" => 80, "https" => 443, "http-alt" => 8080, _ => null };
+            if (!wanted.Success || port is null)
+                return Fail($"ss: the simulated server only filters on one port, such as 'sport = :22', not '{string.Join(' ', words)}'");
+        }
+        if (letters.FirstOrDefault(c => !"tulnpa46xHrseo".Contains(c)) is var bad and not '\0')
             return Fail($"ss: invalid option -- '{bad}'\nUsage: ss [ OPTIONS ]\n       ss [ OPTIONS ] [ FILTER ]");
         if (letters.Contains('s'))
             return new Result("Total: 12\nTCP:   " + Sockets().Count() + " (estab 1, closed 0, orphaned 0, timewait 0)\n\nTransport Total     IP        IPv6\nRAW\t  0         0         0        \nUDP\t  2         2         0        \n"
@@ -159,27 +175,30 @@ public sealed partial class SimCommands
         var udp = letters.Contains('u');
         // Only listening sockets are modelled; ss shows connected ones unless asked for -l or -a, so it lists none.
         var listening = letters.Contains('l') || letters.Contains('a');
-        var rows = new List<(string Net, string State, string Queue, string Local, string Port, string Peer, string Process)>();
-        if (listening)
+        var rows = new List<(string Net, string State, string Queue, string Local, string Port, string Peer, string PeerPort, string Process)>();
         {
-            foreach (var s in Sockets())
+            foreach (var s in listening ? Sockets() : [])
             {
+                if (port is { } only && (wanted.Groups[1].Value == "dport" || s.Port != only)) continue;
                 if ((letters.Contains('4') && s.Address.Contains(':')) || (letters.Contains('6') && !s.Address.Contains(':'))) continue;
                 var local = s.Address == "127.0.0.53" ? "127.0.0.53%lo" : s.Address.Contains(':') ? $"[{s.Address}]" : s.Address;
-                var port = letters.Contains('n') ? s.Port.ToString(CultureInfo.InvariantCulture) : Service(s.Port);
+                var shown = letters.Contains('n') ? s.Port.ToString(CultureInfo.InvariantCulture) : Service(s.Port);
                 var process = letters.Contains('p') && (user == "root" || Processes(user).Any(p => p.Pid == s.Pid && p.User == user))
                     ? $"users:((\"{Processes("root").First(p => p.Pid == s.Pid).Name}\",pid={s.Pid},fd={(s.Pid == 812 ? 3 : s.Pid == 600 ? 14 : 3)}))" : "";
-                if (tcp) rows.Add(("tcp", "LISTEN", s.Pid == 812 ? "128" : "4096", local, port, s.Address.Contains(':') ? "[::]" : "0.0.0.0", process));
-                if (udp && s.Pid == 600) rows.Add(("udp", "UNCONN", "0", local, port, "0.0.0.0", process));
+                if (udp && s.Pid == 600) rows.Add(("udp", "UNCONN", "0", local, shown, "0.0.0.0", "*", process));
+                if (tcp) rows.Add(("tcp", "LISTEN", s.Pid == 812 ? "128" : "4096", local, shown, s.Address.Contains(':') ? "[::]" : "0.0.0.0", "*", process));
             }
+            // ss lists the UDP sockets before the TCP ones.
+            rows = [.. rows.OrderBy(r => r.Net == "tcp")];
         }
         var showNet = tcp && udp;
         var localWidth = Math.Max(13, rows.Select(r => r.Local.Length).DefaultIfEmpty(0).Max());
         var portWidth = Math.Max(4, rows.Select(r => r.Port.Length).DefaultIfEmpty(0).Max()) + 1;
         var text = new StringBuilder();
-        text.Append(showNet ? "Netid " : "").Append($"State  Recv-Q Send-Q {"Local Address".PadLeft(localWidth)}:{"Port".PadRight(portWidth)} Peer Address:Port{(letters.Contains('p') ? "Process" : "")}\n");
+        if (!letters.Contains('H'))
+            text.Append(showNet ? "Netid " : "").Append($"State  Recv-Q Send-Q {"Local Address".PadLeft(localWidth)}:{"Port".PadRight(portWidth)} Peer Address:Port{(letters.Contains('p') ? "Process" : "")}\n");
         foreach (var r in rows)
-            text.Append(showNet ? $"{r.Net,-5} " : "").Append($"{r.State,-6} {"0",-6} {(r.State == "LISTEN" ? r.Queue : "0"),-6} {r.Local.PadLeft(localWidth)}:{r.Port.PadRight(portWidth)} {r.Peer.PadLeft(12)}:{"*",-5}{r.Process}".TrimEnd()).Append('\n');
+            text.Append(showNet ? $"{r.Net,-5} " : "").Append($"{r.State,-6} {"0",-6} {(r.State == "LISTEN" ? r.Queue : "0"),-6} {r.Local.PadLeft(localWidth)}:{r.Port.PadRight(portWidth)} {r.Peer.PadLeft(12)}:{r.PeerPort,-5} {r.Process}".TrimEnd()).Append('\n');
         return new Result(text.ToString());
     }
 
