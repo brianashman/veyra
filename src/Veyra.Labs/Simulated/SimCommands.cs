@@ -570,24 +570,14 @@ public sealed partial class SimCommands(SimMachine machine)
         args.Any(a => a == "--silent" || a.Length > 1 && a[0] == '-' && a[1] != '-' && a.Contains('s'))
         && !args.Any(a => a == "--show-error" || a.Length > 1 && a[0] == '-' && a[1] != '-' && a.Contains('S'));
 
-    private Result Systemctl(List<string> operands, List<string> flags, List<string> args, string user)
+    /// <summary>systemctl for the lab service, and daemon-reload.</summary>
+    private Result LabUnit(List<string> operands, List<string> flags, List<string> args, string user)
     {
-        if (operands.Count == 0) return Fail("usage: systemctl status|start|stop|restart|enable|disable|cat UNIT");
         var verb = operands[0];
-        if (FirewallUnit(operands, flags, user) is { } firewall) return firewall;
-        if (StatusOfProcess(operands, flags, args, user) is { } process) return process;
-        if (OwnUnit(operands, flags, args, user) is { } own) return own with { Error = ChangedOnDisk(operands) + own.Error };
-        if (BackupUnit(operands, flags, args, user) is { } backup) return backup;
         if (verb == "daemon-reload") return user == "root" ? new Result("") : Fail("Failed to reload daemon: Access denied");
-        if (verb is "list-units" or "--failed")
-            return new Result((machine.Failed ? $"● {LabService.Unit}.service loaded failed failed Veyra inventory API\n" : "")
-                + (flags.Contains("--failed") || verb == "--failed" ? "" : Join(machine.Units.Where(u => u.Value.Active).Select(u => $"  {u.Key} loaded active running")))
-                + (machine.Failed || machine.Units.Any(u => u.Value.Active) ? "" : "0 loaded units listed.\n"));
         var property = args.IndexOf("-p");
         var names = operands.Skip(1).Where(o => property < 0 || o != args[property + 1]).ToList();
-        if (names.Count == 0)
-            return flags.Contains("--failed") ? new Result(machine.Failed ? $"● {LabService.Unit}.service failed\n" : "0 loaded units listed.\n")
-                : Fail($"systemctl {verb}: missing unit name");
+        if (names.Count == 0) return Fail("Too few arguments.");
         var name = names[0].EndsWith(".service") ? names[0][..^8] : names[0];
         if (name != LabService.Unit || !machine.Files.ContainsKey(LabService.UnitPath))
             return verb switch

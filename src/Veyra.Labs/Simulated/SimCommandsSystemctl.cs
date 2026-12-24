@@ -1,0 +1,155 @@
+using System.Text;
+using Veyra.Labs.Environments;
+
+namespace Veyra.Labs.Simulated;
+
+/// <summary>What systemctl does before it gets to one unit: options, several units at once, and the lists.</summary>
+public sealed partial class SimCommands
+{
+    private static readonly string[] UnitVerbs =
+        ["start", "stop", "restart", "try-restart", "reload", "enable", "disable", "is-active", "is-enabled", "is-failed", "status"];
+
+    private static readonly string[] LongOptions =
+        ["--all", "--failed", "--full", "--no-legend", "--no-pager", "--now", "--plain", "--property", "--quiet", "--runtime", "--signal", "--state", "--type", "--value"];
+
+    private sealed record ListedUnit(string Name, string Active, string Sub, string Enabled, string Description);
+
+    private Result Systemctl(List<string> operands, List<string> flags, List<string> args, string user)
+    {
+        if (flags.FirstOrDefault(f => f.StartsWith("--", StringComparison.Ordinal) && !LongOptions.Contains(f.Split('=')[0])) is { } unknown)
+            return Fail($"systemctl: unrecognized option '{unknown}'");
+        var quiet = flags.Contains("-q") || flags.Contains("--quiet");
+        var failedOnly = flags.Contains("--failed") || flags.Contains("--state=failed");
+        // "-t service" and "--state x" take a word of their own, which is no unit.
+        for (var i = 0; i + 1 < args.Count; i++)
+            if (args[i] is "-t" or "--type" or "--state")
+            {
+                failedOnly |= args[i] == "--state" && args[i + 1] == "failed";
+                operands.Remove(args[i + 1]);
+            }
+        var verb = operands.Count > 0 ? operands[0] : "list-units";
+
+        switch (verb)
+        {
+            case "list-units": return ListUnits(failedOnly);
+            case "list-unit-files": return ListUnitFiles();
+            case "daemon-reexec":
+                return user == "root" ? new Result("") : Fail("Failed to reexecute daemon: Access denied");
+            case "mask" or "unmask" or "edit":
+                return Fail($"systemctl: the simulated server cannot {verb} units" + (verb == "edit" ? ". Edit the unit file with sudo nano, then run sudo systemctl daemon-reload." : ". Stop and disable the unit instead."));
+            case "status" when operands.Count == 1: return SystemStatus();
+        }
+        if (!UnitVerbs.Contains(verb))
+        {
+            return verb is "daemon-reload" or "cat" or "show" or "kill" or "set-property" or "reset-failed" or "list-timers"
+                ? OneUnit(operands, flags, args, user) : Fail($"Unknown command verb {verb}.");
+        }
+        if (operands.Count == 1) return Fail("Too few arguments.");
+
+        var output = new StringBuilder();
+        var errors = new StringBuilder();
+        var codes = new List<int>();
+        foreach (var unit in operands.Skip(1))
+        {
+            var result = OneUnit([verb, unit], flags, args, user);
+            if (verb == "status" && output.Length > 0 && result.Output.Length > 0) output.Append('\n');
+            output.Append(result.Output);
+            errors.Append(result.Error);
+            codes.Add(result.Code);
+        }
+        // Asked about several units, is-active and its like succeed when any one of them answers yes.
+        var code = verb.StartsWith("is-", StringComparison.Ordinal) && codes.Contains(0) ? 0 : codes.FirstOrDefault(c => c != 0);
+        return new Result(quiet && verb.StartsWith("is-", StringComparison.Ordinal) ? "" : output.ToString(), code, errors.ToString());
+    }
+
+    /// <summary>One verb for one unit.</summary>
+    private Result OneUnit(List<string> operands, List<string> flags, List<string> args, string user)
+    {
+        var verb = operands[0];
+        if (verb == "is-failed")
+        {
+            var state = OneUnit(["is-active", operands[1]], flags, args, user);
+            return state with { Code = state.Output == "failed\n" ? 0 : 1 };
+        }
+        if (verb == "try-restart")
+            return OneUnit(["is-active", operands[1]], flags, args, user).Output == "active\n"
+                ? OneUnit(["restart", operands[1]], flags, args, user) : new Result("");
+        if (verb == "reload" && operands[1] is not (NetworkFaults.Unit or NetworkFaults.Unit + ".service"))
+            return Fail($"Failed to reload {operands[1]}: Job type reload is not applicable for this unit. Use restart.");
+        if (operands.Count > 1 && SshUnit(verb, operands[1], user) is { } ssh) return ssh;
+
+        if (StatusOfProcess(operands, flags, args, user) is { } process) return process;
+        if (FirewallUnit(operands, flags, user) is { } firewall) return firewall;
+        if (OwnUnit(operands, flags, args, user) is { } own) return own with { Error = ChangedOnDisk(operands) + own.Error };
+        if (BackupUnit(operands, flags, args, user) is { } backup) return backup;
+        return LabUnit(operands, flags, args, user);
+    }
+
+    /// <summary>The SSH server, which runs on every machine and is what the learner is connected through.</summary>
+    private Result? SshUnit(string verb, string given, string user)
+    {
+        if (given is not ("ssh" or "ssh.service" or "sshd" or "sshd.service")) return null;
+        if (verb is "start" or "stop" or "restart" or "enable" or "disable" && user != "root")
+            return Fail($"Failed to {verb} ssh.service: Interactive authentication required.");
+        return verb switch
+        {
+            "start" or "restart" or "enable" => new Result(""),
+            "stop" or "disable" => Fail($"Failed to {verb} ssh.service: the simulated server keeps SSH running, so that you are not locked out."),
+            "is-active" => new Result("active\n"),
+            "is-enabled" => new Result("enabled\n"),
+            "status" => new Result("● ssh.service - OpenBSD Secure Shell server\n     Loaded: loaded (/usr/lib/systemd/system/ssh.service; enabled; preset: enabled)\n"
+                + "     Active: active (running)\n" + MainProcessNumber(812, "sshd")),
+            _ => null,
+        };
+    }
+
+    private static string MainProcessNumber(int pid, string name) => $"   Main PID: {pid} ({name})\n";
+
+    /// <summary>Every service and timer on the machine, with the state each is in.</summary>
+    private List<ListedUnit> AllUnits()
+    {
+        var list = new List<ListedUnit> { new("ssh.service", "active", "running", "enabled", "OpenBSD Secure Shell server") };
+        if (machine.Files.ContainsKey(LabService.UnitPath))
+            list.Add(new(LabService.Unit + ".service", machine.Active ? "active" : machine.Failed ? "failed" : "inactive",
+                machine.Active ? "running" : machine.Failed ? "failed" : "dead", machine.Enabled ? "enabled" : "disabled", "Veyra inventory API"));
+        if (machine.Files.ContainsKey(BackupJob.TimerPath))
+        {
+            list.Add(new(BackupJob.Name + ".service", machine.BackupFailed ? "failed" : "inactive", machine.BackupFailed ? "failed" : "dead", "static", "Nightly data backup"));
+            list.Add(new(BackupJob.Name + ".timer", machine.TimerActive ? "active" : "inactive", machine.TimerActive ? "waiting" : "dead",
+                machine.TimerEnabled ? "enabled" : "disabled", "Run the data backup every night"));
+        }
+        foreach (var (name, unit) in machine.Units)
+            list.Add(new(name, unit.Active ? "active" : unit.Failed ? "failed" : "inactive",
+                unit.Active ? name.EndsWith(".timer", StringComparison.Ordinal) ? "waiting" : "running" : unit.Failed ? "failed" : "dead",
+                unit.Enabled ? "enabled" : SimMachine.Setting(unit, "WantedBy") is null ? "static" : "disabled",
+                SimMachine.Setting(unit, "Description") ?? name));
+        return [.. list.OrderBy(u => u.Name, StringComparer.Ordinal)];
+    }
+
+    private Result ListUnits(bool failedOnly)
+    {
+        var units = AllUnits().Where(u => failedOnly ? u.Active == "failed" : u.Active != "inactive").ToList();
+        var width = units.Select(u => u.Name.Length).Append(4).Max();
+        var text = new StringBuilder($"  {"UNIT".PadRight(width)} LOAD   ACTIVE SUB     DESCRIPTION\n");
+        foreach (var u in units)
+            text.Append($"{(u.Active == "failed" ? "●" : " ")} {u.Name.PadRight(width)} loaded {u.Active,-6} {u.Sub,-7} {u.Description}\n");
+        text.Append($"\n{units.Count} loaded units listed.\n");
+        return new Result(text.ToString());
+    }
+
+    private Result ListUnitFiles()
+    {
+        var units = AllUnits();
+        var width = units.Select(u => u.Name.Length).Append(9).Max();
+        return new Result($"{"UNIT FILE".PadRight(width)} STATE    PRESET\n"
+            + Join(units.Select(u => $"{u.Name.PadRight(width)} {u.Enabled,-8} enabled")) + $"\n{units.Count} unit files listed.\n");
+    }
+
+    /// <summary>"systemctl status" with no unit: how the machine as a whole is doing.</summary>
+    private Result SystemStatus()
+    {
+        var units = AllUnits();
+        var failed = units.Count(u => u.Active == "failed");
+        return new Result($"● {SimMachine.HostName}\n    State: {(failed == 0 ? "running" : "degraded")}\n    Units: {units.Count} loaded\n     Jobs: 0 queued\n   Failed: {failed} units\n");
+    }
+}
