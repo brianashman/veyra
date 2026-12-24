@@ -437,7 +437,8 @@ public sealed partial class SimCommands
         return new Result(output, errors.Length > 0 ? 1 : 0, errors.ToString());
     }
 
-    private sealed record SortKey(int First, int Last, bool Numeric, bool Human, bool Fold, bool Reverse, bool Blanks);
+    private sealed record SortKey(int First, int Last, bool Numeric, bool Human, bool Fold, bool Reverse, bool Blanks,
+        int From = 1, int To = 0);
 
     private Result Sort(List<string> args, string stdin, string user)
     {
@@ -485,17 +486,21 @@ public sealed partial class SimCommands
         var parsed = new List<SortKey>();
         foreach (var key in keys)
         {
-            var match = Regex.Match(key, @"\A(\d+)(?:\.\d+)?([bfhnr]*)(?:,(\d+)(?:\.\d+)?([bfhnr]*))?\z");
+            var match = Regex.Match(key, @"\A(\d+)(?:\.(\d+))?([bfhnr]*)(?:,(\d+)(?:\.(\d+))?([bfhnr]*))?\z");
             if (!match.Success) return Fail($"sort: invalid number at field start: invalid count at start of ‘{key}’", 2);
             static int FieldNumber(string digits) => int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : int.MaxValue;
             var first = FieldNumber(match.Groups[1].Value);
             if (first < 1) return Fail($"sort: field number is zero: invalid field specification ‘{key}’", 2);
-            var last = match.Groups[3].Success ? FieldNumber(match.Groups[3].Value) : int.MaxValue;
-            var modifiers = match.Groups[2].Value + match.Groups[4].Value;
+            var last = match.Groups[4].Success ? FieldNumber(match.Groups[4].Value) : int.MaxValue;
+            var from = match.Groups[2].Success ? FieldNumber(match.Groups[2].Value) : 1;
+            var to = match.Groups[5].Success ? FieldNumber(match.Groups[5].Value) : 0;
+            if (from < 1) return Fail($"sort: character offset is zero: invalid field specification ‘{key}’", 2);
+            var modifiers = match.Groups[3].Value + match.Groups[6].Value;
             // A key with modifiers of its own ignores the global ones, as GNU sort does.
             parsed.Add(modifiers.Length == 0
                 ? new SortKey(first - 1, last, numeric, human, fold, reverse, blanks)
                 : new SortKey(first - 1, last, modifiers.Contains('n'), modifiers.Contains('h'), modifiers.Contains('f'), modifiers.Contains('r'), modifiers.Contains('b')));
+            parsed[^1] = parsed[^1] with { From = from, To = to };
         }
         var source = Input(files, stdin, user, n => $"sort: cannot read: {n}", 2);
         if (source.Code != 0) return source with { Output = "" };
@@ -503,7 +508,20 @@ public sealed partial class SimCommands
         string Field(string line, SortKey key)
         {
             var fields = separator is null ? Regex.Matches(line, @"\s*\S+").Select(m => m.Value).ToArray() : line.Split(separator);
-            var text = string.Join(separator ?? "", fields.Skip(key.First).Take(Math.Max(0, key.Last - key.First)));
+            // Where each field begins in the line, so that a key can start or end part way into one.
+            var starts = new int[fields.Length + 1];
+            for (var f = 0; f < fields.Length; f++) starts[f + 1] = starts[f] + fields[f].Length + (separator?.Length ?? 0);
+            int Within(int field, int characters)
+            {
+                var at = starts[field];
+                if (key.Blanks) while (at < line.Length && char.IsWhiteSpace(line[at])) at++;
+                return (int)Math.Min(line.Length, (long)at + characters);
+            }
+            var begin = key.First < fields.Length ? Within(key.First, key.From - 1) : line.Length;
+            var end = key.Last > fields.Length ? line.Length
+                : key.To > 0 ? Within(key.Last - 1, key.To)
+                : Math.Min(line.Length, starts[key.Last - 1] + fields[key.Last - 1].Length);
+            var text = end > begin ? line[begin..end] : "";
             return key.Blanks || separator is null && (key.Numeric || key.Human) ? text.TrimStart() : text;
         }
         // As GNU sort -h does it: the sign and the suffix decide first, the number only between equals.
@@ -806,8 +824,8 @@ public sealed partial class SimCommands
                     {
                         if (f.Depth == 0 && f.Shown == ".") return true;
                         var why = f.File.IsDirectory && f.File.Link is null && Children(f.Path).Any() ? "Directory not empty"
-                            : f.File.IsDirectory && f.File.Link is null && (f.Path == "/" || Mount(f.Path) == f.Path) ? "Device or resource busy"
-                            : !machine.Allows(machine.Files[Parent(f.Path)], user, 2) ? "Permission denied" : null;
+                            : !machine.Allows(machine.Files[Parent(f.Path)], user, 2) ? "Permission denied"
+                            : f.File.IsDirectory && f.File.Link is null && (f.Path == "/" || Mount(f.Path) == f.Path) ? "Device or resource busy" : null;
                         if (why is not null) { errors.Append($"find: cannot delete ‘{f.Shown}’: {why}\n"); return false; }
                         machine.Files.Remove(f.Path);
                         return true;
