@@ -315,27 +315,70 @@ public sealed partial class SimCommands
         return found;
     }
 
+    private static readonly string[] RecordTypes = ["A", "AAAA", "CNAME", "MX", "NS", "PTR", "SOA", "TXT", "ANY"];
+
+    /// <summary>The records of one type for a name. Only addresses, and their reverse, come out of /etc/hosts.</summary>
+    private List<(string Type, string Value)> Records(string name, string type)
+    {
+        var hosts = (machine.Files.GetValueOrDefault("/etc/hosts")?.Content.Split('\n') ?? [])
+            .Select(l => l.Split('#')[0].Split((char[])[' ', '\t'], StringSplitOptions.RemoveEmptyEntries))
+            .Where(p => p.Length > 1).ToList();
+        if (type == "A") return [.. Addresses(name).Select(a => ("A", a))];
+        if (type == "AAAA")
+            return [.. hosts.Where(p => p[0].Contains(':') && p.Skip(1).Contains(name.TrimEnd('.'), StringComparer.OrdinalIgnoreCase)).Select(p => ("AAAA", p[0]))];
+        if (type != "PTR" || !name.TrimEnd('.').EndsWith(".in-addr.arpa", StringComparison.Ordinal)) return [];
+        var address = string.Join('.', name.TrimEnd('.')[..^".in-addr.arpa".Length].Split('.').Reverse());
+        return [.. hosts.Where(p => p[0] == address).Take(1).Select(p => ("PTR", p[1] + "."))];
+    }
+
     private Result Dig(List<string> args)
     {
-        var server = args.FirstOrDefault(a => a.StartsWith('@'))?[1..];
-        var name = args.FirstOrDefault(a => !a.StartsWith('@') && !a.StartsWith('+') && !a.StartsWith('-') && a is not ("A" or "a" or "IN"));
-        if (name is null) return Fail("The simulated server supports: dig [+short] [@SERVER] NAME");
+        const string usage = "The simulated server supports: dig [+short] [@SERVER] NAME [A|AAAA|MX|NS|TXT|PTR] and dig -x ADDRESS";
+        string? server = null, name = null, type = null;
+        bool brief = false, all = true, answer = true;
+        for (var i = 0; i < args.Count; i++)
+        {
+            var a = args[i];
+            if (a.StartsWith('@')) server = a[1..];
+            else if (a == "-x")
+            {
+                if (i + 1 >= args.Count || !System.Net.IPAddress.TryParse(args[i + 1], out var reverse) || reverse.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
+                    return Fail("Invalid IP address " + (i + 1 < args.Count ? args[i + 1] : ""));
+                name = string.Join('.', args[++i].Split('.').Reverse()) + ".in-addr.arpa";
+                type ??= "PTR";
+            }
+            else if (a == "-t" && i + 1 < args.Count) type = args[++i].ToUpperInvariant();
+            else if (a == "+short") brief = true;
+            else if (a == "+noall") all = answer = false;
+            else if (a == "+answer") answer = true;
+            else if (a.StartsWith('+') || a.StartsWith('-')) return Fail($"dig: the simulated server does not have the option '{a}'\n{usage}");
+            else if (name is not null && RecordTypes.Contains(a, StringComparer.OrdinalIgnoreCase)) type = a.ToUpperInvariant();
+            else if (!a.Equals("IN", StringComparison.OrdinalIgnoreCase)) name ??= a;
+        }
+        if (name is null) return Fail(usage);
+        type ??= "A";
+        if (!RecordTypes.Contains(type)) return Fail($";; Warning, ignoring invalid type {type}\n{usage}");
+
         const string banner = "\n; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> ";
         // A server that is not this machine's own resolver gets no answer, as on a lab network with no way out.
         if (server is not (null or StubDns or "127.0.0.54" or UpstreamDns))
         {
             var tries = string.Concat(Enumerable.Repeat($";; communications error to {server}#53: timed out\n", 3));
-            return new Result(args.Contains("+short") ? tries + ";; no servers could be reached\n"
+            return new Result(brief ? tries + ";; no servers could be reached\n"
                 : $"{tries}{banner}{string.Join(' ', args)}\n;; global options: +cmd\n;; no servers could be reached\n", 9);
         }
-        var found = Addresses(name);
-        if (args.Contains("+short")) return new Result(Join(found));
+        var found = Records(name, type);
+        if (brief) return new Result(Join(found.Select(r => r.Value)));
         var full = name.TrimEnd('.') + ".";
+        var records = Join(found.Select(r => $"{full}\t\t0\tIN\t{r.Type}\t{r.Value}"));
+        if (!all) return new Result(answer ? records : "");
+        // A name that has other records, only not this type, is no NXDOMAIN.
+        var known = found.Count > 0 || Addresses(name).Count > 0;
         var text = new StringBuilder($"{banner}{string.Join(' ', args)}\n;; global options: +cmd\n;; Got answer:\n");
-        text.Append($";; ->>HEADER<<- opcode: QUERY, status: {(found.Count > 0 ? "NOERROR" : "NXDOMAIN")}, id: 41207\n");
+        text.Append($";; ->>HEADER<<- opcode: QUERY, status: {(known ? "NOERROR" : "NXDOMAIN")}, id: 41207\n");
         text.Append($";; flags: qr rd ra; QUERY: 1, ANSWER: {found.Count}, AUTHORITY: 0, ADDITIONAL: 1\n\n");
-        text.Append($";; OPT PSEUDOSECTION:\n; EDNS: version: 0, flags:; udp: 65494\n;; QUESTION SECTION:\n;{full}\t\t\tIN\tA\n\n");
-        if (found.Count > 0) text.Append(";; ANSWER SECTION:\n" + Join(found.Select(a => $"{full}\t\t0\tIN\tA\t{a}")) + "\n");
+        text.Append($";; OPT PSEUDOSECTION:\n; EDNS: version: 0, flags:; udp: 65494\n;; QUESTION SECTION:\n;{full}\t\t\tIN\t{type}\n\n");
+        if (found.Count > 0) text.Append(";; ANSWER SECTION:\n" + records + "\n");
         var at = server ?? StubDns;
         text.Append($";; Query time: 0 msec\n;; SERVER: {at}#53({at}) (UDP)\n");
         text.Append($";; WHEN: {machine.Clock.GetUtcNow().UtcDateTime.ToString("ddd MMM dd HH:mm:ss 'UTC' yyyy", CultureInfo.InvariantCulture)}\n");

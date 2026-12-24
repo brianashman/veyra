@@ -36,3 +36,32 @@ public sealed class SimSocketTests
         shell.Run("ss --bogus").Error.Should().Contain("unrecognized option '--bogus'");
     }
 }
+
+[Trait("Category", "Labs")]
+[Trait("Speed", "Fast")]
+public sealed class SimDigTests
+{
+    private static SimCommands.Result Run(string line) => new SimCommands(new SimMachine()) { Interactive = false }.Run(line);
+
+    [Theory]
+    [InlineData("dig +short localhost", "127.0.0.1\n")]
+    [InlineData("dig localhost A +short", "127.0.0.1\n")]
+    [InlineData("dig -x 127.0.0.1 +short", "localhost.\n")]
+    [InlineData("dig +noall +answer localhost", "localhost.\t\t0\tIN\tA\t127.0.0.1\n")]
+    [InlineData("dig localhost MX +short", "")]
+    [InlineData("dig -t AAAA localhost +short", "")]
+    public void Dig_AnswersTheTypeAsked(string line, string expected)
+    {
+        SimCommands.Result result = Run(line);
+        result.Code.Should().Be(0);
+        result.Output.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Dig_TellsAMissingTypeFromAMissingName()
+    {
+        Run("dig localhost MX").Output.Should().Contain("status: NOERROR").And.Contain("ANSWER: 0").And.Contain("IN\tMX");
+        Run("dig nothing.example").Output.Should().Contain("status: NXDOMAIN");
+        Run("dig +trace localhost").Error.Should().Contain("does not have the option '+trace'");
+    }
+}

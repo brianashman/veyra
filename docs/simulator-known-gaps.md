@@ -15,3 +15,12 @@ Disk usage:
 - `du` lists a folder in name order; real `du` uses the order on the disk.
 - A folder is always one block of 4 KiB (none on tmpfs); a real folder with very many files is bigger.
 - The root disk's figures in `df` are fixed, and `df` leaves out `/run`, `/dev/shm` and the other memory filesystems.
+
+systemctl, journalctl, ss and dig (compared from memory, not against a live Ubuntu):
+
+- Unit lists show only the units the simulator models and SSH, and `systemctl status` with no unit prints a short summary.
+- `mask`, `unmask`, `edit` are refused. The lab service and the backup units apply an edited file without daemon-reload, and do not warn.
+- `journalctl` keeps one boot, has no kernel lines and does not follow with `-f`. Priorities are worked out from the message.
+- `ss` lists listening sockets only, never your own connection, and filters on one port.
+- `dig` answers A, AAAA and PTR from /etc/hosts and has no other records.
+- `systemctl status PID` for sshd, systemd and your shell prints three lines.
