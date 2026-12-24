@@ -19,6 +19,7 @@ public sealed class SimulatedLab : ILab
     {
         var copy = new SimMachine(Machine.Clock);
         lock (Machine.Gate) copy.Import(Machine.Export());
+        copy.CutOffFrom = Machine.CutOffFrom;
         return copy;
     }
 

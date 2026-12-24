@@ -46,6 +46,11 @@ public sealed partial class SimMachine
 
     public Lock Gate => _gate;
 
+    /// <summary>
+    /// A server this one needs and cannot reach, set by whoever runs several machines together. Not part of the saved state.
+    /// </summary>
+    public string? CutOffFrom { get; set; }
+
     /// <summary>Where the machine's time comes from. The real clock unless a test or a scenario gives another.</summary>
     public TimeProvider Clock { get; }
 
@@ -295,6 +300,11 @@ public sealed partial class SimMachine
     {
         var address = Resolve(host);
         if (!Active || port != ListeningPort || address is null || !address.StartsWith("127.")) return (0, "");
+        if (CutOffFrom is { } other)
+        {
+            Log("python3[1412]", $"database on {other} unreachable: timed out");
+            return (503, "database unreachable\n");
+        }
         if (Resolve(_dbHost)?.StartsWith("127.") == true) return (200, "ok\n");
         Log("python3[1412]", $"database {_dbHost} unreachable: timed out");
         return (503, "database unreachable\n");
