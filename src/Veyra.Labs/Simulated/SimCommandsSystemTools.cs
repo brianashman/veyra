@@ -580,7 +580,7 @@ public sealed partial class SimCommands
         ["df"] = ("report file system disk space usage", "df [OPTION]... [FILE]...", "-h shows sizes people can read."),
         ["du"] = ("estimate file space usage", "du [OPTION]... [FILE]...", "-h shows sizes people can read, -s only a total."),
         ["grep"] = ("print lines that match patterns", "grep [-i] [-v] PATTERN [FILE...]", "-i ignores case, -v shows the lines that do not match."),
-        ["journalctl"] = ("print log entries from the systemd journal", "journalctl [-u UNIT] [-n LINES]", "-u limits the output to one unit."),
+        ["journalctl"] = ("print log entries from the systemd journal", "journalctl [-u UNIT] [-n LINES] [-p LEVEL] [--since TIME] [-r] [-o cat]", "-u limits the output to one unit, -p err to errors, --since \"10 minutes ago\" to what is recent."),
         ["kill"] = ("send a signal to a process", "kill [-SIGNAL] PID...", "The default is TERM, which asks a process to end. KILL (9) cannot be refused. A service that systemd manages is better stopped with systemctl."),
         ["ls"] = ("list directory contents", "ls [-l] [-a] [-d] [FILE]...", "-l shows owner, group, mode and size."),
         ["lsof"] = ("list open files", "lsof [-i [:PORT]] [-p PID] [-c NAME] [-u USER] [+L1] [FILE]", "-i lists network sockets, +L1 files that were deleted while still open. Use sudo to see other users' processes."),

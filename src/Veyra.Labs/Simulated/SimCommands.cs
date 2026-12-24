@@ -622,25 +622,10 @@ public sealed partial class SimCommands(SimMachine machine)
                 foreach (var dropIn in machine.DropIns()) text.Append($"    Drop-In: {dropIn}\n");
                 text.Append($"     Active: {(machine.Active ? "active (running)" : machine.Failed ? $"failed (Result: {machine.FailureResult()})" : "inactive (dead)")}\n");
                 text.Append(MainProcess(name + ".service"));
-                text.Append('\n').Append(Join(machine.Journal.TakeLast(6)));
+                text.Append('\n').Append(Join(UnitLines(name).TakeLast(6)));
                 return new Result(text.ToString(), machine.Active ? 0 : 3);
             default: return Fail($"Unknown command verb {verb}.");
         }
-    }
-
-    private Result Journalctl(List<string> args, string user)
-    {
-        var u = args.IndexOf("-u");
-        var unit = u >= 0 && u + 1 < args.Count ? args[u + 1] : args.FirstOrDefault(a => a.StartsWith("--unit="))?[7..]
-            ?? args.FirstOrDefault(a => a.Length > 2 && a.StartsWith("-u"))?[2..] ?? args.FirstOrDefault(a => a.StartsWith("-") && a.EndsWith('u') && a.Length > 2 && u < 0);
-        IEnumerable<string> lines = unit is null ? machine.Journal
-            : unit.StartsWith(LabService.Unit) ? machine.Journal.Where(l => !l.Contains(BackupJob.Name))
-            : unit.StartsWith(BackupJob.Name) ? machine.Journal.Where(l => l.Contains(BackupJob.Name))
-            : machine.Journal.Where(l => l.Contains(unit.Split('.')[0]));
-        var n = args.IndexOf("-n");
-        if (n >= 0) lines = lines.TakeLast(n + 1 < args.Count && int.TryParse(args[n + 1], out var count) ? count : 10);
-        var text = Join(lines);
-        return new Result(text.Length == 0 ? "-- No entries --\n" : text);
     }
 
     // ---- parsing -----------------------------------------------------------------------------

@@ -227,7 +227,7 @@ public sealed partial class SimCommands
                     : unit.Failed ? "failed (Result: exit-code)" : "inactive (dead)";
                 var about = SimMachine.Setting(unit, "Description") is { Length: > 0 } text ? $" - {text}" : "";
                 return new Result($"{(unit.Active ? "●" : unit.Failed ? "×" : "○")} {name}{about}\n     Loaded: loaded ({path}; {(unit.Enabled ? "enabled" : "disabled")})\n     Active: {shown}\n{MainProcess(name)}\n"
-                    + Join(machine.Journal.Where(l => l.Contains(name.Split('.')[0])).TakeLast(6)), unit.Active ? 0 : 3);
+                    + Join(UnitLines(name).TakeLast(6)), unit.Active ? 0 : 3);
             default: return Fail($"Unknown command verb {verb}.");
         }
     }
@@ -299,6 +299,7 @@ public sealed partial class SimCommands
             }
             else machine.Log(label, fault);
             machine.Log("systemd[1]", $"{name}: Failed with result 'exit-code'.");
+            machine.Log("systemd[1]", $"Failed to start {name} - {SimMachine.Setting(unit, "Description") ?? name}.");
         }
         return fault is null;
     }
