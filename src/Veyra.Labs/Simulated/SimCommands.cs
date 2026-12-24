@@ -167,13 +167,7 @@ public sealed partial class SimCommands(SimMachine machine)
             case "pwd": return new Result(Cwd + "\n");
             case "echo": return Echo(rest);
             case "printf": return Printf(rest);
-            // Only the filesystem the backup copies are on has a size worth modelling.
-            case "df":
-                if (StorageDf(operands, flags) is { } storage) return storage;
-                var full = machine.Files.ContainsKey(BackupJob.Leftover);
-                return new Result("Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda2        25G  6.1G   18G  26% /\n"
-                    + (machine.Files.ContainsKey(BackupJob.Destination)
-                        ? $"tmpfs           2.0M  {(full ? "2.0M     0 100%" : "4.0K  2.0M   1%")} {BackupJob.Destination}\n" : ""));
+            case "df": return Df(rest);
             case "du": return Du(rest, user);
             case "cd": return ChangeDirectory(operands.FirstOrDefault() ?? "~", user);
             case "ls": return ListAll(operands, flags, user);

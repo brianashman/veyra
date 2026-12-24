@@ -8,32 +8,115 @@ namespace Veyra.Labs.Simulated;
 /// <summary>df, du and truncate, for the problems about full filesystems.</summary>
 public sealed partial class SimCommands
 {
-    /// <summary>df for the collector's and the shop's filesystems, or null when neither is on this machine.</summary>
-    private Result? StorageDf(List<string> operands, List<string> flags)
+    // ---- df ----------------------------------------------------------------------------------
+
+    private sealed record Filesystem(string Source, string Type, string Target, long Kib, long UsedKib, long Inodes, long UsedInodes);
+
+    /// <summary>The filesystems on this machine, the root one first. Its figures are fixed; the small ones add up their files.</summary>
+    private List<Filesystem> Filesystems()
     {
-        var collector = machine.Files.ContainsKey(Collector.Script);
-        var shop = machine.Files.ContainsKey(Sessions.Script);
-        if (!collector && !shop) return null;
-        var held = machine.CollectorHoldsSpace;
-        var used = collector ? (held ? 4096 : 4) : 8;
-        var free = shop ? Math.Max(0, Sessions.Inodes - machine.ShopInodes) : 0;
-        var mount = collector ? Collector.Folder : Sessions.Folder;
-        // The forms the checks use.
-        if (flags.Contains("--output=used")) return new Result($" Used\n{used,5}\n");
-        if (flags.Contains("--output=iavail")) return new Result($"IFree\n{(shop ? free : 100000),5}\n");
-        var onlyOne = operands.Count > 0;
-        var inodes = flags.Any(f => !f.StartsWith("--") && f.Contains('i'));
-        var header = inodes ? "Filesystem     Inodes  IUsed  IFree IUse% Mounted on\n" : "Filesystem      Size  Used Avail Use% Mounted on\n";
-        var root = inodes ? "/dev/sda2        1.6M   98K   1.5M    7% /\n" : "/dev/sda2        25G  6.1G   18G  26% /\n";
-        var line = collector
-            ? inodes ? $"tmpfs            500K      2   500K    1% {mount}\n"
-                : $"tmpfs           4.0M  {(held ? "4.0M     0 100%" : "4.0K  4.0M   1%")} {mount}\n"
-            : inodes ? $"/dev/loop0        {Sessions.Inodes,3}    {Sessions.Inodes - free,3}    {free,3}  {(Sessions.Inodes - free) * 100 / Sessions.Inodes,3}% {mount}\n"
-                : $"/dev/loop0      8.0M  8.0K  8.0M   1% {mount}\n";
-        return new Result(header + (onlyOne ? "" : root) + line);
+        var list = new List<Filesystem> { new("/dev/sda2", "ext4", "/", 25_600_000, 6_350_000, 1_638_400, 100_000) };
+        long Inodes(string target) => machine.Files.Keys.Count(p => p == target || p.StartsWith(target + "/", StringComparison.Ordinal));
+        long Used(string target) => machine.Files.Where(f => f.Key == target || f.Key.StartsWith(target + "/", StringComparison.Ordinal))
+            .Sum(f => Allocated(f.Key, f.Value)) / 1024;
+        if (machine.Files.ContainsKey(Collector.Script))
+            // The deleted log is in no folder, so du cannot see it, but its blocks are still taken.
+            list.Add(new("tmpfs", "tmpfs", Collector.Folder, 4096, machine.CollectorHoldsSpace ? 4096 : Used(Collector.Folder), 512_000, Inodes(Collector.Folder)));
+        if (machine.Files.ContainsKey(Sessions.Script))
+            list.Add(new("/dev/loop0", "ext4", Sessions.Folder, 8192, Used(Sessions.Folder), Sessions.Inodes, machine.ShopInodes));
+        if (HasSmallDisk)
+            list.Add(new("tmpfs", "tmpfs", BackupJob.Destination, 2048,
+                machine.Files.ContainsKey(BackupJob.Leftover) ? 2048 : Math.Min(2048, Used(BackupJob.Destination)), 512_000, Inodes(BackupJob.Destination)));
+        return list;
     }
 
-// ---- du ----------------------------------------------------------------------------------
+    /// <summary>df with -h, -i, -T, -k, -t TYPE, -x TYPE, --output=FIELDS and paths.</summary>
+    private Result Df(List<string> args)
+    {
+        bool human = false, inodes = false, types = false;
+        string[]? fields = null;
+        var only = new List<string>();
+        var without = new List<string>();
+        var names = new List<string>();
+        for (var i = 0; i < args.Count; i++)
+        {
+            var a = args[i];
+            if (a.Length < 2 || a[0] != '-') { names.Add(a); continue; }
+            if (a.StartsWith("--", StringComparison.Ordinal))
+            {
+                if (a == "--human-readable") human = true;
+                else if (a == "--inodes") inodes = true;
+                else if (a == "--print-type") types = true;
+                else if (a.StartsWith("--output=", StringComparison.Ordinal)) fields = a["--output=".Length..].Split(',');
+                else if (a.StartsWith("--type=", StringComparison.Ordinal)) only.Add(a["--type=".Length..]);
+                else if (a.StartsWith("--exclude-type=", StringComparison.Ordinal)) without.Add(a["--exclude-type=".Length..]);
+                else return Fail($"df: the simulated server does not have the option '{a}'\nTry 'df --help' for more information.");
+                continue;
+            }
+            for (var j = 1; j < a.Length; j++)
+            {
+                var letter = a[j];
+                if (letter == 'h') human = true;
+                else if (letter == 'i') inodes = true;
+                else if (letter == 'T') types = true;
+                else if (letter is 'k' or 'P') human = false;
+                else if (letter is 't' or 'x')
+                {
+                    var value = j + 1 < a.Length ? a[(j + 1)..] : i + 1 < args.Count ? args[++i] : null;
+                    if (value is null) return Missing("df", $"option requires an argument -- '{letter}'");
+                    (letter == 't' ? only : without).Add(value);
+                    break;
+                }
+                else return Missing("df", $"invalid option -- '{letter}'");
+            }
+        }
+        if (fields is not null && fields.FirstOrDefault(f => f is not ("source" or "fstype" or "size" or "used" or "avail" or "pcent"
+            or "itotal" or "iused" or "iavail" or "ipcent" or "target")) is { } unknown)
+            return Fail($"df: option --output: field ‘{unknown}’ unknown\nTry 'df --help' for more information.");
+        fields ??= inodes ? ["source", "itotal", "iused", "iavail", "ipcent", "target"] : ["source", "size", "used", "avail", "pcent", "target"];
+        if (types) fields = [fields[0], "fstype", .. fields[1..]];
+
+        var all = Filesystems();
+        var errors = new StringBuilder();
+        var shown = new List<Filesystem>();
+        foreach (var name in names)
+        {
+            var path = Full(name);
+            if (!machine.Files.ContainsKey(path)) errors.Append($"df: {name}: No such file or directory\n");
+            else shown.Add(all.First(f => f.Target == Mount(Follow(path))));
+        }
+        if (names.Count == 0) shown = all;
+        shown = shown.Where(f => (only.Count == 0 || only.Contains(f.Type)) && !without.Contains(f.Type)).ToList();
+        if (shown.Count == 0)
+            return new Result("", 1, errors.Length > 0 ? errors.ToString() : "df: no file systems processed\n");
+
+        // Sizes are in KiB unless -h; counts of files are plain numbers unless -h.
+        string Size(long kib) => human ? DuHuman(kib * 1024) : kib.ToString(CultureInfo.InvariantCulture);
+        string Count(long n) => !human || n < 1024 ? n.ToString(CultureInfo.InvariantCulture) : DuHuman(n);
+        static string Percent(long used, long total) => total == 0 ? "-" : $"{(used * 100 + total - 1) / total}%";
+        string Title(string field) => field switch
+        {
+            "source" => "Filesystem", "fstype" => "Type", "size" => human ? "Size" : "1K-blocks", "used" => "Used",
+            "avail" => human ? "Avail" : "Available", "pcent" => "Use%", "itotal" => "Inodes", "iused" => "IUsed",
+            "iavail" => "IFree", "ipcent" => "IUse%", _ => "Mounted on",
+        };
+        // Some of the root filesystem is kept back, so what is used and what is left do not add up to its size.
+        long Available(Filesystem f) => f.Target == "/" ? 18_100_000 : f.Kib - f.UsedKib;
+        string Value(Filesystem f, string field) => field switch
+        {
+            "source" => f.Source, "fstype" => f.Type, "size" => Size(f.Kib), "used" => Size(f.UsedKib), "avail" => Size(Available(f)),
+            "pcent" => Percent(f.UsedKib, f.UsedKib + Available(f)), "itotal" => Count(f.Inodes), "iused" => Count(f.UsedInodes),
+            "iavail" => Count(f.Inodes - f.UsedInodes), "ipcent" => Percent(f.UsedInodes, f.Inodes), _ => f.Target,
+        };
+        var rows = shown.Select(f => fields.Select(field => Value(f, field)).ToArray()).Prepend(fields.Select(Title).ToArray()).ToList();
+        var widths = fields.Select((field, c) => Math.Max(field is "source" ? 14 : field is "fstype" ? 4 : field is "pcent" or "ipcent" ? 4 : 5,
+            rows.Max(r => r[c].Length))).ToArray();
+        var text = rows.Select(r => string.Join(' ', r.Select((cell, c) => fields[c] is "source" or "fstype" ? cell.PadRight(widths[c])
+            : fields[c] == "target" ? cell : cell.PadLeft(widths[c]))));
+        return new Result(Join(text), errors.Length > 0 ? 1 : 0, errors.ToString());
+    }
+
+    // ---- du ----------------------------------------------------------------------------------
 
     /// <summary>
     /// The space a file takes on its filesystem: whole 4 KiB blocks. A folder takes one block, except on the

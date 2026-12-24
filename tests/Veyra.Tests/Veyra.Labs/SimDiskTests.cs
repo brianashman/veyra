@@ -84,6 +84,38 @@ public sealed class SimDiskTests
     }
 
     [Theory]
+    [InlineData("df -h /", "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda2        25G  6.1G   18G  26% /\n")]
+    [InlineData("df /", "Filesystem     1K-blocks    Used Available Use% Mounted on\n/dev/sda2       25600000 6350000  18100000  26% /\n")]
+    [InlineData("df -h /var/log/collector", "Filesystem      Size  Used Avail Use% Mounted on\ntmpfs           4.0M  4.0M     0 100% /var/log/collector\n")]
+    [InlineData("df -hT /var/log/collector/", "Filesystem     Type   Size  Used Avail Use% Mounted on\ntmpfs          tmpfs  4.0M  4.0M     0 100% /var/log/collector\n")]
+    [InlineData("df -ih /", "Filesystem     Inodes IUsed IFree IUse% Mounted on\n/dev/sda2        1.6M   98K  1.5M    7% /\n")]
+    [InlineData("df -k --output=used /var/log/collector", " Used\n 4096\n")]
+    public void Df_ShowsTheFilesystemHoldingThePath(string line, string expected)
+    {
+        SimCommands shell = With(OperationCatalog.InstallCollector);
+        shell.Run(line).Output.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Df_AndDuAgreeOnceTheCollectorLetsGo()
+    {
+        SimCommands shell = With(OperationCatalog.InstallCollector);
+        shell.Run("sudo systemctl restart metrics-collector && sudo systemctl start metrics-export").Code.Should().Be(0);
+        shell.Run("df --output=used /var/log/collector | tail -n 1").Output.Trim().Should().Be("4");
+        shell.Run("du -s /var/log/collector").Output.Should().Be("4\t/var/log/collector\n");
+        shell.Run("df -h").Output.Should().Contain("/dev/sda2").And.Contain("/var/log/collector");
+        shell.Run("df -x tmpfs").Output.Should().NotContain("collector");
+    }
+
+    [Fact]
+    public void Df_SaysWhatIsWrong()
+    {
+        SimCommands shell = With();
+        shell.Run("df /nowhere").Error.Should().Be("df: /nowhere: No such file or directory\n");
+        shell.Run("df -z").Error.Should().Be("df: invalid option -- 'z'\nTry 'df --help' for more information.\n");
+    }
+
+    [Theory]
     [InlineData("du /nowhere", "du: cannot access '/nowhere': No such file or directory\n")]
     [InlineData("du -z /tmp", "du: invalid option -- 'z'\nTry 'du --help' for more information.\n")]
     [InlineData("du --inodes /tmp", "du: the simulated server does not have the option '--inodes'\nTry 'du --help' for more information.\n")]

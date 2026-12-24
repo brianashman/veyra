@@ -617,7 +617,7 @@ public sealed partial class SimCommands
         return new Result("sysfs on /sys type sysfs (rw,nosuid,nodev,noexec,relatime)\n"
             + "proc on /proc type proc (rw,nosuid,nodev,noexec,relatime)\n"
             + "/dev/sda2 on / type ext4 (rw,relatime)\n"
-            + (HasSmallDisk ? $"tmpfs on {BackupJob.Destination} type tmpfs (rw,relatime,size=2048k)\n" : ""));
+            + Join(Filesystems().Skip(1).Select(f => $"{f.Source} on {f.Target} type {f.Type} (rw,relatime{(f.Type == "tmpfs" ? $",size={f.Kib}k" : "")})")));
     }
 
     private Result Dmesg(List<string> args, string user)
