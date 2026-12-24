@@ -20,3 +20,16 @@ public sealed class SimSortKeyTests
     public void A_key_can_start_part_way_into_a_field(string input, string options, string expected) =>
         Sort(input, options).Should().Be(expected);
 }
+
+public sealed class SimGrepOnlyTests
+{
+    // The expected output is GNU grep's.
+    [Theory]
+    [InlineData("ab", "-oE 'a|ab'", "ab\n")]
+    [InlineData("abab abc", "-oE 'ab|abc'", "ab\nab\nabc\n")]
+    [InlineData("ab abc", "-oE '(a|ab)$'", "")]
+    [InlineData("foobar", "-o -e foo -e foobar", "foobar\n")]
+    [InlineData("10.0.1.2 up", @"-oE '[0-9.]+'", "10.0.1.2\n")]
+    public void Only_matching_prints_the_longest_match(string line, string options, string expected) =>
+        new SimCommands(new SimMachine()) { Interactive = false }.Run($"echo '{line}' | grep {options}").Output.Should().Be(expected);
+}

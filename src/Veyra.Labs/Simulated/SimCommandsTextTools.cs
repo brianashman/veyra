@@ -286,8 +286,8 @@ public sealed partial class SimCommands
                 if (options.Contains('o') && !options.Contains('v'))
                 {
                     if (!match) continue;
-                    foreach (var piece in tests.SelectMany(t => t.Matches(lines[n])).Where(m => m.Length > 0).OrderBy(m => m.Index))
-                        output.Append(label).Append(piece.Value).Append('\n');
+                    foreach (var piece in Longest(tests, lines[n]))
+                        output.Append(label).Append(piece).Append('\n');
                 }
                 else output.Append(label).Append(lines[n]).Append('\n');
             }
@@ -435,6 +435,32 @@ public sealed partial class SimCommands
             rows.Add((columns.Select((c, i) => c == 'L' ? rows.Select(r => r.Counts[i]).DefaultIfEmpty().Max() : rows.Sum(r => r.Counts[i])).ToArray(), "total"));
         var output = Join(rows.Select(r => string.Join(' ', r.Counts.Select(n => n.ToString(CultureInfo.InvariantCulture).PadLeft(width))) + (r.Name == "" ? "" : " " + r.Name)));
         return new Result(output, errors.Length > 0 ? 1 : 0, errors.ToString());
+    }
+
+    // GNU grep -o takes the longest match that starts leftmost. .NET takes the first alternative that fits, so try each
+    // longer end, saying how much of the line must be left over: that way $ and \b still see the whole line.
+    private static IEnumerable<string> Longest(List<Regex> tests, string line)
+    {
+        for (var at = 0; at < line.Length;)
+        {
+            var first = tests.Select(t => (Test: t, Match: t.Match(line, at))).Where(x => x.Match.Success && x.Match.Length > 0)
+                .OrderBy(x => x.Match.Index).ToList();
+            if (first.Count == 0) yield break;
+            var start = first[0].Match.Index;
+            var end = first.Where(x => x.Match.Index == start).Max(x => start + x.Match.Length);
+            // Lines this long are not what the longer search is for.
+            if (line.Length <= 500)
+                foreach (var test in tests)
+                    for (var rest = 0; rest < line.Length - end; rest++)
+                    {
+                        var whole = new Regex($@"\G(?:{test})(?=[\s\S]{{{rest}}}\z)", test.Options, test.MatchTimeout);
+                        if (!whole.IsMatch(line, start)) continue;
+                        end = line.Length - rest;
+                        break;
+                    }
+            yield return line[start..end];
+            at = end;
+        }
     }
 
     private sealed record SortKey(int First, int Last, bool Numeric, bool Human, bool Fold, bool Reverse, bool Blanks,
