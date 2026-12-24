@@ -548,12 +548,7 @@ public sealed partial class SimCommands(SimMachine machine)
             else if (database == "group" ? !machine.GroupExists(key) : !machine.UserExists(key)) missing = true;
             else if (database == "group")
                 lines.Add(GroupLine(key));
-            else
-            {
-                var n = Id(key);
-                var shell = machine.UserShells.GetValueOrDefault(key, key == SimMachine.Learner ? "/bin/bash" : "/usr/sbin/nologin");
-                lines.Add($"{key}:x:{n}:{n}::/home/{key}:{shell}");
-            }
+            else lines.Add(PasswdLine(key));
         }
         // getent answers 2 when a key was not found.
         return new Result(Join(lines), missing ? 2 : 0);

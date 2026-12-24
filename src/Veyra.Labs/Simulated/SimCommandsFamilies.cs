@@ -11,7 +11,7 @@ public sealed partial class SimCommands
         TeamShare.Group => 1100, "labuser" => 1001, "labops" => 1002,
         _ when Array.IndexOf(TeamShare.People, name) is >= 0 and var at => 1001 + at,
         // Every other account or group gets a number of its own.
-        _ => 1003 + (machine is null ? 0 : Math.Max(0, machine.Groups.Keys.Concat(machine.NamedGroups).Distinct()
+        _ => 1010 + (machine is null ? 0 : Math.Max(0, machine.Groups.Keys.Concat(machine.NamedGroups).Distinct()
             .Where(n => n != "labuser" && n != SimMachine.Learner && !TeamShare.People.Contains(n)).ToList().IndexOf(name))),
     };
 
