@@ -287,9 +287,9 @@ public sealed partial class SimCommands
 
     private Result Lsof(List<string> args, string user)
     {
-        bool internet = false, numericPorts = false, numericHosts = false, listen = false, terse = false;
+        bool internet = false, numericPorts = false, numericHosts = false, listen = false, terse = false, unlinked = false;
         int? port = null, pid = null;
-        string? path = null;
+        string? path = null, command = null, owner = null;
         for (var i = 0; i < args.Count; i++)
         {
             var a = args[i];
@@ -304,6 +304,10 @@ public sealed partial class SimCommands
                 }
             }
             else if (a == "-sTCP:LISTEN") listen = true;
+            else if (a == "+L1") unlinked = true;
+            else if (a.StartsWith('+')) return Fail($"lsof: the simulated server only has +L1, not {a}");
+            else if (a == "-c" && i + 1 < args.Count) command = args[++i];
+            else if (a == "-u" && i + 1 < args.Count) owner = args[++i];
             else if (a == "-p" && i + 1 < args.Count && int.TryParse(args[i + 1], out var p)) { pid = p; i++; }
             else if (a.StartsWith('-') && a.Length > 1 && a[1..].All(c => c is 'n' or 'P' or 't'))
             {
@@ -318,10 +322,18 @@ public sealed partial class SimCommands
             return Fail($"lsof: status error on {path}: No such file or directory");
 
         // Without sudo, only your own processes can be looked into.
-        var visible = Processes(user).Where(p => (user == "root" || p.User == user) && (pid is null || p.Pid == pid)).ToList();
-        var rows = new List<(Process Owner, string Fd, string Type, string Node, string Name)>();
+        var visible = Processes(user).Where(p => (user == "root" || p.User == user) && (pid is null || p.Pid == pid)
+            && (owner is null || p.User == owner) && (command is null || p.Name.StartsWith(command, StringComparison.Ordinal))).ToList();
+        var rows = new List<(Process Owner, string Fd, string Type, string Node, string Name, int? Deleted)>();
+        // The collector's log: deleted, but still open as its standard output, so its space is not free.
+        var held = machine.Files.GetValueOrDefault(SimMachine.CollectorOutput) is { } open && !internet
+            && (path is null || Full(path) == Collector.Folder)
+            ? open.Content.Length > 0 ? 4 * 1024 * 1024 : 0 : (int?)null;
         foreach (var p in visible)
         {
+            if (p.Unit == Collector.Unit && held is { } bytes)
+                rows.Add((p, "1w", "REG", "", Collector.Log + " (deleted)", bytes));
+            if (unlinked || path is not null && Full(path) == Collector.Folder) continue;
             (string Address, int Port)? socket = p.Name == "sshd" ? ("*", 22)
                 : p.Pid == 1412 ? ("127.0.0.1", machine.ListeningPort)
                 : p.Unit is not null && machine.Units.GetValueOrDefault(p.Unit) is { } unit && SimMachine.WebServerOf(unit) is { } web
@@ -332,24 +344,31 @@ public sealed partial class SimCommands
                 if (path is not null)
                 {
                     // Only a running program's own file stays open.
-                    if (Full(path) == script) rows.Add((p, "3r", "REG", "", script));
+                    if (Full(path) == script) rows.Add((p, "3r", "REG", "", script, null));
                     continue;
                 }
                 var home = p.Pid == 2001 ? Cwd : p.Unit is not null && machine.Units.GetValueOrDefault(p.Unit) is { } u && SimMachine.WebServerOf(u) is { } w ? w.Directory : "/";
                 var program = p.Name switch { "python3" => "/usr/bin/python3.12", "sh" => "/usr/bin/dash", "bash" => "/usr/bin/bash", "sshd" => "/usr/sbin/sshd", _ => "/usr/lib/systemd/systemd" };
-                rows.Add((p, "cwd", "DIR", "", home.Length == 0 ? "/" : home));
-                rows.Add((p, "txt", "REG", "", program));
+                rows.Add((p, "cwd", "DIR", "", home.Length == 0 ? "/" : home, null));
+                rows.Add((p, "txt", "REG", "", program, null));
             }
             if (socket is not { } s || (port is not null && s.Port != port) || path is not null) continue;
             var host = !numericHosts && s.Address == "127.0.0.1" ? "localhost" : s.Address == "::1" ? "[::1]" : s.Address;
             var service = numericPorts ? $"{s.Port}" : s.Port switch { 22 => "ssh", 80 => "http", 8080 => "http-alt", _ => $"{s.Port}" };
-            rows.Add((p, "3u", s.Address == "::1" ? "IPv6" : "IPv4", "TCP", $"{host}:{service} (LISTEN)"));
+            rows.Add((p, "3u", s.Address == "::1" ? "IPv6" : "IPv4", "TCP", $"{host}:{service} (LISTEN)", null));
         }
         _ = listen; // every socket modelled here is a listening one
         if (rows.Count == 0) return new Result("", 1);
         if (terse) return new Result(Join(rows.Select(r => $"{r.Owner.Pid}").Distinct()));
-        return new Result("COMMAND    PID      USER   FD   TYPE DEVICE SIZE/OFF NODE NAME\n"
-            + Join(rows.Select(r => $"{r.Owner.Name,-8} {r.Owner.Pid,5} {r.Owner.User,9} {r.Fd,4} {r.Type,6} {(r.Node == "TCP" ? "  0t0" : "  8,2"),6} {(r.Node == "TCP" ? "0t0" : "4096"),8} {r.Node,4} {r.Name}")));
+        string Row((Process Owner, string Fd, string Type, string Node, string Name, int? Deleted) r)
+        {
+            var device = r.Node == "TCP" ? "0t0" : r.Deleted is null ? "8,2" : "0,44";
+            var size = r.Node == "TCP" ? "0t0" : (r.Deleted ?? 4096).ToString(CultureInfo.InvariantCulture);
+            // +L1 adds the number of names each file still has.
+            var links = unlinked ? $" {(r.Deleted is null ? 1 : 0),5}" : "";
+            return $"{r.Owner.Name,-8} {r.Owner.Pid,5} {r.Owner.User,9} {r.Fd,4} {r.Type,6} {device,6} {size,8}{links} {r.Node,4} {r.Name}";
+        }
+        return new Result($"COMMAND    PID      USER   FD   TYPE DEVICE SIZE/OFF{(unlinked ? " NLINK" : "")} NODE NAME\n" + Join(rows.Select(Row)));
     }
 
     // ---- ps ----------------------------------------------------------------------------------
@@ -564,7 +583,7 @@ public sealed partial class SimCommands
         ["journalctl"] = ("print log entries from the systemd journal", "journalctl [-u UNIT] [-n LINES]", "-u limits the output to one unit."),
         ["kill"] = ("send a signal to a process", "kill [-SIGNAL] PID...", "The default is TERM, which asks a process to end. KILL (9) cannot be refused. A service that systemd manages is better stopped with systemctl."),
         ["ls"] = ("list directory contents", "ls [-l] [-a] [-d] [FILE]...", "-l shows owner, group, mode and size."),
-        ["lsof"] = ("list open files", "lsof [-i [:PORT]] [-p PID] [FILE]", "-i lists network sockets. Use sudo to see other users' processes."),
+        ["lsof"] = ("list open files", "lsof [-i [:PORT]] [-p PID] [-c NAME] [-u USER] [+L1] [FILE]", "-i lists network sockets, +L1 files that were deleted while still open. Use sudo to see other users' processes."),
         ["pgrep"] = ("look up processes by name", "pgrep [-a] [-l] [-f] [-u USER] PATTERN", "-f matches the whole command line."),
         ["ps"] = ("report a snapshot of the current processes", "ps [aux]", "Shows what is running, and as which user."),
         ["ss"] = ("investigate sockets", "ss -ltnp", "-l listening, -t TCP, -n numbers, -p the process (needs root for others')."),

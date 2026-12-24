@@ -28,6 +28,32 @@ public sealed class SimDiskTests
         shell.Run(line).Output.Should().Be(expected);
     }
 
+    [Theory]
+    [InlineData("sudo lsof | grep deleted")]
+    [InlineData("sudo lsof +L1")]
+    [InlineData("sudo lsof -nP +L1")]
+    [InlineData("sudo lsof /var/log/collector")]
+    [InlineData("sudo lsof -p 2100")]
+    [InlineData("sudo lsof -c sleep")]
+    public void Lsof_ShowsTheDeletedLogThatIsStillOpen(string line)
+    {
+        SimCommands shell = With(OperationCatalog.InstallCollector);
+        SimCommands.Result result = shell.Run(line);
+        result.Code.Should().Be(0);
+        result.Output.Should().Contain("2100").And.Contain("4194304").And.Contain("/var/log/collector/debug.log (deleted)");
+    }
+
+    [Fact]
+    public void Lsof_DropsTheDeletedLogOnceTheSpaceIsBack()
+    {
+        SimCommands shell = With(OperationCatalog.InstallCollector);
+        shell.Run("lsof +L1").Code.Should().Be(1, "another user's process is hidden without sudo");
+        shell.Run("sudo systemctl restart metrics-collector").Code.Should().Be(0);
+        SimCommands.Result result = shell.Run("sudo lsof +L1");
+        result.Code.Should().Be(1);
+        result.Output.Should().BeEmpty();
+    }
+
     [Fact]
     public void Du_PrintsFoldersAfterWhatTheyHold()
     {
