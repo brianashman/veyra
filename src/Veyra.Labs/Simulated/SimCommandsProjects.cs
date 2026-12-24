@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Veyra.Labs.Environments;
@@ -102,6 +103,39 @@ public sealed partial class SimCommands
         return new Result("");
     }
 
+    /// <summary>systemd's warning when a unit's file was edited after it was last read, or nothing.</summary>
+    private string ChangedOnDisk(List<string> operands)
+    {
+        if (operands is not [("start" or "stop" or "restart" or "status" or "enable"), var given, ..]) return "";
+        var name = given.EndsWith(".service", StringComparison.Ordinal) || given.EndsWith(".timer", StringComparison.Ordinal) ? given : given + ".service";
+        return machine.Units.GetValueOrDefault(name) is { Read: { } read }
+            && machine.Files.TryGetValue(SimMachine.UnitFolder + name, out var file) && file.Content != read
+                ? $"Warning: The unit file, source configuration file or drop-ins of {name} changed on disk. Run 'systemctl daemon-reload' to reload units.\n"
+                : "";
+    }
+
+    /// <summary>"systemctl status PID" shows the unit the process belongs to. Null when the operand is no number.</summary>
+    private Result? StatusOfProcess(List<string> operands, List<string> flags, List<string> args, string user)
+    {
+        if (operands is not ["status", var given] || !int.TryParse(given, NumberStyles.None, CultureInfo.InvariantCulture, out var pid)) return null;
+        if (Processes("root").FirstOrDefault(p => p.Pid == pid) is not { } process)
+            return Fail($"Failed to get unit for PID {pid}: PID {pid} does not belong to any loaded unit.");
+        if (process.Unit is { } unit) return Systemctl(["status", unit], flags, args, user);
+        var (name, description) = pid switch
+        {
+            1 => ("init.scope", "System and Service Manager"),
+            812 => ("ssh.service", "OpenBSD Secure Shell server"),
+            600 => ("systemd-resolved.service", "Network Name Resolution"),
+            _ => ("session-1.scope", $"Session 1 of User {process.User}"),
+        };
+        return new Result($"● {name} - {description}\n     Active: active (running)\n   Main PID: {pid} ({process.Name})\n");
+    }
+
+    /// <summary>The main process of a running unit, as status prints it.</summary>
+    private string MainProcess(string unit) => Processes("root").FirstOrDefault(p => p.Unit == unit) is { } main
+        ? $"   Main PID: {main.Pid} ({main.Name})\n     CGroup: /system.slice/{unit}\n             └─{main.Pid} {main.CommandLine}\n"
+        : "";
+
     /// <summary>systemctl for units the learner wrote, or null when the command is about something else.</summary>
     private Result? OwnUnit(List<string> operands, List<string> flags, List<string> args, string user)
     {
@@ -191,7 +225,8 @@ public sealed partial class SimCommands
             case "status":
                 var shown = unit.Active ? name.EndsWith(".timer") ? "active (waiting)" : "active (running)"
                     : unit.Failed ? "failed (Result: exit-code)" : "inactive (dead)";
-                return new Result($"{(unit.Active ? "●" : unit.Failed ? "×" : "○")} {name}\n     Loaded: loaded ({path}; {(unit.Enabled ? "enabled" : "disabled")})\n     Active: {shown}\n\n"
+                var about = SimMachine.Setting(unit, "Description") is { Length: > 0 } text ? $" - {text}" : "";
+                return new Result($"{(unit.Active ? "●" : unit.Failed ? "×" : "○")} {name}{about}\n     Loaded: loaded ({path}; {(unit.Enabled ? "enabled" : "disabled")})\n     Active: {shown}\n{MainProcess(name)}\n"
                     + Join(machine.Journal.Where(l => l.Contains(name.Split('.')[0])).TakeLast(6)), unit.Active ? 0 : 3);
             default: return Fail($"Unknown command verb {verb}.");
         }

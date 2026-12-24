@@ -3,7 +3,11 @@ using Veyra.Labs.Environments;
 namespace Veyra.Labs.Simulated;
 
 /// <summary>A unit the learner wrote, as systemd last read it: editing the file changes nothing until daemon-reload.</summary>
-public sealed record SimUnit(string Text, bool Enabled = false, bool Active = false, bool Failed = false);
+public sealed record SimUnit(string Text, bool Enabled = false, bool Active = false, bool Failed = false)
+{
+    /// <summary>What the unit's file held when systemd read it, to tell when it has been edited since.</summary>
+    public string? Read { get; init; }
+}
 
 /// <summary>Services and timers the learner writes themselves.</summary>
 public sealed partial class SimMachine
@@ -24,7 +28,7 @@ public sealed partial class SimMachine
                 && IsOwnUnitName(f.Key[UnitFolder.Length..]))
             .ToDictionary(f => f.Key[UnitFolder.Length..], f => f.Value.Content);
         foreach (var name in Units.Keys.Where(n => !written.ContainsKey(n)).ToArray()) Units.Remove(name);
-        foreach (var (name, text) in written) Units[name] = Units.TryGetValue(name, out var unit) ? unit with { Text = text } : new SimUnit(text);
+        foreach (var (name, text) in written) Units[name] = (Units.TryGetValue(name, out var unit) ? unit with { Text = text } : new SimUnit(text)) with { Read = text };
     }
 
     public static string? Setting(SimUnit unit, string key) => unit.Text.Split('\n').Select(l => l.Trim())

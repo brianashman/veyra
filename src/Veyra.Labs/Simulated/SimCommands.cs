@@ -559,7 +559,8 @@ public sealed partial class SimCommands(SimMachine machine)
         if (operands.Count == 0) return Fail("usage: systemctl status|start|stop|restart|enable|disable|cat UNIT");
         var verb = operands[0];
         if (FirewallUnit(operands, flags, user) is { } firewall) return firewall;
-        if (OwnUnit(operands, flags, args, user) is { } own) return own;
+        if (StatusOfProcess(operands, flags, args, user) is { } process) return process;
+        if (OwnUnit(operands, flags, args, user) is { } own) return own with { Error = ChangedOnDisk(operands) + own.Error };
         if (BackupUnit(operands, flags, args, user) is { } backup) return backup;
         if (verb == "daemon-reload") return user == "root" ? new Result("") : Fail("Failed to reload daemon: Access denied");
         if (verb is "list-units" or "--failed")
@@ -614,6 +615,7 @@ public sealed partial class SimCommands(SimMachine machine)
                 text.Append($"     Loaded: loaded ({LabService.UnitPath}; {(machine.Enabled ? "enabled" : "disabled")}; preset: enabled)\n");
                 foreach (var dropIn in machine.DropIns()) text.Append($"    Drop-In: {dropIn}\n");
                 text.Append($"     Active: {(machine.Active ? "active (running)" : machine.Failed ? $"failed (Result: {machine.FailureResult()})" : "inactive (dead)")}\n");
+                text.Append(MainProcess(name + ".service"));
                 text.Append('\n').Append(Join(machine.Journal.TakeLast(6)));
                 return new Result(text.ToString(), machine.Active ? 0 : 3);
             default: return Fail($"Unknown command verb {verb}.");
