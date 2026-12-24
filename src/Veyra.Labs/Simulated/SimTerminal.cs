@@ -24,9 +24,10 @@ public sealed class SimulatedLab : ILab
 }
 
 /// <summary>Line editing, history, tab completion and a small nano for the simulated shell.</summary>
-public sealed class SimTerminal : ITerminalSession
+public sealed partial class SimTerminal : ITerminalSession
 {
     private readonly SimCommands _commands;
+    private readonly SimMachine _machine;
     private readonly Action<string> _output;
     private readonly Action _closed;
     private readonly Action? _changed;
@@ -44,15 +45,23 @@ public sealed class SimTerminal : ITerminalSession
     public SimTerminal(SimMachine machine, int columns, int rows, Action<string> output, Action closed, Action? changed = null)
     {
         _changed = changed;
+        _machine = machine;
         _commands = new SimCommands(machine);
         (_columns, _rows, _output, _closed) = (columns, rows, output, closed);
         _output("\x1b[33mSimulated server.\x1b[0m This is not a real machine. Type \x1b[1mhelp\x1b[0m to see what works.\r\n\r\n" + Prompt());
     }
 
-    private string Prompt()
+    private string ShortCwd()
     {
         var home = $"/home/{SimMachine.Learner}";
-        var cwd = _commands.Cwd.StartsWith(home) ? "~" + _commands.Cwd[home.Length..] : _commands.Cwd;
+        return _commands.Cwd.StartsWith(home) ? "~" + _commands.Cwd[home.Length..] : _commands.Cwd;
+    }
+
+    private int PromptWidth() => $"{SimMachine.Learner}@{SimMachine.HostName}:{ShortCwd()}$ ".Length;
+
+    private string Prompt()
+    {
+        var cwd = ShortCwd();
         return $"\x1b[1;32m{SimMachine.Learner}@{SimMachine.HostName}\x1b[0m:\x1b[1;34m{cwd}\x1b[0m$ ";
     }
 
@@ -106,7 +115,7 @@ public sealed class SimTerminal : ITerminalSession
             case "\x1b[F" or "\x05": _cursor = _line.Length; Redraw(); break;
             case "\x1b[A": Recall(_historyAt - 1); break;
             case "\x1b[B": Recall(_historyAt + 1); break;
-            case "\x03": _line.Clear(); _cursor = 0; _output("^C\r\n" + Prompt()); break;
+            case "\x03": ClearGhost(); _line.Clear(); _cursor = 0; _output("^C\r\n" + Prompt()); break;
             case "\x0c": _output("\x1b[2J\x1b[H"); Redraw(); break;
             case "\x15": _line.Remove(0, _cursor); _cursor = 0; Redraw(); break;
             case "\t": Complete(); break;
@@ -114,7 +123,7 @@ public sealed class SimTerminal : ITerminalSession
                 if (key.Length == 1 && !char.IsControl(key[0]) && _line.Length < 1000)
                 {
                     _line.Insert(_cursor++, key);
-                    if (_cursor == _line.Length) _output(key);
+                    if (_cursor == _line.Length) _output(Suggest() ? key + "\x1b[K" + Ghost() : key);
                     else Redraw();
                 }
                 break;
@@ -124,7 +133,7 @@ public sealed class SimTerminal : ITerminalSession
     private void Redraw()
     {
         var back = _line.Length - _cursor;
-        _output("\r" + Prompt() + _line + "\x1b[K" + (back > 0 ? $"\x1b[{back}D" : ""));
+        _output("\r" + Prompt() + _line + "\x1b[K" + (back > 0 ? $"\x1b[{back}D" : Ghost()));
     }
 
     private void Recall(int index)
@@ -136,42 +145,9 @@ public sealed class SimTerminal : ITerminalSession
         Redraw();
     }
 
-    private void Complete()
-    {
-        var before = _line.ToString(0, _cursor);
-        var start = before.LastIndexOf(' ') + 1;
-        var word = before[start..];
-        IEnumerable<string> candidates;
-        if (start == 0) candidates = SimCommands.AllNames.Where(n => n.StartsWith(word));
-        else if (before.Contains("systemctl ") || before.EndsWith("-u " + word))
-            candidates = new[] { "veyra-inventory", "veyra-backup.timer", "veyra-backup.service", "status", "start", "stop", "restart", "enable", "disable" }.Where(n => word.Length > 0 && n.StartsWith(word));
-        else
-        {
-            var slash = word.LastIndexOf('/');
-            var directory = slash < 0 ? "." : slash == 0 ? "/" : word[..slash];
-            var stem = word[(slash + 1)..];
-            candidates = _commands.Children(_commands.Full(directory))
-                .Select(p => p[(p.LastIndexOf('/') + 1)..]).Where(n => n.StartsWith(stem, StringComparison.Ordinal))
-                .Select(n => word[..(slash + 1)] + n);
-        }
-        var matches = candidates.ToList();
-        if (matches.Count == 0) return;
-        var common = matches.Aggregate((a, b) => a[..a.Zip(b).TakeWhile(p => p.First == p.Second).Count()]);
-        if (common.Length > word.Length)
-        {
-            _line.Insert(_cursor, common[word.Length..]);
-            _cursor += common.Length - word.Length;
-            Redraw();
-        }
-        else if (matches.Count > 1)
-        {
-            _output("\r\n" + string.Join("  ", matches) + "\r\n");
-            Redraw();
-        }
-    }
-
     private void Submit()
     {
+        ClearGhost();
         var line = _line.ToString().Trim();
         _line.Clear();
         _cursor = 0;

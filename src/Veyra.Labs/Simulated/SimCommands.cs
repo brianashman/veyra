@@ -339,6 +339,14 @@ public sealed partial class SimCommands(SimMachine machine)
         return new Result(back ? path + "\n" : "");
     }
 
+    /// <summary>The names in a folder, if this user could list it.</summary>
+    public IEnumerable<(string Name, bool IsDirectory)> Listable(string directory, string user)
+    {
+        var path = Resolve(Full(directory), followLast: true);
+        if (!machine.Files.TryGetValue(path, out var folder) || !folder.IsDirectory || !machine.Allows(folder, user, 4) || !Reachable(path, user)) return [];
+        return Children(path).Select(p => (p[(p.LastIndexOf('/') + 1)..], machine.Files.GetValueOrDefault(Resolve(p, followLast: true)) is { IsDirectory: true }));
+    }
+
     public IEnumerable<string> Children(string directory) => machine.Files.Keys
         .Where(k => k != directory && Parent(k) == directory).Order(StringComparer.Ordinal);
 
