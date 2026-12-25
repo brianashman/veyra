@@ -17,6 +17,8 @@ public sealed partial class SimCommands
         public Regex? Find;
         public string Replacement = "";
         public int Nth = 1;
+        // For "{": where its "}" stands.
+        public int End;
     }
 
     private Result Sed(List<string> args, string stdin, string user)
@@ -74,9 +76,15 @@ public sealed partial class SimCommands
         {
             var line = lines[n];
             bool deleted = false, quit = false;
-            foreach (var step in steps)
+            for (var at = 0; at < steps.Count; at++)
             {
-                if (SedSelects(step, line, n + 1, n == lines.Count - 1) == step.Negated) continue;
+                var step = steps[at];
+                if (step.Command == '}') continue;
+                if (SedSelects(step, line, n + 1, n == lines.Count - 1) == step.Negated)
+                {
+                    if (step.Command == '{') at = step.End;
+                    continue;
+                }
                 switch (step.Command)
                 {
                     case 'd': deleted = true; break;
@@ -123,6 +131,7 @@ public sealed partial class SimCommands
     private static (List<SedStep> Steps, string? Problem) SedParse(string script, bool extended)
     {
         var steps = new List<SedStep>();
+        var open = new Stack<SedStep>();
         var i = 0;
         string At(string what) => $"char {i.ToString(CultureInfo.InvariantCulture)}: {what}";
         void Spaces() { while (i < script.Length && script[i] is ' ' or '\t') i++; }
@@ -184,13 +193,24 @@ public sealed partial class SimCommands
             if (i < script.Length && script[i] == '!') { step.Negated = true; i++; Spaces(); }
             if (i >= script.Length) return (steps, At("missing command"));
             step.Command = script[i++];
+            if (step.Command == '{')
+            {
+                open.Push(step);
+                steps.Add(step);
+                continue;
+            }
+            if (step.Command == '}')
+            {
+                if (step.From is not null || !open.TryPop(out var block)) return (steps, At("unexpected `}'"));
+                block.End = steps.Count;
+            }
             if (step.Command == 's')
             {
                 if (i >= script.Length || script[i] is '\n' or '\\') return (steps, At("unterminated `s' command"));
                 var delimiter = script[i++];
                 if (Until(delimiter) is not { } find || Until(delimiter) is not { } with) return (steps, At("unterminated `s' command"));
                 var anyCase = false;
-                while (i < script.Length && script[i] is not (';' or '\n' or ' '))
+                while (i < script.Length && script[i] is not (';' or '\n' or ' ' or '}'))
                 {
                     var flag = script[i++];
                     if (flag == 'g') step.Global = true;
@@ -203,12 +223,13 @@ public sealed partial class SimCommands
                 step.Find = regex;
                 step.Replacement = SedReplacement(with);
             }
-            else if (step.Command is not ('d' or 'p' or 'q'))
+            else if (step.Command is not ('d' or 'p' or 'q' or '}'))
                 return (steps, At($"unknown command: `{step.Command}'"));
             Spaces();
-            if (i < script.Length && script[i] is not (';' or '\n')) return (steps, At("extra characters after command"));
+            if (i < script.Length && script[i] is not (';' or '\n' or '}')) return (steps, At("extra characters after command"));
             steps.Add(step);
         }
+        if (open.Count > 0) return (steps, At("unmatched `{'"));
         return (steps, steps.Count == 0 ? At("no previous regular expression") : null);
     }
 

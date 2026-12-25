@@ -13,7 +13,7 @@ public sealed partial class SimCommands(SimMachine machine)
         "cmp", "cp", "groupadd", "help", "history", "hostname", "id", "journalctl", "ls", "mkdir", "nano", "nft", "passwd", "ping", "printf", "pwd", "rm", "sed",
         "sha256sum", "stat", "sudo", "systemctl", "tail", "tee", "test", "touch", "useradd", "adduser", "deluser", "chsh", "visudo", "usermod", "whoami",
         "basename", "dirname", "false", "file", "less", "ln", "more", "mv", "readlink", "rmdir", "true", "type",
-        "command", "diff", "export", "sleep", "unset", "xargs",
+        "apt", "apt-get", "command", "diff", "su", "tar", "export", "sleep", "unset", "xargs",
     ];
 
     /// <summary>Every command the simulated shell knows, in order, for help and tab completion.</summary>
@@ -66,82 +66,10 @@ public sealed partial class SimCommands(SimMachine machine)
         _ => $"{command}: the simulated server cannot run this",
     };
 
-    /// <summary>
-    /// A shell script: one command to a line or between semicolons, with "if", "else" and "fi". No variables or loops.
-    /// </summary>
-    internal Result RunScript(string script, string user)
-    {
-        var lines = script.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && l[0] != '#').ToList();
-        var stopOnError = lines.Any(l => l.StartsWith("set -e", StringComparison.Ordinal));
-        if (lines.Any(l => l.Contains('$'))) return Fail("The simulated server cannot run variables or $( ). Write the paths out in full.", 2);
-
-        var output = new StringBuilder();
-        var errors = new StringBuilder();
-        var code = 0;
-        // For each open "if": whether the lines around it run, and whether its condition held.
-        var open = new Stack<(bool Outer, bool Held)>();
-        var active = true;
-        foreach (var statement in lines.SelectMany(Statements))
-        {
-            var text = statement;
-            if (text.StartsWith("if ", StringComparison.Ordinal))
-            {
-                var tried = active ? Run(text[3..], user) : null;
-                output.Append(tried?.Output);
-                errors.Append(tried?.Error);
-                open.Push((active, tried?.Code == 0));
-                continue;
-            }
-            if (text == "then" || text.StartsWith("then ", StringComparison.Ordinal))
-            {
-                if (open.Count == 0) return Fail("sh: syntax error near \"then\"", 2);
-                active = open.Peek() is { Outer: true, Held: true };
-                text = text[4..].Trim();
-            }
-            else if (text == "else" || text.StartsWith("else ", StringComparison.Ordinal))
-            {
-                if (open.Count == 0) return Fail("sh: syntax error near \"else\"", 2);
-                active = open.Peek() is { Outer: true, Held: false };
-                text = text[4..].Trim();
-            }
-            else if (text == "fi")
-            {
-                if (open.Count == 0) return Fail("sh: syntax error near \"fi\"", 2);
-                active = open.Pop().Outer;
-                continue;
-            }
-            if (!active || text.Length == 0 || text.StartsWith("set ", StringComparison.Ordinal)) continue;
-            var result = Run(text, user);
-            output.Append(result.Output);
-            errors.Append(result.Error);
-            code = result.Code;
-            if (code != 0 && stopOnError) break;
-        }
-        return open.Count > 0 && !(stopOnError && code != 0)
-            ? Fail("sh: syntax error: unexpected end of file (missing \"fi\")", 2)
-            : new Result(output.ToString(), code, errors.ToString());
-    }
-
-    // A line split at its semicolons, leaving alone the ones inside quotes.
-    private static IEnumerable<string> Statements(string line)
-    {
-        var from = 0;
-        var quote = '\0';
-        for (var i = 0; i < line.Length; i++)
-        {
-            if (quote != '\0') quote = line[i] == quote ? '\0' : quote;
-            else if (line[i] is '"' or '\'') quote = line[i];
-            else if (line[i] == ';')
-            {
-                yield return line[from..i].Trim();
-                from = i + 1;
-            }
-        }
-        yield return line[from..].Trim();
-    }
-
     private Result Interpret(string line, string user)
     {
+            if (IsCompound(line)) return Compound([.. Statements(line)], user, new Outcome(), "bash: syntax error", script: false);
+
             var output = new StringBuilder();
             var errors = new StringBuilder();
             var code = 0;
@@ -233,6 +161,9 @@ public sealed partial class SimCommands(SimMachine machine)
             case "export": return Export(rest);
             case "diff": return Diff(rest, stdin, user);
             case "xargs": return Xargs(rest, stdin, user);
+            case "tar": return Tar(rest, user);
+            case "su": return Su(rest, user);
+            case "apt" or "apt-get": return Apt(command, rest, user);
             case "unset": return Unset(rest);
             case "command" when rest is ["-v" or "-V", .. var asked]: return CommandV(asked, user, rest[0] == "-V");
             case "command": return rest.Count == 0 ? new Result("") : Execute(rest, stdin, user);

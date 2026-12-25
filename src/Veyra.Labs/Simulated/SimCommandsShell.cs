@@ -68,7 +68,7 @@ public sealed partial class SimCommands
         var assignments = new List<(string Name, string Value)>();
         // What a $( ) on this command complains of is shown with the command's own complaints.
         var earlier = _substitutionErrors.Length;
-        var substituted = tokens.Any(t => t.Text.Contains(SubMark) || t.Text.Contains(QuotedSubMark));
+        var substituted = tokens.Any(t => RunsCommand(t.Text));
         for (var i = 0; i < tokens.Count; i++)
         {
             var token = tokens[i];
@@ -131,7 +131,7 @@ public sealed partial class SimCommands
                 file.Append(text);
             }
         }
-        if (_substitutions == 0 || substituted)
+        if (_substitutions == 0 || _substitutionErrors.Length > earlier)
         {
             complaints.Append(_substitutionErrors.ToString(earlier, _substitutionErrors.Length - earlier));
             _substitutionErrors.Length = earlier;

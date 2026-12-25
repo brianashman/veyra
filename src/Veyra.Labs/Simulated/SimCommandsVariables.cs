@@ -7,7 +7,7 @@ public sealed partial class SimCommands
 {
     // A substitution is SubMark or QuotedSubMark (inside quotes, so not split into words), the command, then SubEnd.
     // FieldBreak marks where unquoted output is split.
-    private const char SubMark = '\u000E', QuotedSubMark = '\u000F', SubEnd = '\u0010', FieldBreak = '\u0011';
+    private const char SubMark = '\u000E', QuotedSubMark = '\u000F', SubEnd = '\u0010', FieldBreak = '\u0011', SumMark = '\u0012';
 
     private readonly Dictionary<string, string> _variables = new(StringComparer.Ordinal);
     private readonly HashSet<string> _exported = new(StringComparer.Ordinal);
@@ -26,8 +26,9 @@ public sealed partial class SimCommands
             i = close;
             return $"{mark}{inner}{SubEnd}";
         }
-        // $(( )) is arithmetic, which is left as typed.
-        if (i + 2 >= line.Length || line[i + 1] != '(' || line[i + 2] == '(') return null;
+        if (i + 2 >= line.Length || line[i + 1] != '(') return null;
+        // $(( )) is a sum, kept apart from a command by its mark.
+        var sum = line[i + 2] == '(';
         var depth = 0;
         for (var at = i + 1; at < line.Length; at++)
         {
@@ -42,7 +43,7 @@ public sealed partial class SimCommands
             else if (c == '(') depth++;
             else if (c == ')' && --depth == 0)
             {
-                var inner = line[(i + 2)..at];
+                var inner = sum && at - 1 > i + 2 && line[at - 1] == ')' ? SumMark + line[(i + 3)..(at - 1)] : line[(i + 2)..at];
                 i = at;
                 return $"{mark}{inner}{SubEnd}";
             }
@@ -58,7 +59,8 @@ public sealed partial class SimCommands
         {
             if (word[i] is not (SubMark or QuotedSubMark)) { result.Append(word[i]); continue; }
             var end = word.IndexOf(SubEnd, i + 1);
-            var text = Capture(word[(i + 1)..end], user);
+            var inner = word[(i + 1)..end];
+            var text = inner.StartsWith(SumMark) ? Arithmetic(inner[1..], user) : Capture(inner, user);
             if (word[i] == SubMark && split)
                 foreach (var c in text) result.Append(c is ' ' or '\t' or '\n' ? FieldBreak : c);
             else result.Append(text);
@@ -78,6 +80,14 @@ public sealed partial class SimCommands
         _substitutions--;
         _substitutionErrors.Append(result.Error);
         return result.Output.TrimEnd('\n');
+    }
+
+    // Whether a word runs a command, whose status an assignment then takes; a sum does not.
+    private static bool RunsCommand(string word)
+    {
+        for (var i = 0; i + 1 < word.Length; i++)
+            if (word[i] is SubMark or QuotedSubMark && word[i + 1] != SumMark) return true;
+        return false;
     }
 
     /// <summary>The name in "NAME=value", or null when the word is no assignment.</summary>
