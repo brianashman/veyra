@@ -36,6 +36,31 @@ public sealed class SimUnitStatusTests
     }
 
     [Fact]
+    public void DaemonReload_ReadsADropIn()
+    {
+        SimMachine machine = new();
+        SimCommands shell = new(machine) { Interactive = false };
+        shell.Run("printf '[Service]\\nExecStart=/usr/bin/python3 -m http.server --bind ::1 8081\\n' | sudo tee /etc/systemd/system/pages.service");
+        shell.Run("sudo mkdir -p /etc/systemd/system/pages.service.d");
+        shell.Run("printf '[Service]\\nExecStart=\\nExecStart=/usr/bin/python3 -m http.server 8081\\n' | sudo tee /etc/systemd/system/pages.service.d/bind.conf");
+        shell.Run("sudo systemctl daemon-reload").Code.Should().Be(0);
+        shell.Run("sudo systemctl start pages").Code.Should().Be(0);
+
+        shell.Run("ss -tln").Output.Should().Contain("0.0.0.0:8081").And.NotContain("[::1]:8081");
+        shell.Run("systemctl cat pages").Output.Should().Contain("# /etc/systemd/system/pages.service.d/bind.conf");
+        shell.Run("sudo systemctl restart pages").Error.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void SetProperty_OutlivesADaemonReload()
+    {
+        (_, SimCommands shell) = With("install_runaway_process");
+        shell.Run("sudo systemctl set-property search-indexer CPUQuota=20%").Code.Should().Be(0);
+        shell.Run("sudo systemctl daemon-reload").Code.Should().Be(0);
+        shell.Run("systemctl show -p CPUQuotaPerSecUSec --value search-indexer").Output.Should().Be("200ms\n");
+    }
+
+    [Fact]
     public void Restart_AfterAnEdit_WarnsUntilDaemonReload()
     {
         (SimMachine machine, SimCommands shell) = With("install_collector");
