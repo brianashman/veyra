@@ -71,7 +71,10 @@ public sealed partial class SimCommands
             }
         }
 
-        private bool Blank => !IsNumber && !Literal && string.IsNullOrEmpty(Text);
+        private bool Blank => !IsNumber && !Literal && Text is null;
+
+        /// <summary>A name that nothing has been put in, which is both "" and 0.</summary>
+        public static AwkValue Unset => new(null!, 0, false, false);
 
         public static bool Numbers(AwkValue left, AwkValue right) =>
             (left.LooksNumeric || left.Blank) && (right.LooksNumeric || right.Blank) && !(left.Blank && right.Blank);
@@ -532,8 +535,8 @@ public sealed partial class SimCommands
                 case "number": return AwkValue.Of(double.TryParse(node.Text, CultureInfo.InvariantCulture, out var n) ? n : 0);
                 case "string": return AwkValue.Quoted(node.Text);
                 case "regex": return AwkValue.Of(Matches(_record, node.Text));
-                case "var": return _variables.TryGetValue(node.Text, out var held) ? held : AwkValue.Of("");
-                case "element": return Array(node.Text).TryGetValue(Value(node.Parts[0]).AsText, out var item) ? item : AwkValue.Of("");
+                case "var": return _variables.TryGetValue(node.Text, out var held) ? held : AwkValue.Unset;
+                case "element": return Array(node.Text).TryGetValue(Value(node.Parts[0]).AsText, out var item) ? item : AwkValue.Unset;
                 case "field":
                     var at = Field(node);
                     return AwkValue.Of(at == 0 ? _record : at <= _fields.Count ? _fields[at - 1] : "");

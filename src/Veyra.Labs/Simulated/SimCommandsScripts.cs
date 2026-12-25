@@ -16,7 +16,7 @@ public sealed partial class SimCommands
     // How many shells stand inside one another, and what they have run between them.
     private int Nesting { get; init; }
     private int[] Spent { get; init; } = [0];
-    private bool _exiting;
+    private bool _exiting, _sumFailed;
 
     private SimCommands Child() => new(machine) { Interactive = false, Nesting = Nesting + 1, Spent = Spent };
     private static readonly string[] Keywords = ["if", "then", "elif", "else", "fi", "for", "do", "done"];
@@ -64,6 +64,7 @@ public sealed partial class SimCommands
             var lacking = FirstWord(text) is "while" or "until" or "case" or "select" or "function" or "break" or "continue" ? FirstWord(text)
                 : text.StartsWith("[[", StringComparison.Ordinal) ? "[[ ]]" : text.StartsWith("((", StringComparison.Ordinal) ? "(( ))"
                 : !script && Unrun(text) ? "${name:...}" : null;
+            if (lacking is null && JoinedCompound().IsMatch(Quoted().Replace(statement, "''"))) lacking = "for or if after &&, || or |";
             if (lacking is null) continue;
             _status = 2;
             return Fail($"The simulated server does not have {lacking} in a shell line. It has for, if, [ ] and $(( )).", 2);
@@ -234,6 +235,9 @@ public sealed partial class SimCommands
         }
     }
 
+    [System.Text.RegularExpressions.GeneratedRegex(@"(&&|\|)\s*(if|for)\s")]
+    private static partial System.Text.RegularExpressions.Regex JoinedCompound();
+
     [System.Text.RegularExpressions.GeneratedRegex(@"'[^']*'")]
     private static partial System.Text.RegularExpressions.Regex Quoted();
 
@@ -366,6 +370,7 @@ public sealed partial class SimCommands
         var value = Binary(0);
         if (problem is null && expression.AsSpan(at).Trim().Length > 0) problem = "syntax error in expression";
         if (problem is null) return value.ToString(CultureInfo.InvariantCulture);
+        _sumFailed = true;
         _substitutionErrors.Append($"bash: {expression.Trim()}: {problem}\n");
         return "";
     }

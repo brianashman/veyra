@@ -65,6 +65,7 @@ public sealed class SimScriptingLimitTests
 
     [Theory]
     [InlineData("while true; do echo x; done")]
+    [InlineData("true && for i in 1; do echo y; done")]
     [InlineData("for i in 1; do break; done")]
     [InlineData("if [[ a == a ]]; then echo yes; else echo no; fi")]
     [InlineData("for f in a.txt; do echo ${f%.txt}; done")]
@@ -91,7 +92,10 @@ public sealed class SimScriptingLimitTests
     [Theory]
     [InlineData("if true; then exit 3; fi; echo after", "")]
     [InlineData("sh -c 'echo a; false || exit 1; echo b'", "a\n")]
-    [InlineData("echo 'x' | awk '$2 == 0 {print \"blank\"}'", "blank\n")]
+    [InlineData("echo 'x' | awk 'z == 0 {print \"blank\"}'", "blank\n")]
+    [InlineData("echo | awk '$1 == 0 {print \"blank\"}'", "")]
+    [InlineData("if ! grep -q zzz /etc/hostname; then echo missing; fi", "missing\n")]
+    [InlineData("echo $((1/0))", "")]
     [InlineData("for f in x.{a,b}; do echo $f; done", "x.a\nx.b\n")]
     public void Line_PrintsOnlyWhatShouldRun(string line, string expected) => Shell().Run(line).Output.Should().Be(expected);
 }

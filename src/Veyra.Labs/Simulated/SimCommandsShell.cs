@@ -69,6 +69,7 @@ public sealed partial class SimCommands
         // What a $( ) on this command complains of is shown with the command's own complaints.
         var earlier = _substitutionErrors.Length;
         var substituted = tokens.Any(t => RunsCommand(t.Text));
+        _sumFailed = false;
         for (var i = 0; i < tokens.Count; i++)
         {
             var token = tokens[i];
@@ -117,7 +118,8 @@ public sealed partial class SimCommands
                 else _substitutionErrors.Append("bash: the simulated server stops a value this long\n");
 
         _toTerminal = Interactive && !piped && output.Sink == Sink.Out;
-        var result = Guarded(args, stdin, user);
+        // As bash, a command whose sum could not be worked out is not run.
+        var result = _sumFailed ? new Result("", 1) : Guarded(args, stdin, user);
         _toTerminal = false;
         if (args.Count == 0 && substituted) result = result with { Code = _status };
         var shown = new StringBuilder();

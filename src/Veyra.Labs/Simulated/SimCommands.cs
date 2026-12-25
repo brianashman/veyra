@@ -88,7 +88,10 @@ public sealed partial class SimCommands(SimMachine machine)
                 if (i < tokens.Count && !IsListOperator(tokens[i])) continue;
                 if (run && i > start)
                 {
-                    var result = Pipeline(tokens.GetRange(start, i - start), user);
+                    // "! command" turns its answer round.
+                    var not = tokens[start] is { Operator: false, Quoted: false, Text: "!" };
+                    var result = Pipeline(tokens.GetRange(not ? start + 1 : start, i - start - (not ? 1 : 0)), user);
+                    if (not) result = result with { Code = result.Code == 0 ? 1 : 0 };
                     output.Append(result.Output);
                     errors.Append(result.Error);
                     _status = code = result.Code;
