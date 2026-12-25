@@ -8,4 +8,7 @@
     <VeyraTracksPublicApi>false</VeyraTracksPublicApi>
     <VeyraIsDeterministic>false</VeyraIsDeterministic>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Veyra.Tests" />
+  </ItemGroup>
 </Project>

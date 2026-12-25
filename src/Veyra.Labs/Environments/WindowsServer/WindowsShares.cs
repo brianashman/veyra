@@ -16,11 +16,15 @@ internal static class WindowsShares
             ["win_share_projects_write"] = AsUser("ana", "Projects", "$f = \"$unc\\check-$PID.txt\"; Set-Content $f x; Remove-Item $f; $true"),
             ["win_share_projects_outsider"] = Refused("sam", "Projects", "Get-ChildItem $unc"),
             ["win_share_projects_narrow"] = Narrow("Projects"),
+            // For a ticket that says Everyone and Users get nothing new. The share starts with no entry for them.
+            ["win_share_projects_named"] = $"-not (Get-SmbShareAccess -Name Projects | Where-Object {{ $_.AccessControlType -eq 'Allow' -and $_.AccountName -in {Wide} }})",
             ["win_share_payroll_write"] = AsUser("ana", "Payroll", "$f = \"$unc\\check-$PID.txt\"; Set-Content $f x; Remove-Item $f; $true"),
             ["win_share_payroll_outsider"] = Refused("sam", "Payroll", "Get-ChildItem $unc"),
             ["win_share_payroll_narrow"] = Narrow("Payroll"),
             ["win_share_payroll_data"] = @"(Get-Content 'C:\Shares\Payroll\march.csv' -Raw) -match 'ana,3200'",
         });
+
+    private const string Wide = "('Everyone', 'BUILTIN\\Users', 'NT AUTHORITY\\Authenticated Users')";
 
     private static string Setup(string share, string group, string member, string outsider, string shareAccess, string usersAce) =>
         $"""
@@ -60,11 +64,16 @@ internal static class WindowsShares
         try { if (-not $connected) { $true } else { try { $null = {{attempt}}; $false } catch { $true } } } finally { $ErrorActionPreference = 'Continue'; net use $unc /delete /y 2>&1 | Out-Null }
         """;
 
-    // Neither the share nor the folder hands write access to everyone.
+    // Who can really write. A wide entry on the share is harmless while the folder keeps people out, so try it as
+    // someone outside. The folder also counts on its own: signing in to the server itself skips the share.
     private static string Narrow(string share) =>
         $$"""
-        $wide = 'Everyone', 'BUILTIN\Users', 'NT AUTHORITY\Authenticated Users'
-        -not (Get-SmbShareAccess -Name {{share}} | Where-Object { $_.AccessControlType -eq 'Allow' -and $_.AccountName -in $wide -and $_.AccessRight -ne 'Read' }) -and
-        -not ((Get-Acl 'C:\Shares\{{share}}').Access | Where-Object { $_.AccessControlType -eq 'Allow' -and "$($_.IdentityReference)" -in $wide -and "$($_.FileSystemRights)" -match 'Modify|FullControl|Write' })
+        $null = Get-SmbShare -Name {{share}}
+        $wide = {{Wide}}
+        $open = (Get-Acl 'C:\Shares\{{share}}').Access | Where-Object { $_.AccessControlType -eq 'Allow' -and "$($_.IdentityReference)" -in $wide -and "$($_.FileSystemRights)" -match 'Modify|FullControl|Write' }
+        {{Connect("sam", share)}}
+        $saved = $false
+        try { if ($connected) { try { $f = "$unc\check-$PID.txt"; Set-Content $f x; $saved = $true; Remove-Item $f } catch { } } } finally { $ErrorActionPreference = 'Continue'; net use $unc /delete /y 2>&1 | Out-Null }
+        -not $open -and -not $saved
         """;
 }
