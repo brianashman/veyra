@@ -112,7 +112,9 @@ public sealed partial class SimCommands
 
         // NAME=value on its own sets a variable; before a command it is only for that command, which none here reads.
         if (args.Count == 0)
-            foreach (var (name, value) in assignments) _variables[name] = value;
+            foreach (var (name, value) in assignments)
+                if (value.Length <= 100_000) _variables[name] = value;
+                else _substitutionErrors.Append("bash: the simulated server stops a value this long\n");
 
         _toTerminal = Interactive && !piped && output.Sink == Sink.Out;
         var result = Guarded(args, stdin, user);

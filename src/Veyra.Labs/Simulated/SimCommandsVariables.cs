@@ -73,10 +73,10 @@ public sealed partial class SimCommands
     {
         if (_substitutions >= 4) return "";
         _substitutions++;
-        var (cwd, previous, terminal) = (Cwd, _previous, _toTerminal);
+        var (cwd, previous, terminal, exiting) = (Cwd, _previous, _toTerminal, _exiting);
         _toTerminal = false;
         var result = Interpret(command, user);
-        (Cwd, _previous, _toTerminal) = (cwd, previous, terminal);
+        (Cwd, _previous, _toTerminal, _exiting) = (cwd, previous, terminal, exiting);
         _substitutions--;
         _substitutionErrors.Append(result.Error);
         return result.Output.TrimEnd('\n');

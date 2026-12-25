@@ -55,3 +55,43 @@ public sealed class SimScriptingTests
     [InlineData("sudo apt install nginx", "E: The simulated server has no network and no package lists, so it cannot install. A lab VM can.\n")]
     public void Line_SaysWhatIsWrong(string line, string error) => Shell().Run(line).Error.Should().Be(error);
 }
+
+/// <summary>What the simulated shell lacks is said, and nothing runs for ever.</summary>
+[Trait("Category", "Labs")]
+[Trait("Speed", "Fast")]
+public sealed class SimScriptingLimitTests
+{
+    private static SimCommands Shell() => new(new SimMachine()) { Interactive = false };
+
+    [Theory]
+    [InlineData("while true; do echo x; done")]
+    [InlineData("for i in 1; do break; done")]
+    [InlineData("if [[ a == a ]]; then echo yes; else echo no; fi")]
+    [InlineData("for f in a.txt; do echo ${f%.txt}; done")]
+    [InlineData("for i in 1; do echo $i; done | wc -l")]
+    [InlineData("echo a | awk '{gsub(\"a\",\"b\"); print}'")]
+    [InlineData("echo a | awk '{$1=\"b\"; print}'")]
+    [InlineData("echo a | awk 'BEGIN {ORS=\";\"} {print}'")]
+    [InlineData("echo a | awk '{printf \"%x\", 10}'")]
+    [InlineData("echo a | awk '{print FNR}'")]
+    public void Line_ThatIsNotSupported_SaysSoAndPrintsNothing(string line)
+    {
+        SimCommands.Result result = Shell().Run(line);
+        result.Output.Should().BeEmpty();
+        result.Error.Should().NotBeEmpty();
+        result.Code.Should().NotBe(0);
+    }
+
+    [Theory]
+    [InlineData("echo 'sh /tmp/again.sh' > /tmp/again.sh; sh /tmp/again.sh")]
+    [InlineData("echo 'for i in {1..1000}; do sh /tmp/again.sh; done' > /tmp/again.sh; sh /tmp/again.sh")]
+    [InlineData("for i in {1..1000}; do for j in {1..1000}; do true; done; done")]
+    public void Script_ThatWouldNotEnd_StopsByItself(string line) => Shell().Run(line).Error.Should().Contain("The simulated server stops");
+
+    [Theory]
+    [InlineData("if true; then exit 3; fi; echo after", "")]
+    [InlineData("sh -c 'echo a; false || exit 1; echo b'", "a\n")]
+    [InlineData("echo 'x' | awk '$2 == 0 {print \"blank\"}'", "blank\n")]
+    [InlineData("for f in x.{a,b}; do echo $f; done", "x.a\nx.b\n")]
+    public void Line_PrintsOnlyWhatShouldRun(string line, string expected) => Shell().Run(line).Output.Should().Be(expected);
+}

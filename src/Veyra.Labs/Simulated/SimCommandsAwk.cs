@@ -15,6 +15,13 @@ public sealed partial class SimCommands
     private Result Awk(List<string> args, string stdin, string user)
     {
         var interpreter = new AwkInterpreter();
+        try { return RunAwk(interpreter, args, stdin, user); }
+        catch (AwkException problem) { return Fail(problem.Message, 2); }
+        catch (ArgumentException) { return Fail("awk: regular expression compile failed", 2); }
+    }
+
+    private Result RunAwk(AwkInterpreter interpreter, List<string> args, string stdin, string user)
+    {
         var i = 0;
         for (; i < args.Count && args[i].Length > 1 && args[i][0] == '-'; i++)
         {
@@ -28,19 +35,14 @@ public sealed partial class SimCommands
             else return Fail(AwkUnsupported, 2);
         }
         if (i >= args.Count) return Fail("Usage: mawk [Options] [Program] [file ...]", 2);
-        try
-        {
-            interpreter.Read(args[i]);
-            var files = args.Skip(i + 1).ToList();
-            var source = new Result("");
-            // A program with only BEGIN reads no input at all.
-            if (interpreter.ReadsInput)
-                source = Input(files, stdin, user, n => $"awk: cannot open {n}", 2);
-            var errors = source.Error.Replace(": No such", " (No such").Replace("directory\n", "directory)\n");
-            return new Result(interpreter.Run(Lines(source.Output)), source.Code, errors);
-        }
-        catch (AwkException problem) { return Fail(problem.Message, 2); }
-        catch (ArgumentException) { return Fail("awk: regular expression compile failed", 2); }
+        interpreter.Read(args[i]);
+        var files = args.Skip(i + 1).ToList();
+        var source = new Result("");
+        // A program with only BEGIN reads no input at all.
+        if (interpreter.ReadsInput)
+            source = Input(files, stdin, user, n => $"awk: cannot open {n}", 2);
+        var errors = source.Error.Replace(": No such", " (No such").Replace("directory\n", "directory)\n");
+        return new Result(interpreter.Run(Lines(source.Output)), source.Code, errors);
     }
 
     private sealed class AwkException(string message) : Exception(message);
@@ -55,7 +57,7 @@ public sealed partial class SimCommands
 
         public string AsText => !IsNumber ? Text ?? ""
             : Number == Math.Floor(Number) && Math.Abs(Number) < 1e16 ? ((long)Number).ToString(CultureInfo.InvariantCulture)
-            : Number.ToString("G6", CultureInfo.InvariantCulture);
+            : Number.ToString("g6", CultureInfo.InvariantCulture);
 
         public bool LooksNumeric => IsNumber || (!Literal && double.TryParse(Text ?? "", NumberStyles.Float, CultureInfo.InvariantCulture, out _));
 
@@ -68,6 +70,11 @@ public sealed partial class SimCommands
                 return match.Success && double.TryParse(match.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) ? n : 0;
             }
         }
+
+        private bool Blank => !IsNumber && !Literal && string.IsNullOrEmpty(Text);
+
+        public static bool Numbers(AwkValue left, AwkValue right) =>
+            (left.LooksNumeric || left.Blank) && (right.LooksNumeric || right.Blank) && !(left.Blank && right.Blank);
 
         public bool Truth => IsNumber ? Number != 0 : !Literal && LooksNumeric ? AsNumber != 0 : (Text ?? "").Length > 0;
     }
@@ -92,7 +99,11 @@ public sealed partial class SimCommands
 
         public bool ReadsInput => _rules.Any(r => r.When != "BEGIN");
 
-        public void Set(string name, string value) => _variables[name] = AwkValue.Of(value.Replace("\\t", "\t").Replace("\\n", "\n"));
+        public void Set(string name, string value)
+        {
+            if (name is "ORS" or "RS" or "NF") throw new AwkException(AwkUnsupported);
+            _variables[name] = AwkValue.Of(value.Replace("\\t", "\t").Replace("\\n", "\n"));
+        }
 
         // ---- reading the program -----------------------------------------------------------
 
@@ -107,6 +118,7 @@ public sealed partial class SimCommands
                 AwkNode? test = null;
                 if (Peek is ("name", "BEGIN" or "END")) when = _tokens[_at++].Text;
                 else if (!Is("{")) test = Expression();
+                if (Is(",")) throw new AwkException(AwkUnsupported);
                 var action = Is("{") ? Statement() : null;
                 if (action is null && (when.Length > 0 || (_at < _tokens.Count && !Is(";") && !Is("\n")))) throw new AwkException("awk: line 1: syntax error");
                 _rules.Add(new AwkRule(when, test, action));
@@ -294,6 +306,7 @@ public sealed partial class SimCommands
             {
                 var left = Level(0, noGreater);
                 if (Peek is not ("sign", "=" or "+=" or "-=" or "*=" or "/=")) return left;
+                if (left.Kind == "field" || (left.Kind == "var" && left.Text == "NF")) throw new AwkException(AwkUnsupported);
                 if (left.Kind is not ("var" or "element")) throw new AwkException("awk: line 1: syntax error");
                 var op = _tokens[_at++].Text;
                 return new AwkNode("assign", op, left, Expression(noGreater));
@@ -374,7 +387,10 @@ public sealed partial class SimCommands
                         }
                         return new AwkNode("call", text, [.. parts]);
                     }
-                    if (Is("(")) throw new AwkException(AwkUnsupported);
+                    // What is not here must say so, not read as an empty variable.
+                    if (Is("(") || text is "ORS" or "RS" or "FNR" or "FILENAME" or "SUBSEP" or "RSTART" or "RLENGTH" or "ENVIRON" or "ARGV" or "ARGC"
+                        or "gsub" or "sub" or "split" or "sprintf" or "match" or "rand" or "srand" or "systime" or "strftime" or "exit" or "getline" or "in")
+                        throw new AwkException(AwkUnsupported);
                     return new AwkNode("var", text);
                 default: throw new AwkException("awk: line 1: syntax error");
             }
@@ -465,9 +481,10 @@ public sealed partial class SimCommands
         private static string Format(string format, List<AwkValue> values)
         {
             var next = 0;
-            return Regex.Replace(format, @"%(%|(?<flags>[-+ 0#]*)(?<width>\d{0,3})(\.(?<precision>\d{1,2}))?(?<kind>[sdifgc]))", m =>
+            return Regex.Replace(format, @"%(%|(?<flags>[-+ 0#]*)(?<width>\d{0,3})(\.(?<precision>\d{1,2}))?(?<kind>[sdifgc]))|%", m =>
             {
                 if (m.Value == "%%") return "%";
+                if (!m.Groups["kind"].Success) throw new AwkException(AwkUnsupported);
                 var value = next < values.Count ? values[next++] : AwkValue.Of("");
                 var precision = m.Groups["precision"].Success ? int.Parse(m.Groups["precision"].Value, CultureInfo.InvariantCulture) : -1;
                 var text = m.Groups["kind"].Value switch
@@ -476,7 +493,7 @@ public sealed partial class SimCommands
                     "d" or "i" => Math.Truncate(value.AsNumber).ToString("0", CultureInfo.InvariantCulture),
                     "f" => value.AsNumber.ToString("F" + (precision < 0 ? 6 : precision).ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture),
                     "c" => value.IsNumber ? ((char)Math.Clamp(value.Number, 0, 0xFFFF)).ToString() : value.AsText.Length > 0 ? value.AsText[..1] : "",
-                    _ => value.AsNumber.ToString("G" + (precision < 0 ? 6 : precision).ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture),
+                    _ => value.AsNumber.ToString("g" + (precision < 0 ? 6 : precision).ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture),
                 };
                 var width = m.Groups["width"].Value.Length > 0 ? int.Parse(m.Groups["width"].Value, CultureInfo.InvariantCulture) : 0;
                 var flags = m.Groups["flags"].Value;
@@ -559,7 +576,7 @@ public sealed partial class SimCommands
             }
             var right = Value(node.Parts[1]);
             if (node.Text is "+" or "-" or "*" or "/" or "%") return AwkValue.Of(Sum(node.Text, left.AsNumber, right.AsNumber));
-            var order = left.LooksNumeric && right.LooksNumeric ? left.AsNumber.CompareTo(right.AsNumber) : string.CompareOrdinal(left.AsText, right.AsText);
+            var order = AwkValue.Numbers(left, right) ? left.AsNumber.CompareTo(right.AsNumber) : string.CompareOrdinal(left.AsText, right.AsText);
             return AwkValue.Of(node.Text switch
             {
                 "==" => order == 0, "!=" => order != 0, ">=" => order >= 0, "<=" => order <= 0, ">" => order > 0, _ => order < 0,

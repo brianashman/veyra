@@ -212,7 +212,8 @@ public sealed partial class SimCommands
         if (user != "root") return Fail("su: Authentication failure");
         if (command is null)
             return Fail($"su: the simulated server cannot open a second shell. Run one command with: sudo -u {name} COMMAND");
-        return new SimCommands(machine) { Interactive = false }.Run(command, name);
+        if (Nesting > MostNested) return Fail("su: the simulated server stops shells this deep");
+        return Child().Run(command, name);
     }
 
     private Result Apt(string command, List<string> args, string user)

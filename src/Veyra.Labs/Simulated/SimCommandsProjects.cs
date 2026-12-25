@@ -360,7 +360,7 @@ public sealed partial class SimCommands
             return $"Failed at step EXEC spawning {path}: Permission denied";
         if (!interpreter && !script.Content.StartsWith("#!")) return $"Failed at step EXEC spawning {path}: Exec format error";
 
-        var ran = new SimCommands(machine) { Interactive = false }.RunScript(script.Content, user);
+        var ran = Child().RunScript(script.Content, user);
         return ran.Code == 0 ? null : ran.Error.Length > 0 ? ran.Error.Trim().Split('\n')[^1] : $"{path}: exit status {ran.Code}";
     }
 

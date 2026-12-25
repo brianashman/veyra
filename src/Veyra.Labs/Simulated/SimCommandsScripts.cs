@@ -11,7 +11,14 @@ public sealed partial class SimCommands
     private sealed record Choice(List<(List<Node> Condition, List<Node> Body)> Arms, List<Node> Otherwise) : Node;
     private sealed record Loop(string Name, string Words, List<Node> Body) : Node;
 
-    private const int MostRounds = 1000, MostDeep = 20;
+    private const int MostRounds = 1000, MostDeep = 20, MostCommands = 5000, MostNested = 8;
+
+    // How many shells stand inside one another, and what they have run between them.
+    private int Nesting { get; init; }
+    private int[] Spent { get; init; } = [0];
+    private bool _exiting;
+
+    private SimCommands Child() => new(machine) { Interactive = false, Nesting = Nesting + 1, Spent = Spent };
     private static readonly string[] Keywords = ["if", "then", "elif", "else", "fi", "for", "do", "done"];
 
     // What a line or a script has run up so far.
@@ -28,7 +35,8 @@ public sealed partial class SimCommands
     internal Result RunScript(string script, string user)
     {
         var lines = script.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && l[0] != '#').ToList();
-        if (lines.Any(l => UnrunParameter().IsMatch(l)))
+        if (Nesting > MostNested) return Fail("The simulated server stops scripts that call one another this deep.", 2);
+        if (lines.Any(Unrun))
             return Fail("The simulated server cannot run script arguments or ${name:...}. Write the values out in full.", 2);
         var outcome = new Outcome { StopOnError = lines.Any(l => l.StartsWith("set -e", StringComparison.Ordinal)) };
         return Compound([.. lines.SelectMany(Statements)], user, outcome, "sh: syntax error", script: true);
@@ -42,8 +50,25 @@ public sealed partial class SimCommands
         return end < 0 ? statement : statement[..end];
     }
 
+    // Single quotes keep a "$1" for awk; anywhere else the shell would have to fill it in.
+    private static bool Unrun(string line) => UnrunParameter().IsMatch(Quoted().Replace(line, "''"));
+
     private Result Compound(List<string> statements, string user, Outcome outcome, string complaint, bool script)
     {
+        // What is not here says so, rather than running on and giving a wrong answer.
+        foreach (var statement in statements)
+        {
+            var text = statement;
+            while (FirstWord(text) is "if" or "elif" or "then" or "do" or "else" or "!" && text.Length > FirstWord(text).Length)
+                text = text[FirstWord(text).Length..].Trim();
+            var lacking = FirstWord(text) is "while" or "until" or "case" or "select" or "function" or "break" or "continue" ? FirstWord(text)
+                : text.StartsWith("[[", StringComparison.Ordinal) ? "[[ ]]" : text.StartsWith("((", StringComparison.Ordinal) ? "(( ))"
+                : !script && Unrun(text) ? "${name:...}" : null;
+            if (lacking is null) continue;
+            _status = 2;
+            return Fail($"The simulated server does not have {lacking} in a shell line. It has for, if, [ ] and $(( )).", 2);
+        }
+
         // "then echo yes" is the word "then" and a command after it.
         var words = new List<string>();
         foreach (var statement in statements)
@@ -141,7 +166,8 @@ public sealed partial class SimCommands
             at++;
             return true;
         }
-        problem = at < words.Count ? $"near \"{FirstWord(words[at])}\"" : $": unexpected end of file (missing \"{word}\")";
+        problem = at < words.Count && FirstWord(words[at]) == word ? $"near \"{word}\": the simulated server cannot pipe or redirect after it"
+            : at < words.Count ? $"near \"{FirstWord(words[at])}\"" : $": unexpected end of file (missing \"{word}\")";
         return false;
     }
 
@@ -149,11 +175,18 @@ public sealed partial class SimCommands
     {
         foreach (var node in nodes)
         {
-            if (outcome.Stop) return;
+            if (outcome.Stop || _exiting) return;
             switch (node)
             {
                 case Simple simple:
                     if (script && simple.Text.StartsWith("set ", StringComparison.Ordinal)) break;
+                    if (++Spent[0] > MostCommands)
+                    {
+                        outcome.Errors.Append("The simulated server stops a script that runs this many commands.\n");
+                        outcome.Code = 1;
+                        outcome.Stop = true;
+                        return;
+                    }
                     var result = Interpret(simple.Text, user);
                     outcome.Output.Append(result.Output);
                     outcome.Errors.Append(result.Error);
@@ -185,7 +218,7 @@ public sealed partial class SimCommands
                     outcome.Code = 0;
                     foreach (var value in values)
                     {
-                        if (outcome.Stop) break;
+                        if (outcome.Stop || _exiting) break;
                         if (++outcome.Rounds > MostRounds || outcome.Output.Length > 200_000)
                         {
                             outcome.Errors.Append("The simulated server stops a loop this long.\n");
@@ -201,9 +234,17 @@ public sealed partial class SimCommands
         }
     }
 
+    [System.Text.RegularExpressions.GeneratedRegex(@"'[^']*'")]
+    private static partial System.Text.RegularExpressions.Regex Quoted();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\A(.*)\{([^{}]*,[^{}]*)\}(.*)\z")]
+    private static partial System.Text.RegularExpressions.Regex Choices();
+
     // "{1..5}" in the list of a "for" counts from the one to the other.
     private static IEnumerable<string> Counted(string word)
     {
+        if (Choices().Match(word) is { Success: true } choices)
+            return choices.Groups[2].Value.Split(',').Take(MostRounds).SelectMany(c => Counted(choices.Groups[1].Value + c + choices.Groups[3].Value));
         var match = Range().Match(word);
         if (!match.Success || !int.TryParse(match.Groups[2].Value, CultureInfo.InvariantCulture, out var from)
             || !int.TryParse(match.Groups[3].Value, CultureInfo.InvariantCulture, out var to) || Math.Abs((long)to - from) > MostRounds)
@@ -314,6 +355,7 @@ public sealed partial class SimCommands
             var word = expression[start..at];
             if (braced) Next("}");
             if (word.Length == 0) { problem ??= "syntax error: operand expected"; return 0; }
+            if (word.Length > 1 && word[0] == '0') { problem ??= $"{word}: octal and hexadecimal numbers are not supported here"; return 0; }
             var text = char.IsAsciiDigit(word[0]) ? word : Value(word, user);
             if (text.Length == 0) return 0;
             if (long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)) return number;
@@ -328,6 +370,6 @@ public sealed partial class SimCommands
         return "";
     }
 
-    [System.Text.RegularExpressions.GeneratedRegex(@"\$[1-9@*]|\$\{[A-Za-z_]\w*[^}\w]")]
+    [System.Text.RegularExpressions.GeneratedRegex(@"\$[1-9@*]|\$\{(?!([A-Za-z_]\w*|\?)\})")]
     private static partial System.Text.RegularExpressions.Regex UnrunParameter();
 }

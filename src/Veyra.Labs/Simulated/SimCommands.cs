@@ -43,6 +43,8 @@ public sealed partial class SimCommands(SimMachine machine)
     {
         lock (machine.Gate)
         {
+            if (Nesting == 0) Spent[0] = 0;
+            _exiting = false;
             try
             {
                 SyncAccountFiles();
@@ -81,7 +83,7 @@ public sealed partial class SimCommands(SimMachine machine)
             }
             var start = 0;
             var run = true;
-            for (var i = 0; i <= tokens.Count; i++)
+            for (var i = 0; i <= tokens.Count && !_exiting; i++)
             {
                 if (i < tokens.Count && !IsListOperator(tokens[i])) continue;
                 if (run && i > start)
@@ -159,6 +161,9 @@ public sealed partial class SimCommands(SimMachine machine)
                 // Asked about a name, groups says whose they are.
                 return new Result((operands.Count > 0 ? $"{member} : " : "") + string.Join(' ', machine.GroupsOf(member)) + "\n");
             case "export": return Export(rest);
+            case "exit":
+                _exiting = true;
+                return new Result("", rest.Count > 0 && int.TryParse(rest[0], out var status) ? status & 0xFF : _status);
             case "diff": return Diff(rest, stdin, user);
             case "xargs": return Xargs(rest, stdin, user);
             case "tar": return Tar(rest, user);
@@ -178,10 +183,10 @@ public sealed partial class SimCommands(SimMachine machine)
             case "visudo": return Visudo(rest, user);
             case "test" or "[": return Test(rest, user, command);
             case "bash" or "sh" or "/bin/sh" or "/bin/bash" when rest is ["-c", var inner]:
-                return new SimCommands(machine) { Interactive = false }.RunScript(inner, user);
+                return Child().RunScript(inner, user);
             case "bash" or "sh" or "/bin/sh" or "/bin/bash" when rest is [var file]:
                 var (body, unread) = Read(Full(file), user);
-                return unread is null ? new SimCommands(machine) { Interactive = false }.RunScript(body ?? "", user) : Fail($"{command}: {file}: {unread}", 127);
+                return unread is null ? Child().RunScript(body ?? "", user) : Fail($"{command}: {file}: {unread}", 127);
             case "cmp": return Compare(operands, flags, user);
             case "touch": return Touch(operands, user);
             case "rm": return Told(command, flags, operands, () => Remove(operands, user, flags.Any(f => f.Contains('f')), flags.Any(f => f.Contains('r') || f.Contains('R'))));
