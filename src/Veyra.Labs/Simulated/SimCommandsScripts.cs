@@ -213,7 +213,9 @@ public sealed partial class SimCommands
                     break;
                 case Loop loop:
                     var earlier = _substitutionErrors.Length;
-                    var values = Tokenize(loop.Words).Where(t => !t.Operator).SelectMany(t => Expand(t.Text, user)).SelectMany(Counted).ToList();
+                    var values = Tokenize(loop.Words).Where(t => !t.Operator).SelectMany(t => Expand(t.Text, user)).SelectMany(Counted)
+                        // Only as many as could be run, or a few braces side by side fill the memory.
+                        .Take(MostRounds + 1).ToList();
                     outcome.Errors.Append(_substitutionErrors.ToString(earlier, _substitutionErrors.Length - earlier));
                     _substitutionErrors.Length = earlier;
                     outcome.Code = 0;
@@ -296,6 +298,8 @@ public sealed partial class SimCommands
     private string Arithmetic(string expression, string user)
     {
         var at = 0;
+        // Counted across brackets as well, so no line can run the whole app out of stack.
+        var depth = 0;
         string? problem = null;
         string Next(params string[] operators)
         {
@@ -311,7 +315,7 @@ public sealed partial class SimCommands
         string[][] levels = [["||"], ["&&"], ["==", "!="], ["<=", ">=", "<", ">"], ["+", "-"], ["*", "/", "%"]];
         long Binary(int level)
         {
-            if (level == levels.Length) return Unary(0);
+            if (level == levels.Length) return Unary();
             var left = Binary(level + 1);
             while (problem is null && Next(levels[level]) is { Length: > 0 } op)
             {
@@ -340,12 +344,18 @@ public sealed partial class SimCommands
             }
             return left;
         }
-        long Unary(int depth)
+        long Unary()
         {
-            if (depth > MostDeep) { problem = "expression too deeply nested"; return 0; }
-            if (Next("-") != "") return unchecked(-Unary(depth + 1));
-            if (Next("!") != "") return Unary(depth + 1) == 0 ? 1 : 0;
-            if (Next("+") != "") return Unary(depth + 1);
+            if (depth > MostDeep) { problem ??= "expression too deeply nested"; return 0; }
+            depth++;
+            try { return Operand(); }
+            finally { depth--; }
+        }
+        long Operand()
+        {
+            if (Next("-") != "") return unchecked(-Unary());
+            if (Next("!") != "") return Unary() == 0 ? 1 : 0;
+            if (Next("+") != "") return Unary();
             if (Next("(") != "")
             {
                 var inside = Binary(0);
