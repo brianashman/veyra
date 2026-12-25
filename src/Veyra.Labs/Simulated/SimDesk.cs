@@ -9,11 +9,11 @@ public sealed record DeskListener(string Address, int Port, string Program, int 
 public sealed record DeskNetwork(string Interface, string Address, string Gateway, DeskListener[] Listening);
 public sealed record DeskMachine(string Name, string System, string Kernel, long UpSeconds, string Load, double CpuPercent,
     long MemoryKib, long UsedKib, long AvailableKib, long SwapKib, DeskProcess[] Processes, DeskUnit[] Units, DeskDisk[] Disks,
-    DeskUser[] Users, DeskNetwork Network, string[] Journal);
+    DeskUser[] Users, DeskNetwork Network, string[] Journal,
+    int FileStamp);
 
-public sealed record DeskEntry(string Name, bool Folder, string Permissions, int Mode, string Owner, string Group, long Size, DateTime Modified, string? Link);
-/// <summary>The entries of one folder, or why they cannot be listed.</summary>
-public sealed record DeskFolder(string Path, DeskEntry[] Entries, string? Error);
+/// <summary>One file or folder. Open says whether this user may list a folder.</summary>
+public sealed record DeskFile(string Path, bool Folder, bool Open, string Permissions, int Mode, string Owner, string Group, long Size, DateTime Modified, string? Link);
 public sealed record DeskText(string Path, string? Text, string? Error);
 
 public sealed partial class SimCommands
@@ -39,7 +39,7 @@ public sealed partial class SimCommands
             return new(machine.Name, rocky ? "Rocky Linux" : "Ubuntu Server", rocky ? "6.12.0-124.el10.x86_64" : Kernel,
                 (long)UpFor.TotalSeconds, Load, Busy ? 99.3 : 0.3, Memory[0], Memory[1], Memory[5], Swap,
                 [.. processes], units, [.. Filesystems().Select(f => new DeskDisk(f.Source, f.Target, f.Kib, f.UsedKib))],
-                users, network, [.. machine.Journal.TakeLast(400)]);
+                users, network, [.. machine.Journal.TakeLast(400)], FileStamp());
         }
     }
 
@@ -50,24 +50,30 @@ public sealed partial class SimCommands
             machine.Files.ContainsKey(SimMachine.UnitLink(name)) ? "enabled" : "disabled");
     }
 
-    /// <summary>What is in a folder, if this user may list it. Folders come first.</summary>
-    public DeskFolder DeskList(string folder, string user)
+    private int FileStamp() => machine.Files.Aggregate(0, (sum, f) =>
+        unchecked(sum + HashCode.Combine(f.Key, f.Value.Content, f.Value.Mode, f.Value.Owner, f.Value.Group, f.Value.Modified)));
+
+    /// <summary>Every file and folder this user could find by listing folders from the top.</summary>
+    public DeskFile[] DeskFiles(string user)
     {
         lock (machine.Gate)
         {
-            var path = Resolve(Full(folder), followLast: true);
-            string? error = !machine.Files.TryGetValue(path, out var dir) ? "No such file or directory"
-                : !dir.IsDirectory ? "Not a directory"
-                : !Reachable(path, user) || !machine.Allows(dir, user, 4) ? "Permission denied" : null;
-            if (error is not null) return new(path, [], error);
-            var entries = Children(path).Select(p =>
+            bool Lists(string path) => machine.Files.TryGetValue(path, out var dir) && machine.Allows(dir, user, 4) && machine.Allows(dir, user, 1);
+            bool Seen(string path)
             {
-                var file = machine.Files[p];
-                var target = file.Link is null ? file : machine.Files.GetValueOrDefault(Resolve(p, followLast: true));
-                return new DeskEntry(p[(p.LastIndexOf('/') + 1)..], target is { IsDirectory: true }, Symbolic(file), file.Mode,
-                    file.Owner, file.Group, file.IsDirectory ? 4096 : System.Text.Encoding.UTF8.GetByteCount(file.Content), file.Modified, file.Link);
-            });
-            return new(path, [.. entries.OrderByDescending(e => e.Folder).ThenBy(e => e.Name, StringComparer.Ordinal)], null);
+                for (var at = Parent(path); ; at = Parent(at))
+                {
+                    if (!Lists(at)) return false;
+                    if (at == "/") return true;
+                }
+            }
+            return [.. machine.Files.Where(f => f.Key != "/" && Seen(f.Key)).OrderBy(f => f.Key, StringComparer.Ordinal).Select(f =>
+            {
+                var (path, file) = (f.Key, f.Value);
+                var target = file.Link is null ? file : machine.Files.GetValueOrDefault(Resolve(path, followLast: true));
+                return new DeskFile(path, target is { IsDirectory: true }, Lists(path), Symbolic(file), file.Mode, file.Owner, file.Group,
+                    file.IsDirectory ? 4096 : System.Text.Encoding.UTF8.GetByteCount(file.Content), file.Modified, file.Link);
+            })];
         }
     }
 
