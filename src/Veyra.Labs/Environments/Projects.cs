@@ -129,7 +129,7 @@ public static partial class CheckCatalog
                 {
                     var lines = o.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
                     return lines.Length == 0 || lines[0] != "active"
-                        || lines.Length > 1 && Regex.Match(lines[^1], @"\A(\d+)ms\z") is { Success: true } m && int.Parse(m.Groups[1].Value) <= 500;
+                        || lines.Length > 1 && Regex.Match(lines[^1], @"\A(\d+(\.\d+)?)ms\z") is { Success: true } m && double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) <= 500;
                 });
             // The service has to stay installed: deleting it takes it away from whoever owns it.
             case "runaway_calm_at_boot":

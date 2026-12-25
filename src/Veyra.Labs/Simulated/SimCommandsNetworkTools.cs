@@ -49,7 +49,7 @@ public sealed partial class SimCommands
         var system = machine.Files.GetValueOrDefault("/etc/os-release")?.Content.Split('\n')
             .FirstOrDefault(l => l.StartsWith("PRETTY_NAME=", StringComparison.Ordinal))?[12..].Trim('"');
         return new Result($" Static hostname: {machine.Name}\n       Icon name: computer-vm\n         Chassis: vm\n"
-            + "  Virtualization: kvm\n" + $"Operating System: {system}\n          Kernel: Linux 6.8.0-41-generic\n    Architecture: x86-64\n");
+            + "  Virtualization: kvm\n" + $"Operating System: {system}\n          Kernel: Linux {(machine.IsRocky ? "6.12.0-124.el10.x86_64" : Kernel)}\n    Architecture: x86-64\n");
     }
 
     private sealed record Link(int Index, string Name, string Flags, string Properties, string State, string Hardware, string[] Addresses);
@@ -225,12 +225,17 @@ public sealed partial class SimCommands
     private IEnumerable<Socket> Sockets()
     {
         yield return new("0.0.0.0", 22, 812, "sshd: /usr/sbin");
+        if (machine.IsRocky)
+        {
+            if (machine.HttpdPort is { } served) yield return new("0.0.0.0", served, 1300, "httpd");
+            yield break;
+        }
         // systemd-resolved, the local name server that /etc/resolv.conf points to.
         yield return new("127.0.0.53", 53, 600, "systemd-resolve");
         yield return new("127.0.0.54", 53, 600, "systemd-resolve");
         if (machine.Active) yield return new("127.0.0.1", machine.ListeningPort, 1412, "python3");
-        foreach (var (server, i) in machine.WebServers().Select((s, i) => (s, i)))
-            yield return new(server.Address, server.Port, 1500 + i, "python3");
+        foreach (var (pid, _, server) in WebProcesses())
+            yield return new(server.Address, server.Port, pid, "python3");
     }
 
     private Result Netstat(List<string> args, string user)

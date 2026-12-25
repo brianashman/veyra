@@ -47,6 +47,8 @@ public sealed partial class SimCommands
     // The same processes, with the same numbers, as "ps" shows; sshd is what "ss" shows on port 22.
     private List<Process> Processes(string user)
     {
+        // Rocky has its own few, the ones its "ss" and "systemctl" speak of.
+        if (machine.IsRocky) return RockyProcesses();
         var list = new List<Process>
         {
             new(1, "root", "systemd", "/sbin/init", 0, 12800),
@@ -55,10 +57,8 @@ public sealed partial class SimCommands
         };
         if (machine.Active)
             list.Add(new(1412, LabService.User, "python3", $"/usr/bin/python3 {LabService.ProgramPath}", 0, 19800, LabService.Unit + ".service"));
-        var pid = 1500;
-        foreach (var (name, unit) in machine.Units.Where(u => u.Value.Active))
-            if (SimMachine.WebServerOf(unit) is { } s)
-                list.Add(new(pid++, s.User, "python3", $"/usr/bin/python3 -m http.server --bind {s.Address} --directory {s.Directory} {s.Port}", 0, 18400, name));
+        foreach (var (pid, name, s) in WebProcesses())
+            list.Add(new(pid, s.User, "python3", $"/usr/bin/python3 -m http.server --bind {s.Address} --directory {s.Directory} {s.Port}", 0, 18400, name));
         if (machine.Units.GetValueOrDefault(Runaway.Unit) is { Active: true })
             list.Add(new(1900, "nobody", "sh", $"/bin/sh -c {Runaway.Loop}", RunawayCpu, 1900, Runaway.Unit));
         if (machine.Units.GetValueOrDefault(Collector.Unit) is { Active: true })
@@ -69,9 +69,39 @@ public sealed partial class SimCommands
 
     private bool Busy => machine.Units.GetValueOrDefault(Runaway.Unit) is { Active: true };
 
+    /// <summary>
+    /// The learner's own web servers that are running. Each number comes from the unit's name, so stopping one does not
+    /// hand its number to another.
+    /// </summary>
+    private IEnumerable<(int Pid, string Unit, SimMachine.WebServer Server)> WebProcesses()
+    {
+        var numbers = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var name in machine.Units.Where(u => SimMachine.WebServerOf(u.Value) is not null).Select(u => u.Key).Order(StringComparer.Ordinal))
+        {
+            var pid = 1500 + name.Aggregate(0, (hash, c) => (hash * 31 + c) % 400);
+            while (numbers.ContainsValue(pid)) pid++;
+            numbers[name] = pid;
+        }
+        foreach (var (name, unit) in machine.Units)
+            if (unit.Active && SimMachine.WebServerOf(unit) is { } server) yield return (numbers[name], name, server);
+    }
+
+    private List<Process> RockyProcesses()
+    {
+        var list = new List<Process> { new(1, "root", "systemd", "/usr/lib/systemd/systemd", 0, 13100) };
+        if (machine.Files.ContainsKey(SimMachine.FirewalldRunning))
+            list.Add(new(790, "root", "firewalld", "/usr/bin/python3 -s /usr/sbin/firewalld --nofork --nopid", 0, 41200));
+        list.Add(new(812, "root", "sshd", "sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups", 0, 9200));
+        if (machine.HttpdPort is not null) list.Add(new(1300, "apache", "httpd", "/usr/sbin/httpd -DFOREGROUND", 0, 11800));
+        list.Add(new(2001, SimMachine.Learner, "bash", "-bash", 0, 5200, Tty: "pts/0"));
+        return list;
+    }
+
+    private static double? CpuQuota(SimUnit unit) =>
+        double.TryParse(SimMachine.Setting(unit, "CPUQuota")?.TrimEnd('%'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var share) ? share : null;
+
     // A CPUQuota= on the unit holds the loop to that share of the processor.
-    private double RunawayCpu => int.TryParse(SimMachine.Setting(machine.Units[Runaway.Unit], "CPUQuota")?.TrimEnd('%'), out var share)
-        ? Math.Min(share, 99.3) : 99.3;
+    private double RunawayCpu => CpuQuota(machine.Units[Runaway.Unit]) is { } share ? Math.Min(share, 99.3) : 99.3;
 
     private DateTime LoggedIn => machine.Now.AddMinutes(-17);
 
@@ -342,6 +372,7 @@ public sealed partial class SimCommands
                 rows.Add((p, "1w", "REG", "", Collector.Log + " (deleted)", bytes));
             if (unlinked || path is not null && Full(path) == Collector.Folder) continue;
             (string Address, int Port)? socket = p.Name == "sshd" ? ("*", 22)
+                : p.Name == "httpd" && machine.HttpdPort is { } served ? ("*", served)
                 : p.Pid == 1412 ? ("127.0.0.1", machine.ListeningPort)
                 : p.Unit is not null && machine.Units.GetValueOrDefault(p.Unit) is { } unit && SimMachine.WebServerOf(unit) is { } web
                     ? (web.Address == "0.0.0.0" ? "*" : web.Address, web.Port) : null;

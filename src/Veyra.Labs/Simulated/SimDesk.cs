@@ -9,7 +9,7 @@ public sealed record DeskListener(string Address, int Port, string Program, int 
 public sealed record DeskNetwork(string Interface, string Address, string Gateway, DeskListener[] Listening);
 public sealed record DeskMachine(string Name, string System, string Kernel, long UpSeconds, string Load, double CpuPercent,
     long MemoryKib, long UsedKib, long AvailableKib, long SwapKib, DeskProcess[] Processes, DeskUnit[] Units, DeskDisk[] Disks,
-    DeskUser[] Users, DeskNetwork Network, string[] Journal,
+    DeskUser[] Users, string[] Groups, DeskNetwork Network, string[] Journal,
     int FileStamp);
 
 /// <summary>One file or folder. Open says whether this user may list a folder.</summary>
@@ -26,7 +26,6 @@ public sealed partial class SimCommands
             var rocky = machine.IsRocky;
             var processes = Processes("root").Select(p => new DeskProcess(p.Pid, p.User, p.Name, p.CommandLine, p.Cpu, p.Kib, p.Unit)).ToList();
             var listening = Sockets().Select(s => new DeskListener(s.Address, s.Port, s.Program.Split(':')[0], s.Pid)).ToList();
-            if (rocky && machine.HttpdPort is { } port) listening.Add(new("0.0.0.0", port, "httpd", 0));
             var units = rocky
                 ? new[] { RockyUnit("firewalld", "firewalld - dynamic firewall daemon", SimMachine.FirewalldRunning), RockyUnit("httpd", "The Apache HTTP Server", SimMachine.HttpdRunning) }
                 : AllUnits().Select(u => new DeskUnit(u.Name, u.Description, u.Active, u.Sub, u.Enabled)).ToArray();
@@ -37,9 +36,9 @@ public sealed partial class SimCommands
                 ? new DeskNetwork(SimMachine.Nic, SimMachine.Address + "/24", "192.168.56.1", [.. listening])
                 : new DeskNetwork("enp0s3", OwnAddress + "/24", Gateway, [.. listening]);
             return new(machine.Name, rocky ? "Rocky Linux" : "Ubuntu Server", rocky ? "6.12.0-124.el10.x86_64" : Kernel,
-                (long)UpFor.TotalSeconds, Load, Busy ? 99.3 : 0.3, Memory[0], Memory[1], Memory[5], Swap,
+                (long)UpFor.TotalSeconds, Load, Busy ? RunawayCpu : 0.3, Memory[0], Memory[1], Memory[5], Swap,
                 [.. processes], units, [.. Filesystems().Select(f => new DeskDisk(f.Source, f.Target, f.Kib, f.UsedKib))],
-                users, network, [.. machine.Journal.TakeLast(400)], FileStamp());
+                users, [.. AllGroups()], network, [.. machine.Journal.TakeLast(400)], FileStamp());
         }
     }
 
