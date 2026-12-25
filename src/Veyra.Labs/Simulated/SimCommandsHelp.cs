@@ -14,10 +14,10 @@ public sealed partial class SimCommands
             ("truncate", "shrink a file"), ("du", "space used by files"), ("df", "free space on disks")]),
         ("Text", [("grep", "find lines that match"), ("sed", "change text"), ("awk", "work with columns"), ("cut", "pick parts of lines"), ("sort", "put lines in order"),
             ("uniq", "drop or count repeats"), ("wc", "count lines and words"), ("tr", "replace characters"), ("column", "line up columns"), ("nl", "number lines"),
-            ("rev", "reverse each line"), ("tac", "last line first"), ("cmp", "compare two files"), ("sha256sum", "fingerprint of a file")]),
+            ("rev", "reverse each line"), ("tac", "last line first"), ("cmp", "compare two files"), ("diff", "show how two files differ"), ("tar", "pack and unpack files"), ("sha256sum", "fingerprint of a file")]),
         ("Users", [("whoami", "your user name"), ("id", "a user's numbers and groups"), ("groups", "a user's groups"), ("who", "who is signed in"), ("w", "who is doing what"),
-            ("getent", "look up users and more"), ("useradd", "add a user"), ("usermod", "change a user"), ("groupadd", "add a group"), ("gpasswd", "change group members"),
-            ("passwd", "set or lock a password"), ("chage", "password and account expiry"), ("sudo", "run as root or another user")]),
+            ("getent", "look up users and more"), ("useradd", "add a user"), ("adduser", "add a user, or put one in a group"), ("deluser", "take a user out of a group"), ("usermod", "change a user"), ("chsh", "change a login shell"), ("groupadd", "add a group"), ("gpasswd", "change group members"),
+            ("passwd", "set or lock a password"), ("chage", "password and account expiry"), ("sudo", "run as root or another user"), ("visudo", "check or edit sudo rules"), ("su", "run as another user")]),
         ("Access", [("chmod", "change permissions"), ("chown", "change the owner"), ("chgrp", "change the group")]),
         ("Services", [("systemctl", "control services"), ("journalctl", "read logs"), ("dmesg", "kernel messages")]),
         ("Processes", [("ps", "list processes"), ("top", "busiest processes"), ("pgrep", "find processes by name"), ("pidof", "process numbers of a program"),
@@ -26,9 +26,9 @@ public sealed partial class SimCommands
             ("wget", "download"), ("dig", "ask DNS"), ("host", "name to address"), ("nslookup", "name to address"), ("resolvectl", "name resolution settings"),
             ("hostnamectl", "the server's name"), ("nc", "test a port"), ("nft", "firewall rules"), ("ufw", "simple firewall")]),
         ("System", [("hostname", "show the server's name"), ("uname", "kernel and system"), ("date", "date and time"), ("lsblk", "disks"), ("mount", "what is mounted"),
-            ("env", "environment variables"), ("printenv", "environment variables"), ("which", "where a program is"), ("type", "what a name runs"), ("man", "manual page")]),
+            ("env", "environment variables"), ("printenv", "environment variables"), ("sleep", "wait a moment"), ("which", "where a program is"), ("type", "what a name runs"), ("man", "manual page"), ("apt", "packages"), ("apt-get", "packages")]),
         ("Shell", [("cd", "change folder"), ("pwd", "current folder"), ("echo", "print text"), ("printf", "print with a format"), ("history", "what you typed"),
-            ("clear", "clear the screen"), ("test", "check a condition"), ("true", "succeed"), ("false", "fail"), ("exit", "leave the shell"), ("help", "this list")]),
+            ("clear", "clear the screen"), ("test", "check a condition"), ("export", "set a variable"), ("unset", "forget a variable"), ("command", "is a command there"), ("xargs", "give input to a command"), ("true", "succeed"), ("false", "fail"), ("exit", "leave the shell"), ("help", "this list")]),
     ];
 
     // A name added elsewhere and not put in a group yet is still listed.
@@ -71,7 +71,7 @@ public sealed partial class SimCommands
             }
         }
         text.Append("\n\n").Append(Bold("help network")).Append(" says what each one in a group does, ").Append(Bold("help ss")).Append(" just one.\n")
-            .Append("Pipes, ;, &&, ||, redirection (>, >>, 2>&1, <), $VARIABLES and * ? [ab] patterns work.\n")
+            .Append("Pipes, ;, &&, ||, >, >>, 2>&1, <, $VARIABLES, $(command) and * ? [ab] work.\n")
             .Append("Edit files with: sudo nano FILE\n");
         return new Result(text.ToString());
     }

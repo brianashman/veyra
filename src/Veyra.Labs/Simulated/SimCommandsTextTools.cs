@@ -920,6 +920,8 @@ public sealed partial class SimCommands
                 {
                     var kind = value.Length > 0 && value[0] is '-' or '/' ? value[0] : ' ';
                     var digits = kind == ' ' ? value : value[1..];
+                    // "-o+w" and its like name the bits by letter.
+                    if (SymbolicBits(digits) is { } named) digits = Convert.ToString(named, 8);
                     if (!Regex.IsMatch(digits, @"\A[0-7]{1,4}\z")) { problem ??= $"find: invalid mode ‘{value}’"; return null; }
                     var mode = SimMachine.Octal(digits);
                     return f => kind == '-' ? (f.File.Mode & mode) == mode : kind == '/' ? mode == 0 || (f.File.Mode & mode) != 0 : (f.File.Mode & 0xFFF) == mode;
@@ -1018,86 +1020,6 @@ public sealed partial class SimCommands
     }
 
     // ---- awk, nl, column -----------------------------------------------------------------------
-
-    private Result Awk(List<string> args, string stdin, string user)
-    {
-        string? separator = null;
-        var i = 0;
-        for (; i < args.Count && args[i].StartsWith("-F", StringComparison.Ordinal); i++)
-            separator = args[i].Length > 2 ? args[i][2..] : ++i < args.Count ? args[i] : "";
-        if (i >= args.Count) return Fail("Usage: mawk [Options] [Program] [file ...]", 2);
-        var program = Regex.Match(args[i].Trim(),
-            @"\A(?<pattern>BEGIN|END|/(?:\\.|[^/])*/|(?:NR|NF|\$\d+)\s*(?:==|!=|>=|<=|>|<)\s*(?:""[^""]*""|\d+))?\s*(?:\{\s*(?<print>print)\b(?<items>[^{}]*?);?\s*\})?\z");
-        const string Unsupported = "awk: only [/regex/ | NR==n | $1==\"text\" | BEGIN | END] {print $1, $NF} is supported here";
-        if (!program.Success || args[i].Trim().Length == 0) return Fail(Unsupported, 2);
-        var items = new List<List<string>>();
-        var list = program.Groups["items"].Value.Trim();
-        if (list.Length > 0)
-        {
-            const string Term = @"""(?:\\.|[^""\\])*""|\$\(NF-\d+\)|\$NF|\$\d+|NR|NF|\d+";
-            if (!Regex.IsMatch(list, $@"\A(?:{Term})(?:\s*,?\s*(?:{Term}))*\z")) return Fail(Unsupported, 2);
-            items.Add([]);
-            foreach (Match token in Regex.Matches(list, $"{Term}|,"))
-                if (token.Value == ",") items.Add([]);
-                else items[^1].Add(token.Value);
-        }
-        // A BEGIN block alone reads no input at all.
-        if (program.Groups["pattern"].Value == "BEGIN")
-            return new Result(program.Groups["print"].Success ? string.Join(' ', items.Select(g => string.Concat(g.Select(t => t[0] == '"' ? t[1..^1].Replace("\\t", "\t").Replace("\\n", "\n") : t is "NR" or "NF" ? "0" : t[0] == '$' ? "" : t)))) + "\n" : "");
-        var source = Input(args.Skip(i + 1).ToList(), stdin, user, n => $"awk: cannot open {n}", 2);
-        var errors = source.Error.Replace(": No such", " (No such").Replace("directory\n", "directory)\n");
-
-        string[] Fields(string line) => separator is null or " " ? line.Split((char[])[' ', '\t'], StringSplitOptions.RemoveEmptyEntries)
-            : line.Length == 0 ? []
-            : separator.Length == 1 || separator == "\\t" ? line.Split(separator == "\\t" ? '\t' : separator[0])
-            : Regex.Split(line, PosixRegex(separator, true, out _) ?? Regex.Escape(separator), RegexOptions.None, TimeSpan.FromMilliseconds(100));
-        string Value(string term, string line, string[] fields, int number)
-        {
-            if (term[0] == '"') return term[1..^1].Replace("\\t", "\t").Replace("\\n", "\n").Replace("\\\"", "\"");
-            if (term == "NR") return number.ToString(CultureInfo.InvariantCulture);
-            if (term == "NF") return fields.Length.ToString(CultureInfo.InvariantCulture);
-            if (term[0] != '$') return term;
-            var at = term == "$NF" ? fields.Length
-                : term.StartsWith("$(NF-", StringComparison.Ordinal) ? fields.Length - (int.TryParse(term[5..^1], out var back) ? back : 0)
-                : int.TryParse(term[1..], out var n) ? n : int.MaxValue;
-            return at == 0 ? line : at > 0 && at <= fields.Length ? fields[at - 1] : "";
-        }
-        var pattern = program.Groups["pattern"].Value;
-        Regex? regex = null;
-        if (pattern.StartsWith('/'))
-        {
-            try { regex = new Regex(PosixRegex(pattern[1..^1], extended: true, out _) ?? throw new ArgumentException(), RegexOptions.None, TimeSpan.FromMilliseconds(100)); }
-            catch (ArgumentException) { return Fail("awk: regular expression compile failed", 2); }
-        }
-        var comparison = Regex.Match(pattern, @"\A(NR|NF|\$\d+)\s*(==|!=|>=|<=|>|<)\s*(.+)\z");
-        bool Selected(string line, string[] fields, int number)
-        {
-            if (regex is not null) return regex.IsMatch(line);
-            if (!comparison.Success) return true;
-            var left = Value(comparison.Groups[1].Value, line, fields, number);
-            var right = comparison.Groups[3].Value;
-            var order = right[0] != '"' && double.TryParse(left, CultureInfo.InvariantCulture, out var l)
-                ? l.CompareTo(double.Parse(right, CultureInfo.InvariantCulture))
-                : string.CompareOrdinal(left, right.Trim('"'));
-            return comparison.Groups[2].Value switch
-            {
-                "==" => order == 0, "!=" => order != 0, ">=" => order >= 0, "<=" => order <= 0, ">" => order > 0, _ => order < 0,
-            };
-        }
-        string Print(string line, string[] fields, int number) => !program.Groups["print"].Success || items.Count == 0 ? line
-            : string.Join(' ', items.Select(group => string.Concat(group.Select(t => Value(t, line, fields, number)))));
-
-        var lines = Lines(source.Output);
-        if (pattern == "END")
-        {
-            var final = lines.LastOrDefault() ?? "";
-            return new Result(program.Groups["print"].Success ? Print(final, Fields(final), lines.Count) + "\n" : "", source.Code, errors);
-        }
-        var output = lines.Select((line, n) => (Line: line, Fields: Fields(line), Number: n + 1))
-            .Where(r => Selected(r.Line, r.Fields, r.Number))
-            .Select(r => Print(r.Line, r.Fields, r.Number));
-        return new Result(Join(output), source.Code, errors);
-    }
 
     private Result Nl(List<string> args, string stdin, string user)
     {

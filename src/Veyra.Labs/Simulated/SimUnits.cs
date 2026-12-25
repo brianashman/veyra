@@ -14,6 +14,9 @@ public sealed partial class SimMachine
 {
     public const string UnitFolder = "/etc/systemd/system/";
 
+    /// <summary>Where "systemctl set-property" writes its lasting drop-ins.</summary>
+    public const string ControlFolder = "/etc/systemd/system.control/";
+
     /// <summary>Keyed by full unit name, such as status-page.service.</summary>
     public readonly Dictionary<string, SimUnit> Units = new(StringComparer.Ordinal);
     public readonly HashSet<string> NamedGroups = new(StringComparer.Ordinal);
@@ -28,7 +31,15 @@ public sealed partial class SimMachine
                 && IsOwnUnitName(f.Key[UnitFolder.Length..]))
             .ToDictionary(f => f.Key[UnitFolder.Length..], f => f.Value.Content);
         foreach (var name in Units.Keys.Where(n => !written.ContainsKey(n)).ToArray()) Units.Remove(name);
-        foreach (var (name, text) in written) Units[name] = (Units.TryGetValue(name, out var unit) ? unit with { Text = text } : new SimUnit(text)) with { Read = text };
+        foreach (var (name, file) in written)
+        {
+            // Drop-ins come after the unit, so a later setting wins.
+            var text = file + string.Concat(new[] { UnitFolder + name + ".d/", ControlFolder + name + ".d/" }.SelectMany(folder => Files
+                    .Where(f => !f.Value.IsDirectory && f.Key.StartsWith(folder, StringComparison.Ordinal) && f.Key.EndsWith(".conf", StringComparison.Ordinal))
+                    .OrderBy(f => f.Key, StringComparer.Ordinal))
+                .Select(f => $"\n# {f.Key}\n{f.Value.Content}"));
+            Units[name] = (Units.TryGetValue(name, out var unit) ? unit with { Text = text } : new SimUnit(text)) with { Read = file };
+        }
     }
 
     public static string? Setting(SimUnit unit, string key) => unit.Text.Split('\n').Select(l => l.Trim())

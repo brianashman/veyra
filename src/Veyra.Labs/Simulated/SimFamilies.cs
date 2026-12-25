@@ -105,6 +105,9 @@ public sealed partial class SimMachine
                 Put(BackupJob.Leftover, new string('0', 64));
                 RunBackup(); // so the job's last run is the failed one the ticket speaks of
                 break;
+            case OperationCatalog.RunBackupJob:
+                RunBackup();
+                break;
             case OperationCatalog.InstallLabUser:
                 string labUser = a["user"];
                 string labGroup = a["group"];
@@ -142,6 +145,10 @@ public sealed partial class SimMachine
         }
     }
 
+    // The two paths of the script's "cp" line, whatever options it is given.
+    private static string[] Copied(string script) => script.Split('\n').Select(l => l.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        .FirstOrDefault(w => w is ["cp" or "/bin/cp" or "/usr/bin/cp", ..])?.Skip(1).Where(w => !w.StartsWith('-')).ToArray() ?? [];
+
     /// <summary>One run of the backup service. Returns whether it succeeded.</summary>
     public bool RunBackup()
     {
@@ -150,10 +157,15 @@ public sealed partial class SimMachine
         Log("systemd[1]", $"Starting {unit} - Nightly data backup...");
         var script = Files.GetValueOrDefault(BackupJob.Script);
         string? fault = null;
-        if (script is null || !Allows(script, BackupJob.User, 5))
+        // A shell named in ExecStart= only has to read the script, not to execute it.
+        var start = Files.Where(f => f.Key == BackupJob.ServicePath || f.Key.StartsWith(BackupJob.ServicePath + ".d/", StringComparison.Ordinal))
+            .OrderBy(f => f.Key, StringComparer.Ordinal).SelectMany(f => f.Value.Content.Split('\n')).Select(l => l.Trim())
+            .LastOrDefault(l => l.StartsWith("ExecStart=", StringComparison.Ordinal) && l.Length > 10)?[10..] ?? "";
+        var needed = start.Split(' ')[0] is "/bin/sh" or "/bin/bash" or "/usr/bin/bash" ? 4 : 5;
+        if (script is null || !Allows(script, BackupJob.User, needed))
             fault = $"Failed at step EXEC spawning {BackupJob.Script}: Permission denied";
-        else if (script.Content.Split('\n').FirstOrDefault(l => l.StartsWith("cp ", StringComparison.Ordinal))?.Split(' ') is not [_, var from, var to]
-                 || !Files.TryGetValue(from, out var data) || !Allows(data, BackupJob.User, 4))
+        else if (Copied(script.Content) is not [var from, var to]
+                 || !Files.TryGetValue(new SimCommands(this).Follow(from), out var data) || !Allows(data, BackupJob.User, 4))
             fault = "cp: the source could not be read";
         else if (!Files.TryGetValue(BackupJob.Destination, out var folder) || !Allows(folder, BackupJob.User, 3)
                  || (Files.TryGetValue(to, out var old) && !Allows(old, BackupJob.User, 2)))

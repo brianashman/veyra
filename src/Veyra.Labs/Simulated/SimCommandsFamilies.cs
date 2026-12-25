@@ -5,41 +5,26 @@ namespace Veyra.Labs.Simulated;
 /// <summary>Commands for people, groups and the backup timer.</summary>
 public sealed partial class SimCommands
 {
-    private static int Number(string name) => name switch
+    private static int Number(string name, SimMachine? machine) => name switch
     {
-        "root" => 0, "sudo" => 27, LabService.User => 998, BackupJob.User => 997, SimMachine.Learner => 1000,
-        TeamShare.Group => 1100, _ => 1001 + Math.Max(0, Array.IndexOf(TeamShare.People, name)),
+        "root" => 0, "sudo" => 27, "nobody" => 65534, LabService.User => 998, BackupJob.User => 997, SimMachine.Learner => 1000,
+        TeamShare.Group => 1100, "labuser" => 1001, "labops" => 1002,
+        _ when Array.IndexOf(TeamShare.People, name) is >= 0 and var at => 1001 + at,
+        // Every other account or group gets a number of its own.
+        _ => 1010 + (machine is null ? 0 : Math.Max(0, machine.Groups.Keys.Concat(machine.NamedGroups).Distinct()
+            .Where(n => n != "labuser" && n != SimMachine.Learner && !TeamShare.People.Contains(n)).ToList().IndexOf(name))),
     };
+
+    private int Id(string name) => Number(name, machine);
 
     private Result Membership(string command, List<string> args, string user)
     {
         string? person = null, group = null;
         var add = true;
-        if (command == "usermod" && args is ["-aG" or "-a", var g, var p]) (group, person) = (g, p);
-        else if (command == "usermod" && args is ["-a", "-G", var g2, var p2]) (group, person) = (g2, p2);
-        else if (command == "usermod" && args is ["-e", var until, var ep])
-        {
-            if (user != "root") return Fail("usermod: Permission denied.");
-            if (!machine.Groups.ContainsKey(ep)) return Fail($"usermod: user '{ep}' does not exist", 6);
-            return Run($"sudo chage -E {(until.Trim('"').Length == 0 ? "-1" : until)} {ep}");
-        }
-        else if (command == "usermod" && args is ["-s", var shell, var sp])
-        {
-            if (user != "root") return Fail("usermod: Permission denied.");
-            if (!machine.Groups.ContainsKey(sp)) return Fail($"usermod: user '{sp}' does not exist", 6);
-            machine.UserShells[sp] = shell;
-            return new Result("");
-        }
-        else if (command == "usermod" && args is ["-L" or "-U", var lp])
-        {
-            if (user != "root") return Fail("usermod: Permission denied.");
-            if (!machine.Groups.ContainsKey(lp)) return Fail($"usermod: user '{lp}' does not exist", 6);
-            machine.LockedUsers[lp] = args[0] == "-L";
-            return new Result("");
-        }
-        else if (command == "gpasswd" && args is ["-a" or "-d", var p3, var g3]) (person, group, add) = (p3, g3, args[0] == "-a");
+        if (command == "usermod") return UserMod(args, user);
+        if (command == "gpasswd" && args is ["-a" or "-d", var p3, var g3]) (person, group, add) = (p3, g3, args[0] == "-a");
         if (person is null || group is null)
-            return Fail(command == "usermod" ? "usage here: usermod -aG GROUP USER" : "usage: gpasswd -a|-d USER GROUP");
+            return Fail("usage: gpasswd -a|-d USER GROUP");
         if (user != "root") return Fail($"{command}: Permission denied.");
         if (!machine.Groups.TryGetValue(person, out var groups)) return Fail($"{command}: user '{person}' does not exist", 6);
         if (!machine.GroupExists(group)) return Fail($"{command}: group '{group}' does not exist", 6);
@@ -55,6 +40,7 @@ public sealed partial class SimCommands
         if (args is ["-S", var target])
         {
             if (!machine.UserExists(target)) return Fail($"passwd: user '{target}' does not exist", 1);
+            if (user != "root" && user != target) return Fail($"passwd: You may not view or modify password information for {target}.");
             bool locked = machine.LockedUsers.GetValueOrDefault(target);
             return new Result($"{target} {(locked ? "L" : "P")} 2026-01-01 0 99999 7 -1\n");
         }
@@ -76,7 +62,7 @@ public sealed partial class SimCommands
             if (user != "root" && user != target) return Fail("chage: Permission denied.");
             int? day = machine.AccountExpiry.TryGetValue(target, out var set) ? set : machine.ExpiredUsers.GetValueOrDefault(target) ? 0 : null;
             var expires = day is { } d ? DateTime.UnixEpoch.AddDays(d).ToString("MMM dd, yyyy", System.Globalization.CultureInfo.InvariantCulture) : "never";
-            var system = Number(target) < 1000 && target != "root";
+            var system = Id(target) < 1000 && target != "root";
             return new Result($"Last password change\t\t\t\t\t: Jan 01, 2026\nPassword expires\t\t\t\t\t: never\nPassword inactive\t\t\t\t\t: never\n"
                 + $"Account expires\t\t\t\t\t\t: {expires}\nMinimum number of days between password change\t\t: {(system ? -1 : 0)}\n"
                 + $"Maximum number of days between password change\t\t: {(system ? -1 : 99999)}\nNumber of days of warning before password expires\t: {(system ? -1 : 7)}\n");
@@ -227,12 +213,6 @@ public sealed partial class SimCommands
     {
         if (!machine.Files.ContainsKey(BackupJob.TimerPath)) return null;
         var verb = operands[0];
-        var next = machine.Files[BackupJob.TimerPath].Content.Contains("*-*-01 ")
-            ? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1) : DateTime.Today.AddDays(1);
-        if (verb == "list-timers")
-            return new Result(machine.TimerActive
-                ? $"NEXT                        UNIT                ACTIVATES\n{next.AddHours(2):ddd yyyy-MM-dd HH:mm:ss}     veyra-backup.timer  veyra-backup.service\n\n1 timers listed.\n"
-                : "0 timers listed.\n");
         if ((verb == "--failed" || verb == "list-units" || flags.Contains("--failed")) && machine.BackupFailed && !machine.Failed)
             return new Result("● veyra-backup.service loaded failed failed Nightly data backup\n");
         var unit = operands.Skip(1).FirstOrDefault(o => o.StartsWith(BackupJob.Name, StringComparison.Ordinal));
@@ -276,7 +256,9 @@ public sealed partial class SimCommands
                     : machine.BackupFailed ? "failed (Result: exit-code)" : "inactive (dead)";
                 var loaded = timer ? $"{path}; {(machine.TimerEnabled ? "enabled" : "disabled")}" : $"{path}; static";
                 var recent = timer ? "" : "\n" + Join(machine.Journal.Where(l => l.Contains(BackupJob.Name)).TakeLast(5));
-                return new Result($"{(timer && machine.TimerActive ? "●" : "○")} {(timer ? unit : BackupJob.Name + ".service")}\n     Loaded: loaded ({loaded})\n     Active: {active}\n{recent}",
+                var mark = timer && machine.TimerActive ? "●" : !timer && machine.BackupFailed ? "×" : "○";
+                var about = timer ? "Run the data backup every night" : "Nightly data backup";
+                return new Result($"{mark} {(timer ? BackupJob.Name + ".timer" : BackupJob.Name + ".service")} - {about}\n     Loaded: loaded ({loaded})\n     Active: {active}\n{recent}",
                     timer && machine.TimerActive ? 0 : 3);
             default: return Fail($"Unknown command verb {verb}.");
         }

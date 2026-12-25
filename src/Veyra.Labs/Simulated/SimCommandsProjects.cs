@@ -15,7 +15,7 @@ public sealed partial class SimCommands
         var m = args.IndexOf("-m");
         if (m >= 0 && m + 1 < args.Count)
         {
-            if (!OctalMode().IsMatch(args[m + 1])) return Fail($"mkdir: invalid mode '{args[m + 1]}'");
+            if (!OctalMode().IsMatch(args[m + 1])) return Fail($"mkdir: invalid mode ‘{args[m + 1]}’");
             mode = SimMachine.Octal(args[m + 1]) & 0xFFF;
             args.RemoveRange(m, 2);
         }
@@ -26,16 +26,16 @@ public sealed partial class SimCommands
             if (machine.Files.TryGetValue(path, out var existing))
             {
                 if (parents && existing.IsDirectory) continue;
-                return Fail($"mkdir: cannot create directory '{name}': File exists");
+                return Fail($"mkdir: cannot create directory ‘{name}’: File exists");
             }
             var missing = new Stack<string>();
             for (var at = path; !machine.Files.ContainsKey(at); at = Parent(at)) missing.Push(at);
-            if (!parents && missing.Count > 1) return Fail($"mkdir: cannot create directory '{name}': No such file or directory");
+            if (!parents && missing.Count > 1) return Fail($"mkdir: cannot create directory ‘{name}’: No such file or directory");
             while (missing.TryPop(out var next))
             {
                 var above = machine.Files[Parent(next)];
                 if (!above.IsDirectory || !Reachable(next, user) || !machine.Allows(above, user, 2))
-                    return Fail($"mkdir: cannot create directory '{name}': Permission denied");
+                    return Fail($"mkdir: cannot create directory ‘{name}’: Permission denied");
                 var inherits = above.Mode & SimMachine.SetGroupId;
                 machine.Files[next] = new SimFile
                 {
@@ -187,16 +187,14 @@ public sealed partial class SimCommands
         var path = SimMachine.UnitFolder + name;
         switch (verb)
         {
-            // Kept in the unit itself, where the simulator reads it; a real system writes a drop-in.
             case "set-property" when args[^1].StartsWith("CPUQuota=", StringComparison.Ordinal):
                 if (user != "root") return Fail($"Failed to set unit properties on {name}: Interactive authentication required.");
-                // With --runtime it goes to a file under /run, shown apart by "cat" and gone after a restart.
-                machine.Units[name] = unit with
-                {
-                    Text = flags.Contains("--runtime")
-                        ? $"{unit.Text.TrimEnd('\n')}\n\n# /run/systemd/system.control/{name}.d/50-CPUQuota.conf\n[Service]\n{args[^1]}\n"
-                        : unit.Text.Replace("[Service]", "[Service]\n" + args[^1]),
-                };
+                // A drop-in, shown apart by "cat". With --runtime it goes under /run and is gone after a restart.
+                var runtime = flags.Contains("--runtime");
+                var dropIn = $"{(runtime ? "/run/systemd/system.control/" : SimMachine.ControlFolder)}{name}.d/50-CPUQuota.conf";
+                var limit = $"[Service]\n{args[^1]}\n";
+                if (!runtime) machine.Put(dropIn, limit);
+                machine.Units[name] = unit with { Text = $"{unit.Text.TrimEnd('\n')}\n\n# {dropIn}\n{limit}" };
                 return new Result("");
             case "start" or "restart":
                 return verb == "start" && unit.Active ? new Result("")
@@ -349,6 +347,8 @@ public sealed partial class SimCommands
         var words = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var interpreter = words[0] is "/bin/sh" or "/bin/bash" or "/usr/bin/bash";
         if (interpreter && words.Length < 2) return "Nothing for the shell to run.";
+        if (interpreter && words[1] == "-c") return words.Length < 3 ? "-c: option requires an argument"
+            : RunAs($"sh -c {command[(command.IndexOf(" -c ", StringComparison.Ordinal) + 4)..]}", user);
         if (!interpreter && !words[0].StartsWith('/')) return $"{words[0]}: ExecStart= needs a full path.";
         if (!interpreter && words[0] is "/bin/cp" or "/usr/bin/cp") return RunAs("cp " + string.Join(' ', words.Skip(1)), user);
 
@@ -358,15 +358,8 @@ public sealed partial class SimCommands
             return $"Failed at step EXEC spawning {path}: Permission denied";
         if (!interpreter && !script.Content.StartsWith("#!")) return $"Failed at step EXEC spawning {path}: Exec format error";
 
-        var stopOnError = script.Content.Split('\n').Any(l => l.Trim().StartsWith("set -e"));
-        string? fault = null;
-        foreach (var line in script.Content.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && l[0] != '#' && !l.StartsWith("set ")))
-        {
-            if (line.Contains('$')) return "The simulated server cannot run variables or $( ). Write the paths out in full.";
-            fault = RunAs(line, user);
-            if (fault is not null && stopOnError) break;
-        }
-        return fault;
+        var ran = Child().RunScript(script.Content, user);
+        return ran.Code == 0 ? null : ran.Error.Length > 0 ? ran.Error.Trim().Split('\n')[^1] : $"{path}: exit status {ran.Code}";
     }
 
     private string? RunAs(string line, string user)

@@ -60,7 +60,7 @@ public sealed partial class SimCommands
             if (SimMachine.WebServerOf(unit) is { } s)
                 list.Add(new(pid++, s.User, "python3", $"/usr/bin/python3 -m http.server --bind {s.Address} --directory {s.Directory} {s.Port}", 0, 18400, name));
         if (machine.Units.GetValueOrDefault(Runaway.Unit) is { Active: true })
-            list.Add(new(1900, "nobody", "sh", $"/bin/sh -c {Runaway.Loop}", 99.3, 1900, Runaway.Unit));
+            list.Add(new(1900, "nobody", "sh", $"/bin/sh -c {Runaway.Loop}", RunawayCpu, 1900, Runaway.Unit));
         if (machine.Units.GetValueOrDefault(Collector.Unit) is { Active: true })
             list.Add(new(2100, "root", "sleep", "sleep infinity", 0, 1100, Collector.Unit));
         list.Add(new(2001, SimMachine.Learner, "bash", "-bash", 0, 5200, Tty: "pts/0"));
@@ -68,6 +68,10 @@ public sealed partial class SimCommands
     }
 
     private bool Busy => machine.Units.GetValueOrDefault(Runaway.Unit) is { Active: true };
+
+    // A CPUQuota= on the unit holds the loop to that share of the processor.
+    private double RunawayCpu => int.TryParse(SimMachine.Setting(machine.Units[Runaway.Unit], "CPUQuota")?.TrimEnd('%'), out var share)
+        ? Math.Min(share, 99.3) : 99.3;
 
     private DateTime LoggedIn => machine.Now.AddMinutes(-17);
 
@@ -132,7 +136,7 @@ public sealed partial class SimCommands
         var text = new StringBuilder()
             .Append($"top - {UptimeLine().TrimStart()}\n")
             .Append($"Tasks: {processes.Count,3} total, {running,3} running, {processes.Count - running,3} sleeping,   0 stopped,   0 zombie\n")
-            .Append(Busy ? "%Cpu(s): 99.3 us,  0.7 sy,  0.0 ni,  0.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st\n"
+            .Append(Busy ? string.Create(CultureInfo.InvariantCulture, $"%Cpu(s): {RunawayCpu,4:0.0} us,  0.7 sy,  0.0 ni, {99.3 - RunawayCpu,4:0.0} id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st\n")
                 : "%Cpu(s):  0.0 us,  0.3 sy,  0.0 ni, 99.7 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st\n")
             .Append("MiB Mem :   1967.0 total,   1000.0 free,    403.0 used,    564.0 buff/cache\n")
             .Append("MiB Swap:   2048.0 total,   2048.0 free,      0.0 used.   1564.0 avail Mem\n\n")
@@ -385,6 +389,7 @@ public sealed partial class SimCommands
     private Result Ps(List<string> args, string user)
     {
         bool all = false, bsd = false, full = false, headers = true, anyTty = false;
+        bool? bare = null;
         string? sort = null;
         List<string>? columns = null;
         List<string>? users = null, pids = null, names = null;
@@ -425,6 +430,8 @@ public sealed partial class SimCommands
                     if (list is null) return Fail("error: improper format list");
                     columns ??= [];
                     columns.AddRange(list.Split(',').Select(c => c.Split('=')[0]));
+                    // "comm=" gives a column an empty heading, and no heading line is printed when all are empty.
+                    bare = (bare ?? true) && list.Split(',').All(c => c.EndsWith('='));
                     break;
                 default:
                     return Fail($"error: unsupported SysV option\n\nUsage:\n ps [options]\n\n Try 'ps --help <simple|list|output|threads|misc|all>'\n  or 'ps --help <s|l|o|t|m|a>'\n for additional help text.\n\nFor more details see ps(1).");
@@ -500,7 +507,7 @@ public sealed partial class SimCommands
             }
             text.Append(line.ToString().TrimEnd()).Append('\n');
         }
-        if (headers) Line(columns.Select(Title).ToList());
+        if (headers && bare != true) Line(columns.Select(Title).ToList());
         foreach (var row in table) Line(row);
         return new Result(text.ToString(), rows.Count == 0 && selected ? 1 : 0);
     }
@@ -542,12 +549,7 @@ public sealed partial class SimCommands
 
     private Result Environ(string command, List<string> args, string user)
     {
-        var home = user == "root" ? "/root" : $"/home/{user}";
-        (string Name, string Value)[] variables =
-        [
-            ("SHELL", "/bin/bash"), ("PWD", Cwd), ("LOGNAME", user), ("HOME", home), ("LANG", "C.UTF-8"), ("TERM", "xterm-256color"), ("USER", user),
-            ("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"),
-        ];
+        var variables = Environment(user);
         if (args.Count == 0) return new Result(Join(variables.Select(v => $"{v.Name}={v.Value}")));
         if (command == "env") return Fail("env: the simulated server only lists the environment");
         var values = args.Select(a => variables.FirstOrDefault(v => v.Name == a).Value).ToList();

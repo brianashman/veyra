@@ -24,7 +24,7 @@ public sealed class SimShellTests
         shell.Run("echo $USER ~ \"$HOME\" '$HOME' ${HOME}/x $NOTSET.").Output.Should().Be("student /home/student /home/student $HOME /home/student/x .\n");
         shell.Run("false; echo $?").Output.Should().Be("1\n");
         shell.Run("ls nope; echo $?").Output.Should().Be("2\n");
-        shell.Run("sudo sh -c true; echo $?").Output.Should().Be("127\n");
+        shell.Run("sudo no-such-command; echo $?").Output.Should().Be("127\n");
     }
 
     [Theory]

@@ -39,6 +39,12 @@ public sealed partial class SimCommands
             case "mask" or "unmask" or "edit":
                 return Fail($"systemctl: the simulated server cannot {verb} units" + (verb == "edit" ? ". Edit the unit file with sudo nano, then run sudo systemctl daemon-reload." : ". Stop and disable the unit instead."));
             case "status" when operands.Count == 1: return SystemStatus();
+            case "list-timers": return ListTimers(flags);
+            case "revert": return Revert([.. operands.Skip(1)], user);
+            case "cat" when operands.Count > 2:
+                var shown = operands.Skip(1).Select(u => OneUnit(["cat", u], flags, args, user)).ToList();
+                return new Result(string.Join('\n', shown.Select(r => r.Output).Where(o => o.Length > 0)),
+                    shown.Select(r => r.Code).FirstOrDefault(c => c != 0), string.Concat(shown.Select(r => r.Error)));
         }
         if (!UnitVerbs.Contains(verb))
         {
@@ -148,6 +154,49 @@ public sealed partial class SimCommands
         if (!all) text.Append(" Pass --all to see loaded but inactive units, too.");
         text.Append("\nTo show all installed unit files use 'systemctl list-unit-files'.\n");
         return new Result(text.ToString());
+    }
+
+    private Result ListTimers(List<string> flags)
+    {
+        var all = flags.Contains("--all") || flags.Contains("-a");
+        var timers = machine.Units.Where(u => u.Key.EndsWith(".timer", StringComparison.Ordinal))
+            .Select(u => (Name: u.Key, u.Value.Active, When: SimMachine.Setting(u.Value, "OnCalendar") ?? ""))
+            .ToList();
+        if (machine.Files.TryGetValue(BackupJob.TimerPath, out var backup))
+            timers.Add((BackupJob.Name + ".timer", machine.TimerActive, backup.Content.Contains("*-*-01 ") ? "monthly" : "daily"));
+        var rows = timers.Where(t => all || t.Active).OrderBy(t => t.Name, StringComparer.Ordinal).ToList();
+        if (rows.Count == 0) return new Result("0 timers listed.\n" + (all ? "" : "Pass --all to see loaded but inactive timers, too.\n"));
+
+        string Next(string when) => when == "monthly"
+            ? Stamp(new DateTime(machine.Now.Year, machine.Now.Month, 1).AddMonths(1).AddHours(2), "ddd yyyy-MM-dd HH:mm:ss")
+            : when == "daily" || when.StartsWith("*-*-* 0", StringComparison.Ordinal)
+                ? Stamp(machine.Now.Date.AddDays(1).AddHours(2), "ddd yyyy-MM-dd HH:mm:ss")
+                : Stamp(machine.Now.AddMinutes(1), "ddd yyyy-MM-dd HH:mm:ss");
+        var width = rows.Max(t => t.Name.Length);
+        var text = new StringBuilder($"{"NEXT",-24} {"UNIT".PadRight(width)} ACTIVATES\n");
+        foreach (var t in rows)
+            text.Append($"{(t.Active ? Next(t.When) : "-"),-24} {t.Name.PadRight(width)} {t.Name[..^".timer".Length]}.service\n");
+        return new Result(text.Append($"\n{rows.Count} timers listed.\n").ToString());
+    }
+
+    /// <summary>"systemctl revert": throws away the drop-in files that change a unit.</summary>
+    private Result Revert(List<string> units, string user)
+    {
+        if (units.Count == 0) return Fail("Too few arguments.");
+        if (user != "root") return Fail("Failed to revert unit files: Interactive authentication required.");
+        var text = new StringBuilder();
+        foreach (var unit in units)
+        {
+            var folder = SimMachine.UnitFolder + WithSuffix(unit) + ".d";
+            lock (machine.Gate)
+                foreach (var path in machine.Files.Keys.Where(k => k == folder || k.StartsWith(folder + "/", StringComparison.Ordinal))
+                    .OrderByDescending(k => k.Length).ToList())
+                {
+                    machine.Files.Remove(path);
+                    text.Append($"Removed \"{path}\".\n");
+                }
+        }
+        return new Result("", 0, text.ToString());
     }
 
     private Result ListUnitFiles()

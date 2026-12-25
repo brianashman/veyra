@@ -203,13 +203,13 @@ public sealed partial class SimCommands
     }
 
     /// <summary>"ip route get ADDRESS": the route the kernel would pick.</summary>
-    private static Result RouteGet(List<string> rest, string user)
+    private Result RouteGet(List<string> rest, string user)
     {
         if (rest.Count == 0) return Fail("need at least a destination address");
         var target = rest[0] == "to" && rest.Count > 1 ? rest[1] : rest[0];
         if (!System.Net.IPAddress.TryParse(target, out var address) || address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
             return Fail($"Error: any valid prefix is expected rather than \"{target}\".");
-        var uid = Number(user).ToString(CultureInfo.InvariantCulture);
+        var uid = Id(user).ToString(CultureInfo.InvariantCulture);
         if (target.StartsWith("127.", StringComparison.Ordinal)) return new Result($"local {target} dev lo src 127.0.0.1 uid {uid} \n    cache <local> \n");
         if (target == OwnAddress) return new Result($"local {target} dev lo src {OwnAddress} uid {uid} \n    cache <local> \n");
         return new Result(target.StartsWith("10.0.2.", StringComparison.Ordinal)

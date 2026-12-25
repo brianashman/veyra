@@ -16,11 +16,20 @@ public sealed partial class SimCommands
         var label = name[..name.LastIndexOf('.')];
         bool By(string line, string source) => Source(line) == source || Source(line).StartsWith(source + "[", StringComparison.Ordinal);
         if (label == LabService.Unit)
-            return machine.Journal.Where(l => l.Contains(label, StringComparison.Ordinal) || By(l, "python3") || By(l, "(python3)"));
-        if (label == BackupJob.Name) return machine.Journal.Where(l => l.Contains(label, StringComparison.Ordinal));
-        return machine.Journal.Where(l => l.Contains(name, StringComparison.Ordinal) || By(l, label)
+            return machine.Journal.Where(l => MentionsUnit(l, label) || By(l, "python3") || By(l, "(python3)"));
+        if (label == BackupJob.Name) return machine.Journal.Where(l => MentionsUnit(l, label));
+        return machine.Journal.Where(l => MentionsUnit(l, name) || By(l, label)
             || (name == Collector.ExportUnit && By(l, "cp") && l.Contains(Collector.Folder, StringComparison.Ordinal))
             || (name == Sessions.Unit && By(l, "touch") && l.Contains(Sessions.Folder, StringComparison.Ordinal)));
+    }
+
+    // Whether the line names this unit itself: "inventory" is not named by "veyra-inventory".
+    private static bool MentionsUnit(string line, string unit)
+    {
+        static bool Part(char c) => char.IsAsciiLetterOrDigit(c) || c is '-' or '_';
+        for (var at = line.IndexOf(unit, StringComparison.Ordinal); at >= 0; at = line.IndexOf(unit, at + 1, StringComparison.Ordinal))
+            if ((at == 0 || !Part(line[at - 1])) && (at + unit.Length == line.Length || !Part(line[at + unit.Length]))) return true;
+        return false;
     }
 
     // A line reads "MMM dd HH:mm:ss HOST SOURCE: MESSAGE".
@@ -148,8 +157,9 @@ public sealed partial class SimCommands
             else return Fail($"Failed to add match '{a}': Invalid argument");
         }
 
-        var lines = units.Count == 0 ? machine.Journal.AsEnumerable()
-            : machine.Journal.Intersect(units.SelectMany(UnitLines));
+        // Filtering the journal itself keeps a line that was written twice, as two runs of a job write it.
+        var wanted = units.SelectMany(UnitLines).ToHashSet(StringComparer.Ordinal);
+        var lines = units.Count == 0 ? machine.Journal.AsEnumerable() : machine.Journal.Where(wanted.Contains);
         // The simulated kernel writes nothing to the journal; see dmesg.
         if (kernel) lines = [];
         lines = lines.Where(l => Priority(l) <= level && Between(l, since, until));
