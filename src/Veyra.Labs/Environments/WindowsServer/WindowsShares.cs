@@ -60,11 +60,16 @@ internal static class WindowsShares
         try { if (-not $connected) { $true } else { try { $null = {{attempt}}; $false } catch { $true } } } finally { $ErrorActionPreference = 'Continue'; net use $unc /delete /y 2>&1 | Out-Null }
         """;
 
-    // Neither the share nor the folder hands write access to everyone.
+    // Who can really write. A wide entry on the share is harmless while the folder keeps people out, so try it as
+    // someone outside. The folder also counts on its own: signing in to the server itself skips the share.
     private static string Narrow(string share) =>
         $$"""
+        $null = Get-SmbShare -Name {{share}}
         $wide = 'Everyone', 'BUILTIN\Users', 'NT AUTHORITY\Authenticated Users'
-        -not (Get-SmbShareAccess -Name {{share}} | Where-Object { $_.AccessControlType -eq 'Allow' -and $_.AccountName -in $wide -and $_.AccessRight -ne 'Read' }) -and
-        -not ((Get-Acl 'C:\Shares\{{share}}').Access | Where-Object { $_.AccessControlType -eq 'Allow' -and "$($_.IdentityReference)" -in $wide -and "$($_.FileSystemRights)" -match 'Modify|FullControl|Write' })
+        $open = (Get-Acl 'C:\Shares\{{share}}').Access | Where-Object { $_.AccessControlType -eq 'Allow' -and "$($_.IdentityReference)" -in $wide -and "$($_.FileSystemRights)" -match 'Modify|FullControl|Write' }
+        {{Connect("sam", share)}}
+        $saved = $false
+        try { if ($connected) { try { $f = "$unc\check-$PID.txt"; Set-Content $f x; $saved = $true; Remove-Item $f } catch { } } } finally { $ErrorActionPreference = 'Continue'; net use $unc /delete /y 2>&1 | Out-Null }
+        -not $open -and -not $saved
         """;
 }
