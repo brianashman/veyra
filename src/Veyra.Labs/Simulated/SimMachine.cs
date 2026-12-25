@@ -85,6 +85,17 @@ public sealed partial class SimMachine
         Put("/etc/hostname", HostName + "\n");
         Put("/etc/hosts", $"127.0.0.1 localhost\n127.0.1.1 {HostName}\n");
         Put("/etc/os-release", "PRETTY_NAME=\"Ubuntu Server (simulated)\"\nID=ubuntu\n");
+        SettleIn();
+    }
+
+    // A few everyday files, so that the home folder looks lived in. No problem reads them and none of them is a clue.
+    private void SettleIn()
+    {
+        var home = $"/home/{Learner}";
+        Files[$"{home}/Documents"] = new SimFile { IsDirectory = true, Owner = Learner, Group = Learner, Mode = Octal("755"), Modified = Now };
+        Put($"{home}/todo.txt", "- Label the spare patch cables\n- Book a time for the next updates\n- Tidy the shared drive\n", Learner, Learner);
+        Put($"{home}/Documents/on-call.txt", "On call this week\n\nMonday to Wednesday: Sam\nThursday and Friday: Priya\n", Learner, Learner);
+        Put($"{home}/Documents/handover.txt", "Toner for the front desk printer is ordered.\nThe meeting room screen needs a new cable.\n", Learner, Learner);
     }
 
     // Both take the gate: the app saves and resets from its own threads while a terminal may be changing the machine.
