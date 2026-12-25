@@ -48,7 +48,9 @@ public sealed partial class SimCommands
         return new Result("");
     }
 
-    private Result Copy(List<string> operands, string user, bool recursive = false)
+    private sealed record CopyHow(bool Recursive, bool Preserve, Replacing Replacing);
+
+    private Result Copy(List<string> operands, string user, CopyHow how)
     {
         if (operands.Count == 0) return Missing("cp", "missing file operand");
         if (operands.Count == 1) return Missing("cp", $"missing destination file operand after '{operands[0]}'");
@@ -56,21 +58,24 @@ public sealed partial class SimCommands
         {
             if (!machine.Files.TryGetValue(Follow(Full(operands[^1])), out var folder) || !folder.IsDirectory)
                 return Fail($"cp: target '{operands[^1]}': {(folder is null ? "No such file or directory" : "Not a directory")}");
-            var each = operands.Take(operands.Count - 1).Select(o => Copy([o, operands[^1]], user, recursive)).ToList();
+            var each = operands.Take(operands.Count - 1).Select(o => Copy([o, operands[^1]], user, how)).ToList();
             return new Result("", each.Max(r => r.Code), string.Concat(each.Select(r => r.Error)));
         }
         var source = Follow(Full(operands[0]));
         if (machine.Files.TryGetValue(source, out var folderSource) && folderSource.IsDirectory)
         {
-            if (!recursive) return Fail($"cp: -r not specified; omitting directory '{operands[0]}'");
+            if (!how.Recursive) return Fail($"cp: -r not specified; omitting directory '{operands[0]}'");
             var into = Follow(Full(operands[1]));
             if (machine.Files.TryGetValue(into, out var existing) && existing.IsDirectory) into = into.TrimEnd('/') + "/" + source.Split('/')[^1];
             if (into == source || into.StartsWith(source + "/", StringComparison.Ordinal))
                 return Fail($"cp: cannot copy a directory, '{operands[0]}', into itself, '{operands[1]}'");
+            var fresh = !machine.Files.ContainsKey(into);
             if (MakeDirectory(["-p", into], user) is { Code: not 0 } made) return Fail($"cp: cannot create directory '{operands[1]}': {made.Error.Split(": ")[^1].Trim()}");
             var errors = new StringBuilder();
             foreach (var child in Children(source).ToList())
-                errors.Append(Copy([child, into + "/" + child.Split('/')[^1]], user, true).Error);
+                errors.Append(Copy([child, into + "/" + child.Split('/')[^1]], user, how).Error);
+            // Last, so a folder that may not be written to can still be filled.
+            if (fresh || how.Preserve) Carry(folderSource, into, user, how.Preserve);
             return new Result("", errors.Length > 0 ? 1 : 0, errors.ToString());
         }
         var (content, error) = Read(source, user);
@@ -80,7 +85,29 @@ public sealed partial class SimCommands
         if (machine.Files.TryGetValue(Follow(target), out var at) && at.IsDirectory)
             target = Follow(target).TrimEnd('/') + "/" + source.Split('/')[^1];
         if (Follow(target) == source) return Fail($"cp: '{operands[0]}' and '{operands[1]}' are the same file");
-        return Write(target, content!, user) is { } why ? Fail($"cp: cannot create regular file '{operands[1]}': {why}") : new Result("");
+        var there = machine.Files.ContainsKey(Follow(target));
+        if (there && Keeps(how.Replacing, "cp", operands[0], target, out var kept)) return kept is null ? new Result("") : Fail(kept);
+        if (Write(target, content!, user) is { } why) return Fail($"cp: cannot create regular file '{operands[1]}': {why}");
+        if (target != "/dev/null" && (!there || how.Preserve)) Carry(machine.Files[source], Follow(target), user, how.Preserve);
+        return new Result("");
+    }
+
+    /// <summary>
+    /// Gives a copy what cp gives it: the source's permissions less the umask of 022, or with -p all of them and the time,
+    /// and for root the owner and group too.
+    /// </summary>
+    private void Carry(SimFile from, string to, string user, bool preserve)
+    {
+        if (!machine.Files.TryGetValue(to, out var copy)) return;
+        if (!preserve)
+        {
+            copy.Mode = (from.Mode & SimMachine.Octal("755")) | (copy.Mode & SimMachine.SetGroupId);
+            return;
+        }
+        if (user != "root" && copy.Owner != user) return;
+        copy.Mode = from.Mode;
+        copy.Modified = from.Modified;
+        if (user == "root") (copy.Owner, copy.Group) = (from.Owner, from.Group);
     }
 
     private Result GroupAdd(List<string> args, string user)
@@ -226,7 +253,7 @@ public sealed partial class SimCommands
             case "show" when property >= 0:
                 // A share of one processor, as systemd reports the CPUQuota= setting.
                 var value = args[property + 1] == "CPUQuotaPerSecUSec"
-                    ? int.TryParse(SimMachine.Setting(unit, "CPUQuota")?.TrimEnd('%'), out var share) ? $"{share * 10}ms" : "infinity"
+                    ? CpuQuota(unit) is { } share ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{share * 10:0.###}ms") : "infinity"
                     : SimMachine.Setting(unit, args[property + 1]) ?? args[property + 1] switch
                     {
                         // What systemd reports for a setting the unit leaves out.

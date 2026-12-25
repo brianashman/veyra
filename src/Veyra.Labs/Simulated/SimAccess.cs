@@ -66,8 +66,9 @@ public sealed partial class SimCommands
         {
             var rules = machine.Files.Where(f => !f.Value.IsDirectory && f.Key.StartsWith("/etc/sudoers.d/", StringComparison.Ordinal))
                 .SelectMany(f => f.Value.Content.Split('\n'))
-                .Where(l => l.StartsWith(target + " ", StringComparison.Ordinal)
-                    || l.StartsWith('%') && machine.GroupsOf(target).Contains(l.Split(' ')[0][1..])).ToList();
+                // Spaces or a tab may follow the name.
+                .Where(l => l.Split(' ', '\t') is [var who, _, ..] && (who == target
+                    || who.StartsWith('%') && machine.GroupsOf(target).Contains(who[1..]))).ToList();
             if (machine.GroupsOf(target).Contains("sudo")) rules.Add("%sudo ALL=(ALL:ALL) ALL");
             return new Result(rules.Count == 0 ? $"User {target} is not allowed to run sudo on {machine.Name}.\n"
                 : $"User {target} may run the following commands on {machine.Name}:\n" + Join(rules.Select(r => "    " + r)));

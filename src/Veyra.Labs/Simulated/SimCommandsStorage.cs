@@ -246,13 +246,14 @@ public sealed partial class SimCommands
     private Result Truncate(List<string> args, string user)
     {
         string? size = null;
+        var create = true;
         var names = new List<string>();
         for (var i = 0; i < args.Count; i++)
         {
             if (args[i] is "-s" or "--size" && i + 1 < args.Count) size = args[++i];
             else if (args[i].StartsWith("--size=", StringComparison.Ordinal)) size = args[i][7..];
             else if (args[i].StartsWith("-s", StringComparison.Ordinal) && args[i].Length > 2) size = args[i][2..];
-            else if (args[i] == "-c" || args[i] == "--no-create") continue;
+            else if (args[i] == "-c" || args[i] == "--no-create") create = false;
             else if (args[i].StartsWith('-')) return Fail($"truncate: invalid option -- '{args[i].TrimStart('-')[..1]}'\nTry 'truncate --help' for more information.");
             else names.Add(args[i]);
         }
@@ -262,6 +263,7 @@ public sealed partial class SimCommands
         foreach (var name in names)
         {
             var path = Full(name);
+            if (!create && !machine.Files.ContainsKey(Follow(path))) continue;
             var (content, _) = Read(path, user);
             var kept = content is null ? "" : System.Text.Encoding.UTF8.GetString(System.Text.Encoding.UTF8.GetBytes(content).Take(bytes).ToArray());
             // A file grown with truncate is padded with zero bytes; the simulator keeps it as it was.

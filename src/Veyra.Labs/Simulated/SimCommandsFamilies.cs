@@ -161,7 +161,7 @@ public sealed partial class SimCommands
         return new Result(flags.Contains("-s") ? "" : $"{operands[0]} {operands[1]} differ\n", 1);
     }
 
-    private Result Touch(List<string> operands, string user)
+    private Result Touch(List<string> operands, string user, bool create)
     {
         if (operands.Count == 0) return Missing("touch", "missing file operand");
         foreach (var name in operands)
@@ -173,7 +173,7 @@ public sealed partial class SimCommands
                 existing.Modified = machine.Now;
                 continue;
             }
-            if (Write(path, "", user) is { } why) return Fail($"touch: cannot touch '{name}': {why}");
+            if (create && Write(path, "", user) is { } why) return Fail($"touch: cannot touch '{name}': {why}");
         }
         return new Result("");
     }

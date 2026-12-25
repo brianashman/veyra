@@ -108,6 +108,9 @@ public sealed partial class SimTerminal : ITerminalSession
         }
     }
 
+    /// <summary>More was typed than the line holds.</summary>
+    private bool _cut;
+
     private void Key(string key)
     {
         switch (key)
@@ -125,12 +128,14 @@ public sealed partial class SimTerminal : ITerminalSession
             case "\x1b[F" or "\x05": _cursor = _line.Length; Redraw(); break;
             case "\x1b[A": Recall(_historyAt - 1); break;
             case "\x1b[B": Recall(_historyAt + 1); break;
-            case "\x03": ClearGhost(); _line.Clear(); _cursor = 0; _output("^C\r\n" + Prompt()); break;
+            case "\x03": ClearGhost(); _line.Clear(); _cursor = 0; _cut = false; _output("^C\r\n" + Prompt()); break;
             case "\x0c": _output("\x1b[2J\x1b[H"); Redraw(); break;
-            case "\x15": _line.Remove(0, _cursor); _cursor = 0; Redraw(); break;
+            case "\x15": _line.Remove(0, _cursor); _cursor = 0; _cut = false; Redraw(); break;
             case "\t": Complete(); break;
             default:
-                if (key.Length == 1 && !char.IsControl(key[0]) && _line.Length < 1000)
+                if (key.Length != 1 || char.IsControl(key[0])) break;
+                if (_line.Length >= 1000) _cut = true;
+                else
                 {
                     _line.Insert(_cursor++, key);
                     if (_cursor == _line.Length) _output(Suggest() ? key + "\x1b[K" + Ghost() : key);
@@ -150,6 +155,7 @@ public sealed partial class SimTerminal : ITerminalSession
     {
         if (index < 0 || index > _history.Count) return;
         _historyAt = index;
+        _cut = false;
         _line.Clear().Append(index == _history.Count ? "" : _history[index]);
         _cursor = _line.Length;
         Redraw();
@@ -162,6 +168,13 @@ public sealed partial class SimTerminal : ITerminalSession
         _line.Clear();
         _cursor = 0;
         _output("\r\n");
+        // Running the part that fitted could do something else than what was typed.
+        if (_cut)
+        {
+            _cut = false;
+            _output("That line is longer than 1000 characters, so none of it was run.\r\n" + Prompt());
+            return;
+        }
         if (line.Length > 0) _history.Add(line);
         _historyAt = _history.Count;
 

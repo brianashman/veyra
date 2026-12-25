@@ -132,6 +132,9 @@ public sealed partial class SimCommands(SimMachine machine)
 
         switch (command)
         {
+            // Each of these runs the rest of the line by calling this again, so a line of thousands would end the app.
+            case "sudo" or "command" when rest.Count(a => a is "sudo" or "command") > 32:
+                return Fail($"{command}: too many commands inside one another");
             case "sudo":
                 if (rest is ["-l", ..]) return SudoList(rest[1..], user);
                 var runAs = "root";
@@ -191,12 +194,15 @@ public sealed partial class SimCommands(SimMachine machine)
                 var (body, unread) = Read(Full(file), user);
                 return unread is null ? Child().RunScript(body ?? "", user) : Fail($"{command}: {file}: {unread}", 127);
             case "cmp": return Compare(operands, flags, user);
-            case "touch": return Touch(operands, user);
+            case "touch": return Touch(operands, user, !flags.Any(f => f == "--no-create" || (!f.StartsWith("--") && f.Contains('c'))));
             case "rm": return Told(command, flags, operands, () => Remove(operands, user, flags.Any(f => f.Contains('f')), flags.Any(f => f.Contains('r') || f.Contains('R'))));
             case "find": return Find(rest, user);
             case "truncate": return Truncate(rest, user);
             case "mkdir": return Told(command, flags, operands, () => MakeDirectory([.. rest.Where(a => a is not ("-v" or "--verbose")).Select(a => a is "-pv" or "-vp" ? "-p" : a)], user));
-            case "cp": return Told(command, flags, operands, () => Copy(operands, user, flags.Any(f => f is "--recursive" || (!f.StartsWith("--") && (f.Contains('r') || f.Contains('R') || f.Contains('a'))))));
+            case "cp":
+                bool Has(string letters, params string[] names) => flags.Any(f => names.Contains(f) || (!f.StartsWith("--") && f.AsSpan().IndexOfAny(letters) >= 0));
+                var how = new CopyHow(Has("rRa", "--recursive", "--archive"), Has("pa", "--preserve", "--archive"), MayReplace(flags, stdin));
+                return Told(command, flags, operands, () => Copy(operands, user, how));
             case "groupadd": return GroupAdd(rest, user);
             case "useradd": return UserAdd(rest, user);
             case "hostname": return Hostname(rest);
@@ -226,7 +232,7 @@ public sealed partial class SimCommands(SimMachine machine)
             case "nft": return Nft(rest, user);
             case "systemctl": return Systemctl(operands, flags, rest, user);
             case "journalctl": return Journalctl(rest, user);
-            case "mv": return Told(command, flags, operands, () => Move(operands, user));
+            case "mv": return Told(command, flags, operands, () => Move(operands, user, MayReplace(flags, stdin)));
             case "true": return new Result("");
             case "false": return new Result("", 1);
             case "less" or "more": return operands.Count == 0 ? new Result(stdin) : Page(command, operands, user);
@@ -447,8 +453,8 @@ public sealed partial class SimCommands(SimMachine machine)
         var group = command == "chgrp" ? operands[0] : spec.Length > 1 ? spec[1] : "";
         // "chown name:" gives the file that account's own group too.
         if (command == "chown" && spec.Length > 1 && group == "") group = owner;
-        foreach (var id in new[] { owner, group }.Where(v => v != ""))
-            if (!machine.GroupExists(id)) return Fail($"{command}: invalid {(id == group ? "group" : "user")}: ‘{operands[0]}’");
+        if (owner != "" && !machine.UserExists(owner)) return Fail($"{command}: invalid user: ‘{operands[0]}’");
+        if (group != "" && !machine.GroupExists(group)) return Fail($"{command}: invalid group: ‘{operands[0]}’");
         foreach (var (name, file) in Targets(operands.Skip(1), recursive))
         {
             if (file is null) return Fail($"{command}: cannot access '{name}': No such file or directory");

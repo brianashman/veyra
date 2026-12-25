@@ -513,7 +513,40 @@ public sealed partial class SimCommands
         return new Result(string.Concat(results.Select(r => r.Output)), results.Max(r => r.Code), string.Concat(results.Select(r => r.Error)));
     }
 
-    private Result Move(List<string> operands, string user)
+    /// <summary>Whether cp or mv may write over what is there: always, never (-n), or only on a yes (-i).</summary>
+    private enum Replace { Yes, No, Ask }
+
+    private sealed record Replacing(Replace Rule, bool Answered);
+
+    // The last of -f, -i and -n counts.
+    private static Replacing MayReplace(List<string> flags, string stdin)
+    {
+        var rule = Replace.Yes;
+        foreach (var flag in flags)
+            if (flag == "--no-clobber") rule = Replace.No;
+            else if (flag == "--interactive") rule = Replace.Ask;
+            else if (flag == "--force") rule = Replace.Yes;
+            else if (!flag.StartsWith("--", StringComparison.Ordinal))
+                foreach (var letter in flag[1..])
+                    rule = letter switch { 'n' => Replace.No, 'i' => Replace.Ask, 'f' => Replace.Yes, _ => rule };
+        return new(rule, stdin.TrimStart().StartsWith('y') || stdin.TrimStart().StartsWith('Y'));
+    }
+
+    /// <summary>Operands that -n or -i left alone in this command, so -v does not claim them.</summary>
+    private readonly HashSet<string> _spared = new(StringComparer.Ordinal);
+
+    /// <summary>True when what is at the target is to be kept. The error says so where real tools would have asked.</summary>
+    private bool Keeps(Replacing how, string command, string name, string shown, out string? why)
+    {
+        why = null;
+        if (how.Rule == Replace.Yes || (how.Rule == Replace.Ask && how.Answered)) return false;
+        _spared.Add(name);
+        // Nothing here can wait for an answer, so -i without one keeps the file.
+        if (how.Rule == Replace.Ask) why = $"{command}: overwrite '{shown}'? Not answered, so it was kept.";
+        return true;
+    }
+
+    private Result Move(List<string> operands, string user, Replacing how)
     {
         if (operands.Count == 0) return Missing("mv", "missing file operand");
         if (operands.Count == 1) return Missing("mv", $"missing destination file operand after '{operands[0]}'");
@@ -527,12 +560,12 @@ public sealed partial class SimCommands
             var from = Full(name);
             var to = into ? Follow(Full(destination)).TrimEnd('/') + "/" + LastPart(from) : Full(destination);
             var shown = into ? destination.TrimEnd('/') + "/" + LastPart(from) : destination;
-            if (MoveOne(name, from, shown, to, user) is { } why) errors.Append(why + "\n");
+            if (MoveOne(name, from, shown, to, user, how) is { } why) errors.Append(why + "\n");
         }
         return new Result("", errors.Length > 0 ? 1 : 0, errors.ToString());
     }
 
-    private string? MoveOne(string name, string from, string destination, string to, string user)
+    private string? MoveOne(string name, string from, string destination, string to, string user, Replacing how)
     {
         if (!machine.Files.TryGetValue(from, out var file)) return $"mv: cannot stat '{name}': No such file or directory";
         if (from == to || (machine.Files.TryGetValue(to, out var same) && ReferenceEquals(same, file))) return $"mv: '{name}' and '{destination}' are the same file";
@@ -546,6 +579,7 @@ public sealed partial class SimCommands
             if (there.IsDirectory && !file.IsDirectory) return $"mv: cannot overwrite directory '{destination}' with non-directory";
             if (!there.IsDirectory && file.IsDirectory) return $"mv: cannot overwrite non-directory '{destination}' with directory '{name}'";
             if (there.IsDirectory && Children(to).Any()) return $"mv: cannot move '{name}' to '{destination}': Directory not empty";
+            if (Keeps(how, "mv", name, destination, out var kept)) return kept;
         }
         // Across filesystems mv copies, so a full one refuses the move.
         if (Mount(from) != Mount(to) && machine.NoRoom(to, true)) return $"mv: error writing '{destination}': No space left on device";
@@ -712,6 +746,7 @@ public sealed partial class SimCommands
         var verbose = flags.Any(f => f == "--verbose" || (!f.StartsWith("--", StringComparison.Ordinal) && f.Contains('v')));
         if (!verbose) return act();
         // What is there now is what a folder removal or creation is told against.
+        _spared.Clear();
         var before = machine.Files.ToDictionary(f => f.Key, f => f.Value.IsDirectory, StringComparer.Ordinal);
         var targets = operands.Count > 1 ? operands[^1] : "";
         var into = targets.Length > 0 && machine.Files.TryGetValue(Full(targets), out var there) && there.IsDirectory;
@@ -728,7 +763,7 @@ public sealed partial class SimCommands
                 lines.Append("mkdir: created directory '").Append(operands.Select(o => (Given: o, Full: Full(o))).Where(o => o.Full == path || o.Full.StartsWith(path + "/", StringComparison.Ordinal))
                     .Select(o => o.Given[..Math.Max(0, o.Given.Length - (o.Full.Length - path.Length))]).FirstOrDefault() ?? path).Append("'\n");
         else if (result.Code == 0)
-            foreach (var source in operands.SkipLast(1))
+            foreach (var source in operands.SkipLast(1).Where(o => !_spared.Contains(o)))
                 lines.Append(command == "mv" ? "renamed '" : "'").Append(source).Append("' -> '")
                     .Append(into ? targets.TrimEnd('/') + "/" + LastPart(source) : targets).Append("'\n");
         return result with { Output = lines + result.Output };
