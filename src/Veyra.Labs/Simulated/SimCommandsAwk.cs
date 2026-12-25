@@ -97,7 +97,7 @@ public sealed partial class SimCommands
         private List<(string Kind, string Text)> _tokens = [];
         private string _record = "";
         private List<string> _fields = [];
-        private int _at, _steps, _depth;
+        private int _at, _steps, _depth, _signs;
         private bool _next;
 
         public bool ReadsInput => _rules.Any(r => r.When != "BEGIN");
@@ -339,13 +339,21 @@ public sealed partial class SimCommands
             return left;
         }
 
+        // Signs and $ follow one another without a bracket, so they are counted by themselves.
+        private AwkNode Signed(Func<AwkNode> next)
+        {
+            if (++_signs > MostDepth) throw new AwkException(AwkUnsupported);
+            try { return next(); }
+            finally { _signs--; }
+        }
+
         private AwkNode Unary()
         {
-            if (Is("!") || Is("-")) return new AwkNode("unary", _tokens[_at++].Text, Unary());
+            if (Is("!") || Is("-")) return new AwkNode("unary", _tokens[_at++].Text, Signed(Unary));
             if (Is("++") || Is("--"))
             {
                 var op = _tokens[_at++].Text;
-                return new AwkNode("before", op, Unary());
+                return new AwkNode("before", op, Signed(Unary));
             }
             var value = Primary();
             if (Is("++") || Is("--")) return new AwkNode("after", _tokens[_at++].Text, value);
@@ -361,7 +369,7 @@ public sealed partial class SimCommands
                 case "number": return new AwkNode("number", text);
                 case "string": return new AwkNode("string", text);
                 case "regex": return new AwkNode("regex", text);
-                case "sign" when text == "$": return new AwkNode("field", "", Primary());
+                case "sign" when text == "$": return new AwkNode("field", "", Signed(Primary));
                 case "sign" when text == "(":
                     var inside = Expression();
                     Expect(")");
